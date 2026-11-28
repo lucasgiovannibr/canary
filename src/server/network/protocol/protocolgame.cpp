@@ -3757,6 +3757,7 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 	msg.addByte(reset ? 1 : 0);
 	if (reset) {
 		g_game().removeTeamFinderListed(player->getGUID());
+		writeToOutputBuffer(msg);
 		return;
 	}
 
@@ -3807,7 +3808,6 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 	msg.addByte(leader->getVocation()->getClientId());
 	msg.addByte(3);
 
-	const auto countPos = msg.getBufferPosition();
 	uint8_t count = 0;
 
 	for (const auto &[memberGUID, memberStatus] : teamAssemble->membersMap) {
@@ -3818,6 +3818,8 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 
 		++count;
 	}
+
+	msg.addByte(count);
 
 	for (const auto &[memberGUID, memberStatus] : teamAssemble->membersMap) {
 		auto member = g_game().getPlayerByGUID(memberGUID);
@@ -3830,9 +3832,6 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 		msg.addByte(member->getVocation()->getClientId());
 		msg.addByte(memberStatus);
 	}
-
-	msg.setBufferPosition(countPos);
-	msg.addByte(count);
 
 	writeToOutputBuffer(msg);
 }
@@ -3895,6 +3894,8 @@ void ProtocolGame::createLeaderTeamFinder(NetworkMessage &msg) {
 			[[maybe_unused]] auto [it_leader, inserted_leader] = teamAssemble->membersMap.insert({ partyLeader->getGUID(), 3 });
 		}
 	}
+
+	g_game().refreshTeamFinder(player);
 }
 
 void ProtocolGame::parsePartyAnalyzerAction(NetworkMessage &msg) const {
@@ -3953,11 +3954,13 @@ void ProtocolGame::parseLeaderFinderWindow(NetworkMessage &msg) {
 			}
 
 			uint8_t memberStatus = msg.getByte();
-			for (auto &[guid, status] : teamAssemble->membersMap) {
-				if (guid == memberID) {
-					status = memberStatus;
-				}
+			// only someone listed in the team, and only with a status the leader gives
+			const auto memberIt = teamAssemble->membersMap.find(memberID);
+			if (memberIt == teamAssemble->membersMap.end() || memberStatus < 2 || memberStatus > 4) {
+				return;
 			}
+			memberIt->second = memberStatus;
+			g_game().updateTeamFinderChannel(player, memberID, memberStatus);
 
 			switch (memberStatus) {
 				case 2: {
@@ -4005,21 +4008,20 @@ void ProtocolGame::parseMemberFinderWindow(NetworkMessage &msg) {
 			return;
 		}
 
-		const auto &teamAssemble = g_game().getTeamFinder(player);
+		const auto &teamAssemble = g_game().getTeamFinder(leader);
 		if (!teamAssemble) {
 			return;
 		}
 
 		if (action == 1) {
-			leader->sendTextMessage(MESSAGE_STATUS, "There is a new request to join your team.");
-			[[maybe_unused]] auto [it_request, inserted_request] = teamAssemble->membersMap.insert({ player->getGUID(), 1 });
-		} else {
-			for (auto itt = teamAssemble->membersMap.begin(), end = teamAssemble->membersMap.end(); itt != end; ++itt) {
-				if (itt->first == player->getGUID()) {
-					[[maybe_unused]] auto it = teamAssemble->membersMap.erase(itt);
-					break;
-				}
+			if (leader != player && teamAssemble->membersMap.insert({ player->getGUID(), 1 }).second) {
+				leader->sendTextMessage(MESSAGE_STATUS, "There is a new request to join your team.");
+				// the leader's client rejects who is in its ignore list
+				leader->sendLeaderTeamFinder(false);
 			}
+		} else if (teamAssemble->membersMap.erase(player->getGUID()) != 0) {
+			g_game().updateTeamFinderChannel(leader, player->getGUID(), 0);
+			leader->sendLeaderTeamFinder(false);
 		}
 		player->sendTeamFinderList();
 	}
@@ -5302,10 +5304,10 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 			} else if (slot->bonus == PreyBonus_Loot) {
 				desc.append(" (Improved Loot +");
 			}
-			desc.append(fmt::format("{}%, remaining", slot->bonusPercentage));
+			desc.append(fmt::format("{}%, remaining ", slot->bonusPercentage));
 			uint8_t hours = slot->bonusTimeLeft / 3600;
 			uint8_t minutes = (slot->bonusTimeLeft - (hours * 3600)) / 60;
-			desc.append(fmt::format("{}:{}{}h", hours, (minutes < 10 ? "0" : ""), minutes));
+			desc.append(fmt::format("{}:{}{}h)", hours, (minutes < 10 ? "0" : ""), minutes));
 			msg.addString(desc);
 		}
 	}

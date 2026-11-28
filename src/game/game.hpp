@@ -147,6 +147,12 @@ public:
 
 	void removeTeamFinderListed(uint32_t leaderGuid);
 
+	// after a listing is published or edited: team channel and expiration
+	void refreshTeamFinder(const std::shared_ptr<Player> &leader);
+
+	// puts a member in or out of the team channel according to the status
+	void updateTeamFinderChannel(const std::shared_ptr<Player> &leader, uint32_t memberGuid, uint8_t status);
+
 	std::shared_ptr<Cylinder> internalGetCylinder(const std::shared_ptr<Player> &player, const Position &pos);
 	std::shared_ptr<Thing> internalGetThing(const std::shared_ptr<Player> &player, const Position &pos, int32_t index, uint32_t itemId, StackPosType_t type);
 	static void internalGetPosition(const std::shared_ptr<Item> &item, Position &pos, uint8_t &stackpos);
@@ -901,6 +907,9 @@ private:
 	std::vector<uint32_t> forgeableMonsters;
 
 	std::map<uint32_t, std::unique_ptr<TeamFinder>> teamFinderMap; // [leaderGUID] = TeamFinder*
+	uint64_t teamFinderGeneration = 0;
+
+	void expireTeamFinder(uint32_t leaderGuid, uint64_t generation);
 
 	std::map<uint32_t, uint32_t> transferHouseItemsToPlayer;
 

@@ -1,0 +1,19 @@
+---
+name: Build Windows (team finder)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - social-team-finder
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-windows:
+    uses: ./.github/workflows/reusable-build-windows.yml
+    with:
+      run_canary_smoke: true
+    secrets: inherit

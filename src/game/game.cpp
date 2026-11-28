@@ -946,7 +946,89 @@ const std::unique_ptr<TeamFinder> &Game::getOrCreateTeamFinder(const std::shared
 }
 
 void Game::removeTeamFinderListed(uint32_t leaderGuid) {
-	teamFinderMap.erase(leaderGuid);
+	const auto it = teamFinderMap.find(leaderGuid);
+	if (it == teamFinderMap.end()) {
+		return;
+	}
+
+	if (const auto &teamAssemble = it->second) {
+		if (teamAssemble->expireEventId != 0) {
+			g_dispatcher().stopEvent(teamAssemble->expireEventId);
+		}
+		g_chat().deleteTeamChannel(teamAssemble->channelId);
+	}
+
+	teamFinderMap.erase(it);
+}
+
+void Game::refreshTeamFinder(const std::shared_ptr<Player> &leader) {
+	const auto &teamAssemble = getTeamFinder(leader);
+	if (!teamAssemble) {
+		return;
+	}
+
+	const std::time_t now = getTimeNow();
+	if (teamAssemble->publishedAt == 0) {
+		teamAssemble->publishedAt = now;
+	}
+
+	if (teamAssemble->channelId == 0) {
+		teamAssemble->channelId = g_chat().createTeamChannel(leader->getName() + "'s Team");
+	}
+
+	g_chat().addToTeamChannel(teamAssemble->channelId, leader);
+	for (const auto &[memberGuid, status] : teamAssemble->membersMap) {
+		updateTeamFinderChannel(leader, memberGuid, status);
+	}
+
+	// the listing ends 30 minutes after the planned start
+	static constexpr int64_t lifetime = 30 * 60;
+	static constexpr int64_t longestWait = 7 * 24 * 60 * 60;
+	const int64_t start = teamAssemble->timestamp != 0 ? static_cast<int64_t>(teamAssemble->timestamp) : static_cast<int64_t>(teamAssemble->publishedAt);
+	const int64_t remaining = std::clamp<int64_t>(start + lifetime - static_cast<int64_t>(now), 1, longestWait);
+
+	if (teamAssemble->expireEventId != 0) {
+		g_dispatcher().stopEvent(teamAssemble->expireEventId);
+	}
+
+	const uint64_t generation = ++teamFinderGeneration;
+	teamAssemble->expireGeneration = generation;
+	teamAssemble->expireEventId = g_dispatcher().scheduleEvent(
+		static_cast<uint32_t>(remaining * 1000),
+		[leaderGuid = leader->getGUID(), generation] { g_game().expireTeamFinder(leaderGuid, generation); },
+		"Game::expireTeamFinder"
+	);
+}
+
+void Game::updateTeamFinderChannel(const std::shared_ptr<Player> &leader, uint32_t memberGuid, uint8_t status) {
+	const auto &teamAssemble = getTeamFinder(leader);
+	if (!teamAssemble) {
+		return;
+	}
+
+	const auto &member = getPlayerByGUID(memberGuid);
+	// 2 = invited, 3 = accepted
+	if (status == 2 || status == 3) {
+		g_chat().addToTeamChannel(teamAssemble->channelId, member);
+	} else {
+		g_chat().removeFromTeamChannel(teamAssemble->channelId, memberGuid, member);
+	}
+}
+
+void Game::expireTeamFinder(uint32_t leaderGuid, uint64_t generation) {
+	const auto it = teamFinderMap.find(leaderGuid);
+	if (it == teamFinderMap.end() || !it->second || it->second->expireGeneration != generation) {
+		return;
+	}
+
+	it->second->expireEventId = 0;
+	if (const auto &leader = getPlayerByGUID(leaderGuid)) {
+		leader->sendTextMessage(MESSAGE_STATUS, "Your team finder listing has expired.");
+		// tells the client that the listing is gone
+		leader->sendLeaderTeamFinder(true);
+	}
+
+	removeTeamFinderListed(leaderGuid);
 }
 
 void Game::setGameState(GameState_t newState) {
@@ -1610,10 +1692,7 @@ bool Game::removeCreature(const std::shared_ptr<Creature> &creature, bool isLogo
 	}
 
 	if (creature->getPlayer() && isLogout) {
-		auto it = teamFinderMap.find(creature->getPlayer()->getGUID());
-		if (it != teamFinderMap.end()) {
-			teamFinderMap.erase(it);
-		}
+		removeTeamFinderListed(creature->getPlayer()->getGUID());
 	}
 
 	return true;

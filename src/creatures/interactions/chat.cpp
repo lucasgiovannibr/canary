@@ -84,6 +84,10 @@ void PrivateChatChannel::excludePlayer(const std::shared_ptr<Player> &player, co
 	}
 }
 
+void PrivateChatChannel::addInvite(const std::shared_ptr<Player> &player) {
+	invites.insert_or_assign(player->getGUID(), player);
+}
+
 void PrivateChatChannel::closeChannel() const {
 	for (const auto &[playerUserId, playerUser] : users) {
 		if (playerUserId == 0) {
@@ -565,6 +569,11 @@ void Chat::removeUserFromAllChannels(const std::shared_ptr<Player> &player) {
 			++it;
 		}
 	}
+
+	// the invite stays: a member who logs in again can reopen the team channel
+	for (const auto &[teamChannelId, teamChannel] : teamChannels) {
+		teamChannel->removeUser(player);
+	}
 }
 
 bool Chat::talkToChannel(const std::shared_ptr<Player> &player, SpeakClasses type, const std::string &text, uint16_t channelId) {
@@ -625,6 +634,12 @@ ChannelList Chat::getChannelList(const std::shared_ptr<Player> &player) {
 		const auto &channel = getChannel(player, playerUserId);
 		if (channel) {
 			list.emplace_back(channel);
+		}
+	}
+
+	for (const auto &[teamChannelId, teamChannel] : teamChannels) {
+		if (teamChannel->isInvited(player->getGUID())) {
+			list.emplace_back(teamChannel);
 		}
 	}
 
@@ -690,6 +705,11 @@ std::shared_ptr<ChatChannel> Chat::getChannel(const std::shared_ptr<Player> &pla
 			if (privateIt != privateChannels.end() && privateIt->second->isInvited(player->getGUID())) {
 				return privateIt->second;
 			}
+
+			auto teamIt = teamChannels.find(channelId);
+			if (teamIt != teamChannels.end() && teamIt->second->isInvited(player->getGUID())) {
+				return teamIt->second;
+			}
 			break;
 		}
 	}
@@ -722,6 +742,60 @@ std::shared_ptr<PrivateChatChannel> Chat::getPrivateChannel(const std::shared_pt
 		return it->second;
 	}
 	return nullptr;
+}
+
+uint16_t Chat::createTeamChannel(const std::string &channelName) {
+	// private channels use 100..9999
+	for (uint16_t i = 10000; i < 20000; ++i) {
+		auto [iter, inserted] = teamChannels.try_emplace(i, nullptr);
+		if (inserted) {
+			iter->second = std::make_shared<PrivateChatChannel>(i, channelName);
+			return i;
+		}
+	}
+	return 0;
+}
+
+void Chat::addToTeamChannel(uint16_t channelId, const std::shared_ptr<Player> &player) {
+	const auto it = teamChannels.find(channelId);
+	if (it == teamChannels.end() || !player) {
+		return;
+	}
+
+	const auto &channel = it->second;
+	channel->addInvite(player);
+	if (!channel->addUser(player)) {
+		return;
+	}
+
+	player->sendChannel(channel->getId(), channel->getName(), &channel->getUsers(), channel->getInvitedUsers());
+}
+
+void Chat::removeFromTeamChannel(uint16_t channelId, uint32_t guid, const std::shared_ptr<Player> &player) {
+	const auto it = teamChannels.find(channelId);
+	if (it == teamChannels.end()) {
+		return;
+	}
+
+	const auto &channel = it->second;
+	const bool wasInvited = channel->removeInvite(guid);
+	if (!player) {
+		return;
+	}
+
+	if (channel->removeUser(player) || wasInvited) {
+		player->sendClosePrivate(channelId);
+	}
+}
+
+void Chat::deleteTeamChannel(uint16_t channelId) {
+	const auto it = teamChannels.find(channelId);
+	if (it == teamChannels.end()) {
+		return;
+	}
+
+	it->second->closeChannel();
+	teamChannels.erase(it);
 }
 
 LuaScriptInterface* Chat::getScriptInterface() {

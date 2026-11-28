@@ -79,6 +79,9 @@ public:
 
 	void closeChannel() const;
 
+	// grants access without the invitation messages
+	void addInvite(const std::shared_ptr<Player> &player);
+
 	[[nodiscard]] const InvitedMap* getInvitedUsers() const override;
 
 private:
@@ -116,11 +119,19 @@ public:
 	std::shared_ptr<ChatChannel> getGuildChannelById(uint32_t guildId);
 	std::shared_ptr<PrivateChatChannel> getPrivateChannel(const std::shared_ptr<Player> &player) const;
 
+	// team finder channels have no owner, so they do not take the place of
+	// the leader's own private channel
+	uint16_t createTeamChannel(const std::string &channelName);
+	void addToTeamChannel(uint16_t channelId, const std::shared_ptr<Player> &player);
+	void removeFromTeamChannel(uint16_t channelId, uint32_t guid, const std::shared_ptr<Player> &player);
+	void deleteTeamChannel(uint16_t channelId);
+
 	LuaScriptInterface* getScriptInterface();
 
 private:
 	std::map<uint16_t, std::shared_ptr<ChatChannel>> normalChannels;
 	std::map<uint16_t, std::shared_ptr<PrivateChatChannel>> privateChannels;
+	std::map<uint16_t, std::shared_ptr<PrivateChatChannel>> teamChannels;
 	std::map<std::shared_ptr<Party>, std::shared_ptr<ChatChannel>> partyChannels;
 	std::map<uint32_t, std::shared_ptr<ChatChannel>> guildChannels;
 

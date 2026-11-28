@@ -48,6 +48,14 @@ public:
 	uint16_t questID = 0;
 	uint32_t leaderGuid = 0;
 
+	// first publication, base of the expiration of an "immediately" listing
+	std::time_t publishedAt = 0;
+	// chat channel of the team, lives as long as the listing
+	uint16_t channelId = 0;
+	// pending expiration; the generation makes a stale callback do nothing
+	uint64_t expireEventId = 0;
+	uint64_t expireGeneration = 0;
+
 	// list: player:getGuid(), player status
 	std::map<uint32_t, uint8_t> membersMap = {};
 };
