@@ -408,7 +408,7 @@ local function sendStoreTransactionHistory(playerId, page, entriesPerPage)
 
 	for k, entry in ipairs(entries) do
 		if not oldProtocol then
-			msg:addU32(0)
+			msg:addU32(entry.id or 0) -- asked back by the "Details" button
 		end
 		msg:addU32(entry.time)
 		msg:addByte(entry.mode) -- 0 = normal, 1 = gift, 2 = refund
@@ -418,7 +418,8 @@ local function sendStoreTransactionHistory(playerId, page, entriesPerPage)
 		end
 		msg:addString(entry.description, "sendStoreTransactionHistory - entry.description")
 		if not oldProtocol then
-			msg:addByte(0) -- details
+			-- rows with a "Details" button (see scripts/creaturescripts/others/store_history_details.lua)
+			msg:addByte(entry.description == "Transferred via the Market" and 1 or 0)
 		end
 	end
 	msg:sendToPlayer(player)

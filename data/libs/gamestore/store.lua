@@ -140,6 +140,7 @@ local function retrieveHistoryEntries(accountId, currentPage, entriesPerPage)
 				amount = Result.getNumber(resultId, "coin_amount"),
 				type = Result.getNumber(resultId, "coin_type"),
 				time = Result.getNumber(resultId, "time"),
+				id = Result.getNumber(resultId, "id"),
 			}
 			table.insert(entries, entry)
 		until not Result.next(resultId)

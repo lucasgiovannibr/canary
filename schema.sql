@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `server_config` (
     CONSTRAINT `server_config_pk` PRIMARY KEY (`config`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '59'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
+INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '60'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
 
 -- Table structure `accounts`
 CREATE TABLE IF NOT EXISTS `accounts` (
@@ -826,6 +826,16 @@ CREATE TABLE IF NOT EXISTS `store_history` (
     CONSTRAINT `store_history_account_fk`
     FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `store_history_market` (details of coins sold on the Market)
+CREATE TABLE IF NOT EXISTS `store_history_market` (
+    `history_id` int(11) NOT NULL,
+    `character_name` varchar(255) NOT NULL,
+    `coins` int(11) UNSIGNED NOT NULL,
+    `piece_price` bigint(20) UNSIGNED NOT NULL,
+    `total_price` bigint(20) UNSIGNED NOT NULL,
+    CONSTRAINT `store_history_market_pk` PRIMARY KEY (`history_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 -- Table structure `tile_store`

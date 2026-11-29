@@ -26,6 +26,7 @@
 #include "creatures/players/player.hpp"
 #include "creatures/players/components/pvp/expert_pvp.hpp"
 #include "enums/player_wheel.hpp"
+#include "database/database.hpp"
 #include "database/databasetasks.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "game/scheduling/save_manager.hpp"
@@ -10960,6 +10961,32 @@ void Game::playerCancelMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 	g_saveManager().savePlayer(player);
 }
 
+namespace {
+	// Coins sold on the Market show up in the Store history, with the data of its "Details" window.
+	// The description and coin_type 1 (GameStore.CoinType.Transferable) are read by the gamestore scripts.
+	void recordMarketCoinSale(const std::shared_ptr<Player> &seller, uint32_t coins, uint64_t piecePrice) {
+		const auto &account = seller->getAccount();
+		if (!account) {
+			return;
+		}
+
+		Database &db = Database::getInstance();
+		const bool recorded = db.executeQuery(fmt::format(
+			"INSERT INTO `store_history` (`account_id`, `mode`, `description`, `coin_type`, `coin_amount`, `time`) VALUES ({}, 0, {}, 1, -{}, {})",
+			account->getID(), db.escapeString("Transferred via the Market"), coins, getTimeNow()
+		));
+		if (!recorded) {
+			g_logger().error("[recordMarketCoinSale] - Failed to record the sale of {} coins by {}", coins, seller->getName());
+			return;
+		}
+
+		db.executeQuery(fmt::format(
+			"INSERT INTO `store_history_market` (`history_id`, `character_name`, `coins`, `piece_price`, `total_price`) VALUES ({}, {}, {}, {}, {})",
+			db.getLastInsertId(), db.escapeString(seller->getName()), coins, piecePrice, piecePrice * coins
+		));
+	}
+} // namespace
+
 void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16_t counter, uint16_t amount) {
 	std::ostringstream offerStatus;
 	const auto &player = getPlayerByID(playerId);
@@ -11098,6 +11125,10 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 			player->setBankBalance(player->getBankBalance() + totalPrice);
 			g_metrics().addCounter("balance_increase", totalPrice, { { "player", player->getName() }, { "context", "market_sale" } });
 
+			if (it.id == ITEM_STORE_COIN) {
+				recordMarketCoinSale(player, amount, offer.price);
+			}
+
 			if (buyerPlayer->isOffline()) {
 				g_saveManager().savePlayer(buyerPlayer);
 			}
@@ -11148,6 +11179,7 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 			g_metrics().addCounter("balance_increase", totalPrice, { { "player", sellerPlayer->getName() }, { "context", "market_sale" } });
 			if (it.id == ITEM_STORE_COIN) {
 				sellerPlayer->getAccount()->registerCoinTransaction(CoinTransactionType::Remove, CoinType::Transferable, amount, "Sold on Market");
+				recordMarketCoinSale(sellerPlayer, amount, offer.price);
 			}
 
 			if (it.id != ITEM_STORE_COIN) {
