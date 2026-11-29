@@ -13,6 +13,7 @@
 #include "creatures/players/player.hpp"
 #include "game/game.hpp"
 #include "map/spectators.hpp"
+#include "utils/tools.hpp"
 
 Container::Container(uint16_t type) :
 	Container(type, items[type].maxItems) {
@@ -460,6 +461,119 @@ bool Container::isAnyKindOfRewardContainer() {
 
 bool Container::isBrowseFieldAndHoldsRewardChest() {
 	return getID() == ITEM_BROWSEFIELD && isHoldingItemWithId(ITEM_REWARD_CHEST);
+}
+
+bool Container::canBeSorted(const std::shared_ptr<Player> &player) {
+	// corpses and the containers that only give items out are locked; the others below are
+	// views or have their own order
+	if (!player || !isUnlocked() || getID() == ITEM_BROWSEFIELD || isStoreInbox() || isInbox() || getDepotLocker() || getRewardChest() || getReward()) {
+		return false;
+	}
+	return !hasOwner() || isOwner(player);
+}
+
+bool Container::reorderItems(ContainerSortOrder order, bool descending, bool containersFirst) {
+	struct Entry {
+		std::shared_ptr<Item> item;
+		int64_t value;
+		std::string name;
+		bool isContainer;
+	};
+
+	std::vector<Entry> entries;
+	entries.reserve(itemlist.size());
+	for (const auto &item : itemlist) {
+		int64_t value = 0;
+		switch (order) {
+			case ContainerSortOrder::Weight:
+				value = item->getWeight();
+				break;
+			case ContainerSortOrder::Expiry: {
+				const int32_t duration = item->getDuration();
+				value = duration > 0 ? duration : item->getCharges();
+				break;
+			}
+			case ContainerSortOrder::StackSize:
+				if (item->getCharges() > 0) {
+					value = item->getCharges();
+				} else {
+					value = item->isStackable() ? item->getItemCount() : 1;
+				}
+				break;
+			case ContainerSortOrder::Name:
+				break;
+		}
+		entries.push_back({ item, value, asLowerCaseString(item->getName()), item->getContainer() != nullptr });
+	}
+
+	// stable: equal items keep the order they had
+	std::stable_sort(entries.begin(), entries.end(), [descending, containersFirst](const Entry &a, const Entry &b) {
+		if (containersFirst && a.isContainer != b.isContainer) {
+			return a.isContainer;
+		}
+		if (a.value != b.value) {
+			return descending ? a.value > b.value : a.value < b.value;
+		}
+		if (a.name != b.name) {
+			return descending ? a.name > b.name : a.name < b.name;
+		}
+		return false;
+	});
+
+	bool changed = false;
+	for (size_t i = 0; i < entries.size(); ++i) {
+		if (itemlist[i] != entries[i].item) {
+			itemlist[i] = entries[i].item;
+			changed = true;
+		}
+	}
+	return changed;
+}
+
+void Container::sendReorderedItems(const std::shared_ptr<Player> &player) {
+	const auto &thisContainer = getContainer();
+	player->onSendContainer(thisContainer);
+
+	if (const auto &holdingPlayer = getHoldingPlayer()) {
+		if (holdingPlayer != player) {
+			holdingPlayer->onSendContainer(thisContainer);
+		}
+		return;
+	}
+
+	for (const auto &spectator : Spectators().find<Player>(getPosition(), false, 2, 2, 2, 2)) {
+		const auto &other = spectator->getPlayer();
+		if (other && other != player) {
+			other->onSendContainer(thisContainer);
+		}
+	}
+}
+
+bool Container::sortItems(ContainerSortOrder order, bool descending, bool containersFirst, bool nested, const std::shared_ptr<Player> &player) {
+	if (!canBeSorted(player)) {
+		return false;
+	}
+
+	static constexpr size_t maxSortedContainers = 100;
+	std::vector<std::shared_ptr<Container>> queue { getContainer() };
+	for (size_t i = 0; i < queue.size(); ++i) {
+		// a copy: the queue grows while it is being read
+		const auto container = queue[i];
+		if (container->reorderItems(order, descending, containersFirst)) {
+			container->sendReorderedItems(player);
+		}
+		if (!nested) {
+			break;
+		}
+
+		for (const auto &item : container->itemlist) {
+			const auto &inner = item->getContainer();
+			if (inner && queue.size() < maxSortedContainers && inner->canBeSorted(player)) {
+				queue.emplace_back(inner);
+			}
+		}
+	}
+	return true;
 }
 
 void Container::onAddContainerItem(const std::shared_ptr<Item> &item) {

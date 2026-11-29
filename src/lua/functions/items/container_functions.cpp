@@ -9,6 +9,7 @@
 
 #include "lua/functions/items/container_functions.hpp"
 
+#include "creatures/players/player.hpp"
 #include "game/game.hpp"
 #include "items/item.hpp"
 #include "utils/tools.hpp"
@@ -21,6 +22,7 @@ void ContainerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Container", "getSize", ContainerFunctions::luaContainerGetSize);
 	Lua::registerMethod(L, "Container", "getMaxCapacity", ContainerFunctions::luaContainerGetMaxCapacity);
 	Lua::registerMethod(L, "Container", "getCapacity", ContainerFunctions::luaContainerGetCapacity);
+	Lua::registerMethod(L, "Container", "sortItems", ContainerFunctions::luaContainerSortItems);
 	Lua::registerMethod(L, "Container", "getEmptySlots", ContainerFunctions::luaContainerGetEmptySlots);
 	Lua::registerMethod(L, "Container", "getContentDescription", ContainerFunctions::luaContainerGetContentDescription);
 	Lua::registerMethod(L, "Container", "getItems", ContainerFunctions::luaContainerGetItems);
@@ -81,6 +83,35 @@ int ContainerFunctions::luaContainerGetCapacity(lua_State* L) {
 	} else {
 		lua_pushnil(L);
 	}
+	return 1;
+}
+
+int ContainerFunctions::luaContainerSortItems(lua_State* L) {
+	// container:sortItems(player, order[, descending = false[, containersFirst = false[, nested = false]]])
+	// order is "name", "weight", "expiry" or "stacksize"
+	const auto &container = Lua::getUserdataShared<Container>(L, 1, "Container");
+	const auto &player = Lua::getUserdataShared<Player>(L, 2, "Player");
+	if (!container || !player) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	const auto name = Lua::getString(L, 3);
+	ContainerSortOrder order;
+	if (name == "name") {
+		order = ContainerSortOrder::Name;
+	} else if (name == "weight") {
+		order = ContainerSortOrder::Weight;
+	} else if (name == "expiry") {
+		order = ContainerSortOrder::Expiry;
+	} else if (name == "stacksize") {
+		order = ContainerSortOrder::StackSize;
+	} else {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	Lua::pushBoolean(L, container->sortItems(order, Lua::getBoolean(L, 4, false), Lua::getBoolean(L, 5, false), Lua::getBoolean(L, 6, false), player));
 	return 1;
 }
 

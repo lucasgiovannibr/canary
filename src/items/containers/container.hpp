@@ -137,6 +137,14 @@ private:
 	friend class Container;
 };
 
+// criteria of the sorting menu of the client
+enum class ContainerSortOrder : uint8_t {
+	Name,
+	Weight,
+	Expiry,
+	StackSize,
+};
+
 class Container : public Item, public Cylinder {
 public:
 	explicit Container(uint16_t type);
@@ -252,6 +260,19 @@ public:
 	bool isUnlocked() const {
 		return !this->isCorpse() && unlocked;
 	}
+
+	/**
+	 * @brief Whether the player may rearrange the items of this container.
+	 */
+	bool canBeSorted(const std::shared_ptr<Player> &player);
+
+	/**
+	 * @brief Reorders the items in place and sends the container again to who has it open.
+	 * Nothing is moved, stacked or created: only the order of the list changes.
+	 * @param nested also sorts the containers inside it, up to a limit.
+	 * @return false when the player may not sort this container.
+	 */
+	bool sortItems(ContainerSortOrder order, bool descending, bool containersFirst, bool nested, const std::shared_ptr<Player> &player);
 	bool hasPagination() const {
 		return pagination;
 	}
@@ -349,6 +370,9 @@ protected:
 private:
 	uint32_t m_cachedContainerCount {};
 	uint32_t m_cachedItemCount {};
+
+	bool reorderItems(ContainerSortOrder order, bool descending, bool containersFirst);
+	void sendReorderedItems(const std::shared_ptr<Player> &player);
 
 	void onAddContainerItem(const std::shared_ptr<Item> &item);
 	void onUpdateContainerItem(uint32_t index, const std::shared_ptr<Item> &oldItem, const std::shared_ptr<Item> &newItem);

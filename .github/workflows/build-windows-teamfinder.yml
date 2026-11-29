@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - social-team-finder
+      - container-sort
 
 permissions:
   contents: read
