@@ -33,7 +33,8 @@ public:
 	static const uint8_t lastID;
 
 	size_t getMaxEntries() const;
-	uint8_t getMaxGroupEntries() const;
+	uint8_t getMaxCustomGroups() const;
+	uint8_t getFreeCustomGroupSlots() const;
 
 	VipStatus_t getStatus() const {
 		return status;

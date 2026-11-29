@@ -31,11 +31,18 @@ size_t PlayerVIP::getMaxEntries() const {
 	return 20;
 }
 
-uint8_t PlayerVIP::getMaxGroupEntries() const {
-	if (m_player.isPremium()) {
-		return 8; // max number of groups is 8 (5 custom and 3 default)
-	}
-	return 0;
+uint8_t PlayerVIP::getMaxCustomGroups() const {
+	// Every account has the 3 default groups; only premium accounts can create their own
+	return m_player.isPremium() ? 5 : 0;
+}
+
+uint8_t PlayerVIP::getFreeCustomGroupSlots() const {
+	const auto used = std::ranges::count_if(vipGroups, [](const auto &vipGroup) {
+		return vipGroup->customizable;
+	});
+	const auto max = getMaxCustomGroups();
+	// Groups created while premium are kept after it expires, so used can exceed the maximum
+	return used < max ? static_cast<uint8_t>(max - used) : 0;
 }
 
 void PlayerVIP::notifyStatusChange(const std::shared_ptr<Player> &loginPlayer, VipStatus_t vipStatus, bool message) const {
@@ -171,6 +178,11 @@ void PlayerVIP::removeGroup(uint8_t groupId) {
 		return;
 	}
 
+	if (!(*it)->customizable) {
+		m_player.sendCancelMessage("You cannot remove this group.");
+		return;
+	}
+
 	vipGroups.erase(it);
 
 	if (m_player.account) {
@@ -185,6 +197,11 @@ void PlayerVIP::removeGroup(uint8_t groupId) {
 void PlayerVIP::addGroup(const std::string &name, bool customizable /*= true */) {
 	if (getGroupByName(name) != nullptr) {
 		m_player.sendCancelMessage("A group with this name already exists. Please choose another name.");
+		return;
+	}
+
+	if (customizable && getFreeCustomGroupSlots() == 0) {
+		m_player.sendCancelMessage(m_player.isPremium() ? "You cannot create more VIP groups." : "You need a premium account to create VIP groups.");
 		return;
 	}
 
@@ -207,12 +224,22 @@ void PlayerVIP::addGroup(const std::string &name, bool customizable /*= true */)
 }
 
 void PlayerVIP::editGroup(uint8_t groupId, const std::string &newName, bool customizable /*= true*/) const {
+	// The id comes from the client: it may not exist or belong to a default group
+	const auto vipGroup = getGroupByID(groupId);
+	if (!vipGroup) {
+		return;
+	}
+
+	if (!vipGroup->customizable) {
+		m_player.sendCancelMessage("You cannot rename this group.");
+		return;
+	}
+
 	if (getGroupByName(newName) != nullptr) {
 		m_player.sendCancelMessage("A group with this name already exists. Please choose another name.");
 		return;
 	}
 
-	const auto &vipGroup = getGroupByID(groupId);
 	vipGroup->name = newName;
 	vipGroup->customizable = customizable;
 

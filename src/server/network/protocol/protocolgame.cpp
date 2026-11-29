@@ -9421,7 +9421,7 @@ void ProtocolGame::sendVIPGroups() {
 		msg.addString(vipGroup->name);
 		msg.addByte(vipGroup->customizable ? 0x01 : 0x00); // 0x00 = not Customizable, 0x01 = Customizable
 	}
-	msg.addByte(player->vip().getMaxGroupEntries() - vipGroups.size()); // max vip groups
+	msg.addByte(player->vip().getFreeCustomGroupSlots()); // groups the player can still create
 
 	writeToOutputBuffer(msg);
 }
