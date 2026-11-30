@@ -26,7 +26,8 @@ local function fuzzySearchOffer(searchString)
 	for i, category in ipairs(GameStore.Categories) do
 		if category.offers then
 			for j, offer in ipairs(category.offers) do
-				if string.match(offer.name:lower(), searchString:lower()) then
+				-- plain text: characters such as ( [ % are not a Lua pattern
+				if string.find(offer.name:lower(), searchString:lower(), 1, true) then
 					table.insert(results, offer)
 				end
 			end

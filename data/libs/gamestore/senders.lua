@@ -120,11 +120,13 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 
 	local disableReasons = {}
 	local offers = {}
+	local names = {} -- the products go in the order of the catalog, the same on every opening
 	local count = 0
 	for k, offer in ipairs(category.offers) do
 		local name = offer.name or "Something Special"
 		if not offers[name] then
 			offers[name] = {}
+			names[#names + 1] = name
 			count = count + 1
 			offers[name].offers = {}
 			offers[name].state = offer.state
@@ -168,7 +170,8 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 	end
 
 	msg:addU16(count)
-	for name, offer in pairs(offers) do
+	for _, name in ipairs(names) do
+		local offer = offers[name]
 		if count > 0 then
 			count = count - 1
 			msg:addString(name, "sendShowStoreOffers - name")

@@ -346,6 +346,7 @@ local function creatureSayCallback(npc, creature, type, message)
 
 		local addAmount = math.min(testConfig.amountTibiaCoin, testConfig.maxTibiaCoins - currentCoins)
 		player:addTransferableCoins(addAmount)
+		sendUpdatedStoreBalances(player:getId()) -- the Store shows the new balance at once
 		npcHandler:say("Here you are, |PLAYERNAME|.", npc, creature)
 		player:sendTextMessage(MESSAGE_STATUS, string.format("Added %d Tibia Coins. Current balance: %d.", addAmount, player:getTransferableCoins()))
 		return true
