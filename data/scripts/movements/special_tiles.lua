@@ -1,6 +1,21 @@
 local increasing = { [419] = 420, [431] = 430, [452] = 453, [563] = 564, [549] = 562, [10145] = 10146 }
 local decreasing = { [420] = 419, [430] = 431, [453] = 452, [564] = 563, [562] = 549, [10146] = 10145 }
 
+-- the limit DepotChest enforces on the whole depot (src/items/containers/depot/depotchest.cpp)
+local DEPOT_SLOTS = 2000
+
+-- every item or stack uses one slot, also inside containers; a stack counts all its units
+local function getDepotUsage(player)
+	local items, slots = 0, 0
+	for id = 1, configManager.getNumber(configKeys.DEPOT_BOXES) do
+		for _, item in ipairs(player:getDepotChest(id, true):getItems(true)) do
+			slots = slots + 1
+			items = items + (ItemType(item:getId()):isStackable() and item:getCount() or 1)
+		end
+	end
+	return items, slots
+end
+
 local function checkAndSendDepotMessage(player)
 	for _, direction in ipairs(DIRECTIONS_TABLE) do
 		local playerPosition = player:getPosition()
@@ -10,13 +25,10 @@ local function checkAndSendDepotMessage(player)
 		if tile then
 			local depotItem = tile:getItemByType(ITEM_TYPE_DEPOT)
 			if depotItem then
-				local depotItems = 0
-				for id = 1, configManager.getNumber(configKeys.DEPOT_BOXES) do
-					depotItems = depotItems + player:getDepotChest(id, true):getItemHoldingCount()
-				end
-
-				local depotMessage = string.format("Your depot contains %d item%s", depotItems, depotItems ~= 1 and "s." or ".")
-				local stashMessage = string.format("Your stash contains %d item%s", player:getStashCount(), player:getStashCount() ~= 1 and "s." or ".")
+				local depotItems, depotSlots = getDepotUsage(player)
+				local depotMessage = string.format("Your depot contains %d item%s using %d out of %d available slots.", depotItems, depotItems ~= 1 and "s" or "", depotSlots, DEPOT_SLOTS)
+				local stashCount = player:getStashCount()
+				local stashMessage = string.format("Your stash contains %d item%s.", stashCount, stashCount ~= 1 and "s" or "")
 
 				player:sendTextMessage(MESSAGE_STATUS, string.format("%s %s", depotMessage, stashMessage))
 				player:setSpecialContainersAvailable(true, true, true)
