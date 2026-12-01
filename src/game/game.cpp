@@ -707,6 +707,7 @@ Game::Game() {
 		{ static_cast<uint8_t>(ACHIEVEMENTS), "Achievement Points" },
 		{ static_cast<uint8_t>(AXE_FIGHTING), "Axe Fighting" },
 		{ static_cast<uint8_t>(BOSS_POINTS), "Boss Points" },
+		{ static_cast<uint8_t>(BOUNTY_POINTS_EARNED), "Bounty Points earned" },
 		{ static_cast<uint8_t>(CHARMS), "Charm Points" },
 		{ static_cast<uint8_t>(CLUB_FIGHTING), "Club Fighting" },
 		{ static_cast<uint8_t>(DISTANCE_FIGHTING), "Distance Fighting" },
@@ -719,6 +720,7 @@ Game::Game() {
 		{ static_cast<uint8_t>(MAGIC_LEVEL), "Magic Level" },
 		{ static_cast<uint8_t>(SHIELDING), "Shielding" },
 		{ static_cast<uint8_t>(HighscoreCategories_t::SWORD_FIGHTING), "Sword Fighting" },
+		{ static_cast<uint8_t>(WEEKLY_TASKS), "Weekly Tasks completed" },
 	};
 
 	m_highscoreCategories = {
@@ -730,7 +732,9 @@ Game::Game() {
 		HighscoreCategory("Distance Fighting", static_cast<uint8_t>(HighscoreCategories_t::DISTANCE_FIGHTING)),
 		HighscoreCategory("Shielding", static_cast<uint8_t>(HighscoreCategories_t::SHIELDING)),
 		HighscoreCategory("Fishing", static_cast<uint8_t>(HighscoreCategories_t::FISHING)),
-		HighscoreCategory("Magic Level", static_cast<uint8_t>(HighscoreCategories_t::MAGIC_LEVEL))
+		HighscoreCategory("Magic Level", static_cast<uint8_t>(HighscoreCategories_t::MAGIC_LEVEL)),
+		HighscoreCategory("Bounty Points earned", static_cast<uint8_t>(HighscoreCategories_t::BOUNTY_POINTS_EARNED)),
+		HighscoreCategory("Weekly Tasks completed", static_cast<uint8_t>(HighscoreCategories_t::WEEKLY_TASKS))
 	};
 
 	m_summaryCategories = {
@@ -10254,6 +10258,10 @@ std::string Game::getSkillNameById(uint8_t &skill) {
 			return "maglevel";
 		case HighscoreCategories_t::BOSS_POINTS:
 			return "boss_points";
+		case HighscoreCategories_t::BOUNTY_POINTS_EARNED:
+			return "bounty_points_earned";
+		case HighscoreCategories_t::WEEKLY_TASKS:
+			return "weekly_tasks_completed";
 		default:
 			skill = static_cast<uint8_t>(HighscoreCategories_t::EXPERIENCE);
 			return "experience";
