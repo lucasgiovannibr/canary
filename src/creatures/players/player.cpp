@@ -11252,6 +11252,24 @@ void Player::triggerTranscendence() {
 }
 
 // Forge system
+namespace {
+	// Highest tier an item can reach in the forge: its classification, or the configured
+	// maximum for classification 4 items (ProtocolGame::sendOpenForge uses the same rule)
+	int32_t getForgeMaxTier(uint8_t classification) {
+		return classification == 4 ? g_configManager().getNumber(FORGE_MAX_ITEM_TIER) : classification;
+	}
+
+	// Body slot that groups the convergence items (two-handed weapons count as hand items,
+	// as in ProtocolGame::sendOpenForge)
+	int32_t getForgeSlot(const std::shared_ptr<Item> &item) {
+		auto slotPosition = item->getSlotPosition();
+		if ((slotPosition & SLOTP_TWO_HAND) != 0) {
+			slotPosition = SLOTP_HAND;
+		}
+		return slotPosition;
+	}
+}
+
 void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint8_t tier, uint16_t secondItemId, bool success, bool reduceTierLoss, bool convergence, uint8_t bonus, uint8_t coreCount) {
 	if (getFreeBackpackSlots() == 0) {
 		sendCancelMessage(RETURNVALUE_NOTENOUGHROOM);
@@ -11273,6 +11291,27 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 	const auto &secondForgingItem = getForgeItemFromId(secondItemId, tier, firstForgingItem);
 	if (!secondForgingItem) {
 		g_logger().error("[Log 2] Player with name {} failed to fuse item with id {}", getName(), secondItemId);
+		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
+		return;
+	}
+
+	// The fusion partners must follow the rules of the forge window (ProtocolGame::sendOpenForge):
+	// a regular fusion takes two copies of the same item; a convergence fusion takes two
+	// classification 4 items of the same body slot. Both must be below the maximum tier.
+	const auto classification = firstForgingItem->getClassification();
+	const auto maxTier = getForgeMaxTier(classification);
+	if (classification == 0 || tier >= maxTier) {
+		g_logger().error("[{}] Player {} tried to fuse item {} (classification {}) at tier {}", __FUNCTION__, getName(), firstItemId, classification, tier);
+		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
+		return;
+	}
+	if (!convergence && firstItemId != secondItemId) {
+		g_logger().error("[{}] Player {} tried to fuse different items {} and {}", __FUNCTION__, getName(), firstItemId, secondItemId);
+		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
+		return;
+	}
+	if (convergence && (classification != 4 || secondForgingItem->getClassification() != 4 || getForgeSlot(firstForgingItem) != getForgeSlot(secondForgingItem))) {
+		g_logger().error("[{}] Player {} tried a convergence fusion of items {} and {} that are not classification 4 items of the same slot", __FUNCTION__, getName(), firstItemId, secondItemId);
 		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 		return;
 	}
@@ -11427,6 +11466,10 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 
 		if (success) {
 			firstForgedItem->setTier(tier + 1);
+			// Gaining two tiers is only possible below the maximum tier; otherwise there is no bonus
+			if (bonus == 7 && tier + 2 > maxTier) {
+				bonus = 0;
+			}
 
 			if (bonus != 1) {
 				history.dustCost = dustCost;
@@ -11469,7 +11512,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 				}
 			} else if (bonus == 6) {
 				secondForgedItem->setTier(tier + 1);
-			} else if (bonus == 7 && tier + 2 <= firstForgedItem->getClassification()) {
+			} else if (bonus == 7) {
 				firstForgedItem->setTier(tier + 2);
 			}
 
@@ -11505,6 +11548,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 				sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 				return;
 			} else {
+				history.dustCost = dustCost;
 				setForgeDusts(getForgeDusts() - dustCost);
 			}
 
@@ -11691,6 +11735,8 @@ void Player::forgeTransferItemTier(ForgeAction_t actionType, uint16_t donorItemI
 	}
 
 	setForgeDusts(getForgeDusts() - dustCost);
+	history.dustCost = dustCost;
+	history.coresCost = coresAmount;
 
 	if (!removeItemCountById(ITEM_FORGE_CORE, coresAmount)) {
 		g_logger().error("[{}] Failed to remove item 'id: {}, count: {}' from player {}", __FUNCTION__, fmt::underlying(ITEM_FORGE_CORE), coresAmount, getName());
@@ -11881,6 +11927,14 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 	std::stringstream detailsResponse;
 	auto itemId = Item::items.getItemIdByName(history.firstItemName);
 	const ItemType &itemType = Item::items[itemId];
+	std::string secondItemResult = "consumed";
+	if (history.bonus == 4) {
+		secondItemResult = history.tier > 0 ? "tier - 1" : "unchanged";
+	} else if (history.bonus == 5) {
+		secondItemResult = "unchanged";
+	} else if (history.bonus == 6) {
+		secondItemResult = "tier + 1";
+	}
 	if (history.actionType == ForgeAction_t::FUSION) {
 		if (history.success) {
 			detailsResponse << fmt::format(
@@ -11898,7 +11952,7 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 				"Result:"
 				"<ul> "
 				"<li>"
-				"First item: tier + 1"
+				"First item: {:s}"
 				"</li>"
 				"<li>"
 				"Second item: {:s}"
@@ -11921,7 +11975,8 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 				history.convergence ? " (convergence)" : "",
 				itemType.article, itemType.name, std::to_string(history.tier),
 				itemType.article, itemType.name, std::to_string(history.tier),
-				history.bonus == 8 ? "unchanged" : "consumed",
+				history.bonus == 7 ? "tier + 2" : "tier + 1",
+				secondItemResult,
 				history.coresCost, history.dustCost, price
 			);
 		} else {
@@ -11953,7 +12008,7 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 				"{:d} cores"
 				"</li>"
 				"<li>"
-				"100 dust"
+				"{:d} dust"
 				"</li>"
 				"<li>"
 				"{:s} gold"
@@ -11964,39 +12019,41 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 				itemType.article, itemType.name, std::to_string(history.tier),
 				itemType.article, itemType.name, std::to_string(history.tier),
 				history.bonus == 8 ? "unchanged" : historyTierString,
-				history.coresCost, price
+				history.coresCost, history.dustCost, price
 			);
 		}
 	} else if (history.actionType == ForgeAction_t::TRANSFER) {
+		const ItemType &receiverType = Item::items[Item::items.getItemIdByName(history.secondItemName)];
+		const auto receivedTier = history.convergence ? history.tier : history.tier - 1;
 		detailsResponse << fmt::format(
 			"{:s}{:s} <br><br>"
 			"Transfer partners:"
 			"<ul> "
 			"<li>"
-			"First item: {:s} {:s}, tier {:s}"
+			"First item: {:s} {:s}, tier {:d}"
 			"</li>"
 			"<li>"
-			"Second item: {:s} {:s}, tier {:s}"
+			"Second item: {:s} {:s}, tier 0"
 			"</li>"
 			"</ul>"
 			"<br>"
 			"Result:"
 			"<ul> "
 			"<li>"
-			"First item: {:s} {:s}, tier {:s}"
+			"First item: consumed"
 			"</li>"
 			"<li>"
-			"Second item: {:s} {:s}, {:s}"
+			"Second item: {:s} {:s}, tier {:d}"
 			"</li>"
 			"</ul>"
 			"<br>"
 			"Invested:"
 			"<ul>"
 			"<li>"
-			"1 cores"
+			"{:d} cores"
 			"</li>"
 			"<li>"
-			"100 dust"
+			"{:d} dust"
 			"</li>"
 			"<li>"
 			"{:s} gold"
@@ -12004,11 +12061,10 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 			"</ul>",
 			successfulString,
 			history.convergence ? " (convergence)" : "",
-			itemType.article, itemType.name, std::to_string(history.tier),
-			itemType.article, itemType.name, std::to_string(history.tier),
-			itemType.article, itemType.name, std::to_string(history.tier),
-			itemType.article, itemType.name, std::to_string(history.tier),
-			price
+			itemType.article, itemType.name, history.tier,
+			receiverType.article, receiverType.name,
+			receiverType.article, receiverType.name, receivedTier,
+			history.coresCost, history.dustCost, price
 		);
 	} else if (history.actionType == ForgeAction_t::DUSTTOSLIVERS) {
 		detailsResponse << fmt::format("Converted {:d} dust to {:d} slivers.", history.cost, history.gained);
