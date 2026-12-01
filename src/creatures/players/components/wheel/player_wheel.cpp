@@ -1968,8 +1968,12 @@ uint16_t PlayerWheel::getExtraPoints() const {
 		totalBonus += extraPoints;
 	}
 
-	const auto taskBoardMultiplier = m_player.kv()->scoped("task-board")->scoped("wheel")->get("multiplier");
-	if (taskBoardMultiplier.has_value()) {
+	// Bought with Hunting Task Points and, separately, with Elite Bounty Points
+	for (const auto &scope : { "wheel", "elite-wheel" }) {
+		const auto taskBoardMultiplier = m_player.kv()->scoped("task-board")->scoped(scope)->get("multiplier");
+		if (!taskBoardMultiplier.has_value()) {
+			continue;
+		}
 		const auto configuredMultiplier = taskBoardMultiplier->getNumber();
 		if (std::isfinite(configuredMultiplier)) {
 			// The persisted value is the next purchasable offer, so 51 represents
