@@ -11659,9 +11659,12 @@ void ProtocolGame::parseWheelGemAction(NetworkMessage &msg) {
 			case WheelGemAction_t::Reveal:
 				player->wheel().revealGem(static_cast<WheelGemQuality_t>(msg.getByte(true)));
 				break;
-			case WheelGemAction_t::SwitchDomain:
-				player->wheel().switchGemDomain(msg.get<uint16_t>());
+			case WheelGemAction_t::Reshape: {
+				const auto gemIndex = msg.get<uint16_t>();
+				const auto modSlot = msg.getByte(true);
+				player->wheel().reshapeGem(gemIndex, modSlot);
 				break;
+			}
 			case WheelGemAction_t::ToggleLock:
 				player->wheel().toggleGemLock(msg.get<uint16_t>());
 				break;

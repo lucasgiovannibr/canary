@@ -10,13 +10,15 @@
 #pragma once
 
 #ifndef USE_PRECOMPILED_HEADERS
+	#include <array>
+	#include <cstddef>
 	#include <cstdint>
 #endif
 
 enum class WheelGemAction_t : uint8_t {
 	Destroy,
 	Reveal,
-	SwitchDomain,
+	Reshape,
 	ToggleLock,
 	ImproveGrade
 };
@@ -44,6 +46,20 @@ enum class WheelGemQuality_t : uint8_t {
 	Lesser,
 	Regular,
 	Greater,
+};
+
+// 15.40: a gem has no domain. Eight vessels, each one for a gem quality, are opened in order by the
+// Gem Vessel perks of the wheel.
+inline constexpr size_t WHEEL_VESSEL_COUNT = 8;
+inline constexpr std::array<WheelGemQuality_t, WHEEL_VESSEL_COUNT> WHEEL_VESSEL_QUALITY = {
+	WheelGemQuality_t::Lesser,
+	WheelGemQuality_t::Regular,
+	WheelGemQuality_t::Greater,
+	WheelGemQuality_t::Lesser,
+	WheelGemQuality_t::Greater,
+	WheelGemQuality_t::Regular,
+	WheelGemQuality_t::Greater,
+	WheelGemQuality_t::Greater,
 };
 
 enum class WheelGemBasicModifier_t : uint8_t {

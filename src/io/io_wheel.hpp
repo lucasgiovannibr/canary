@@ -303,6 +303,9 @@ private:
 	 * @param slotType The slot type to check the points against.
 	 * @param points The number of points required to add the vessel resonance.
 	 */
+	std::vector<std::string> getAugmentedSpells(uint8_t vocationCipId, uint8_t pair) const;
+	void addAugmentedSpell(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, uint16_t points, uint8_t vocationCipId, uint8_t pair) const;
+	void addRevelationMastery(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const;
 	void addVesselResonance(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const;
 
 	/**

@@ -11692,8 +11692,9 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 		case WheelGemAction_t::Reveal:
 			player->wheel().revealGem(static_cast<WheelGemQuality_t>(param));
 			break;
-		case WheelGemAction_t::SwitchDomain:
-			player->wheel().switchGemDomain(param);
+		case WheelGemAction_t::Reshape:
+			pos = msg.getByte();
+			player->wheel().reshapeGem(param, pos);
 			break;
 		case WheelGemAction_t::ToggleLock:
 			player->wheel().toggleGemLock(param);

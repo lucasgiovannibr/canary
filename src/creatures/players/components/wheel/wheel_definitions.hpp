@@ -229,6 +229,10 @@ struct PlayerWheelMethodsBonusData {
 	};
 	// value * 100. Example: 1% == 100; agora uint16_t (0..10000 para 0..100%)
 	std::array<uint16_t, 4> unlockedVesselResonances = {};
+	// 15.40: how many Gem Vessel perks are filled (each one opens a vessel)
+	uint8_t unlockedVessels = 0;
+	// 15.40: Revelation Mastery points for each domain (green, red, blue, purple)
+	std::array<uint16_t, 4> revelationMastery = {};
 
 	// Raw value. Example: 1 == 1
 	struct Skills {

@@ -12,6 +12,7 @@
 #include "creatures/creatures_definitions.hpp"
 #include "creatures/players/components/wheel/wheel_definitions.hpp"
 #include "creatures/players/components/wheel/wheel_spells.hpp"
+#include "enums/player_wheel.hpp"
 #include "utils/hash.hpp"
 #include "items/items_definitions.hpp"
 
@@ -468,10 +469,11 @@ public:
 	uint16_t getGemIndex(const std::string &uuid) const;
 	void revealGem(WheelGemQuality_t quality);
 	void destroyGem(uint16_t index);
-	void switchGemDomain(uint16_t index);
+	void reshapeGem(uint16_t index, uint8_t modSlot);
 	void toggleGemLock(uint16_t index);
-	void setActiveGem(WheelGemAffinity_t affinity, uint16_t index);
-	void removeActiveGem(WheelGemAffinity_t affinity);
+	void setActiveGem(size_t vessel, uint16_t index);
+	void removeActiveGem(size_t vessel);
+	uint8_t getUnlockedVessels() const;
 	void addRevelationBonus(WheelGemAffinity_t affinity, uint16_t points);
 	void resetRevelationBonus();
 	void addSpellBonus(const std::string &spellName, const WheelSpells::Bonus &bonus);
@@ -520,7 +522,7 @@ private:
 
 	std::vector<PromotionScroll> m_unlockedScrolls;
 
-	std::array<PlayerWheelGem, 4> m_activeGems;
+	std::array<PlayerWheelGem, WHEEL_VESSEL_COUNT> m_activeGems;
 	std::vector<PlayerWheelGem> m_revealedGems;
 	std::vector<PlayerWheelGem> m_destroyedGems;
 };

@@ -1081,9 +1081,7 @@ std::vector<PlayerWheelGem> PlayerWheel::getRevealedGems() const {
 
 std::vector<PlayerWheelGem> PlayerWheel::getActiveGems() const {
 	std::vector<PlayerWheelGem> activeGems;
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		const auto &gem = m_activeGems[static_cast<uint8_t>(affinity)];
-
+	for (const auto &gem : m_activeGems) {
 		if (!gem) {
 			continue;
 		}
@@ -1091,6 +1089,11 @@ std::vector<PlayerWheelGem> PlayerWheel::getActiveGems() const {
 		activeGems.emplace_back(gem);
 	}
 	return activeGems;
+}
+
+// Each filled Gem Vessel perk opens one vessel, in order.
+uint8_t PlayerWheel::getUnlockedVessels() const {
+	return m_playerBonusData.unlockedVessels;
 }
 
 uint64_t PlayerWheel::getGemRotateCost(WheelGemQuality_t quality) {
@@ -1261,11 +1264,11 @@ void PlayerWheel::destroyGem(uint16_t index) {
 	gem.remove(gemsKV());
 
 	bool removedActiveGem = false;
-	for (const auto affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		auto &activeGem = m_activeGems[static_cast<uint8_t>(affinity)];
+	for (size_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+		auto &activeGem = m_activeGems[vessel];
 		if (activeGem && activeGem.uuid == gem.uuid) {
 			activeGem = emptyGem;
-			gemsKV()->scoped("active")->remove(std::string(magic_enum::enum_name(affinity)));
+			gemsKV()->scoped("active")->remove(fmt::format("vessel{}", vessel));
 			removedActiveGem = true;
 		}
 	}
@@ -1284,24 +1287,72 @@ void PlayerWheel::destroyGem(uint16_t index) {
 	sendOpenWheelWindow(m_player.getID());
 }
 
-void PlayerWheel::switchGemDomain(uint16_t index) {
+// Reshape rerolls one mod of a gem, in the temple, for premium players. One click, no confirmation.
+void PlayerWheel::reshapeGem(uint16_t index, uint8_t modSlot) {
+	struct ReshapeCost {
+		uint64_t gold;
+		uint8_t fragments;
+		bool greater;
+	};
+	static constexpr std::array<ReshapeCost, 3> reshapeCosts = { { { 125000, 1, false }, { 1000000, 2, false }, { 5000000, 3, true } } };
+
 	auto &gem = getGem(index);
 	if (!gem) {
 		return;
 	}
 
-	if (gem.locked) {
-		g_logger().error("[{}] Player {} trying to destroy locked gem with index {}", __FUNCTION__, m_player.getName(), index);
-		return;
-	}
-	auto goldCost = getGemRotateCost(gem.quality);
-	if (!g_game().removeMoney(m_player.getPlayer(), goldCost, 0, true)) {
-		g_logger().error("[{}] Failed to remove {} gold from player with name {}", __FUNCTION__, goldCost, m_player.getName());
+	if (modSlot > static_cast<uint8_t>(gem.quality)) {
+		g_logger().error("[{}] Player {} trying to reshape mod {} of a gem with quality {}", __FUNCTION__, m_player.getName(), modSlot, fmt::underlying(gem.quality));
 		return;
 	}
 
-	auto gemAffinity = convertWheelGemAffinityToDomain(static_cast<uint8_t>(gem.affinity));
-	gem.affinity = static_cast<WheelGemAffinity_t>(gemAffinity);
+	if (!canOpenWheel() || getOptions(m_player.getID()) != 1) {
+		m_player.sendCancelMessage("You can only reshape gems in a protection zone.");
+		return;
+	}
+
+	const auto &cost = reshapeCosts[modSlot];
+	const uint16_t fragmentId = cost.greater ? ITEM_GREATER_FRAGMENT : ITEM_LESSER_FRAGMENT;
+	if (!m_player.hasItemCountById(fragmentId, cost.fragments, true)) {
+		m_player.sendCancelMessage("You do not have enough fragments.");
+		return;
+	}
+
+	if (!g_game().removeMoney(m_player.getPlayer(), cost.gold, 0, true)) {
+		m_player.sendCancelMessage("You do not have enough gold.");
+		return;
+	}
+
+	if (!m_player.removeItemCountById(fragmentId, cost.fragments, true)) {
+		g_logger().error("[{}] Failed to remove {} fragments with id {} from player {}", __FUNCTION__, cost.fragments, fragmentId, m_player.getName());
+		return;
+	}
+
+	if (modSlot == 0) {
+		auto modifier = gem.basicModifier1;
+		while (modifier == gem.basicModifier1 || modifier == gem.basicModifier2) {
+			modifier = wheelGemBasicSlot1Allowed[uniform_random(0, wheelGemBasicSlot1Allowed.size() - 1)];
+		}
+		gem.basicModifier1 = modifier;
+	} else if (modSlot == 1) {
+		auto modifier = gem.basicModifier2;
+		while (modifier == gem.basicModifier1 || modifier == gem.basicModifier2) {
+			modifier = wheelGemBasicSlot2Allowed[uniform_random(0, wheelGemBasicSlot2Allowed.size() - 1)];
+		}
+		gem.basicModifier2 = modifier;
+	} else {
+		const auto supremeModifiers = m_player.getVocation()->getSupremeGemModifiers();
+		if (supremeModifiers.size() > 1) {
+			auto modifier = gem.supremeModifier;
+			while (modifier == gem.supremeModifier) {
+				modifier = supremeModifiers[uniform_random(0, supremeModifiers.size() - 1)];
+			}
+			gem.supremeModifier = modifier;
+		}
+	}
+
+	g_logger().debug("[{}] Player {} reshaped mod {} of gem {}", __FUNCTION__, m_player.getName(), modSlot, gem.toString());
+	loadPlayerBonusData();
 	sendOpenWheelWindow(m_player.getID());
 }
 
@@ -1314,21 +1365,32 @@ void PlayerWheel::toggleGemLock(uint16_t index) {
 	sendOpenWheelWindow(m_player.getID());
 }
 
-void PlayerWheel::setActiveGem(WheelGemAffinity_t affinity, uint16_t index) {
+void PlayerWheel::setActiveGem(size_t vessel, uint16_t index) {
+	if (vessel >= m_activeGems.size()) {
+		return;
+	}
 	auto &gem = getGem(index);
 	if (!gem) {
 		g_logger().error("[{}] Failed to load gem with index {}", __FUNCTION__, index);
 		return;
 	}
-	if (gem.affinity != affinity) {
-		g_logger().error("[{}] Gem with index {} has affinity {} but trying to set it to {}", __FUNCTION__, index, fmt::underlying(gem.affinity), fmt::underlying(affinity));
+	if (gem.quality != WHEEL_VESSEL_QUALITY[vessel]) {
+		g_logger().error("[{}] Gem with index {} has quality {} but vessel {} takes quality {}", __FUNCTION__, index, fmt::underlying(gem.quality), vessel, fmt::underlying(WHEEL_VESSEL_QUALITY[vessel]));
 		return;
 	}
-	m_activeGems[static_cast<uint8_t>(affinity)] = gem;
+	// a gem fills one vessel only
+	for (auto &active : m_activeGems) {
+		if (active && active.uuid == gem.uuid) {
+			active = emptyGem;
+		}
+	}
+	m_activeGems[vessel] = gem;
 }
 
-void PlayerWheel::removeActiveGem(WheelGemAffinity_t affinity) {
-	m_activeGems[static_cast<uint8_t>(affinity)] = emptyGem;
+void PlayerWheel::removeActiveGem(size_t vessel) {
+	if (vessel < m_activeGems.size()) {
+		m_activeGems[vessel] = emptyGem;
+	}
 }
 
 void PlayerWheel::addRevelationBonus(WheelGemAffinity_t affinity, uint16_t points) {
@@ -1393,13 +1455,18 @@ int32_t PlayerWheel::getSpellBonus(const std::string &spellName, WheelSpellBoost
 }
 
 void PlayerWheel::addGems(NetworkMessage &msg) const {
-	const auto activeGems = getActiveGems();
-	msg.addByte(activeGems.size());
-	g_logger().debug("[{}] Player {} has {} active gems", __FUNCTION__, m_player.getName(), activeGems.size());
-	for (const auto &gem : activeGems) {
-		auto index = getGemIndex(gem.uuid);
-		g_logger().debug("[{}] Adding active gem: {} with index {}", __FUNCTION__, gem.toString(), index);
-		msg.add<uint16_t>(getGemIndex(gem.uuid));
+	// One bit for each vessel (the first vessel in the highest bit), then the gem index of each set bit.
+	uint8_t vesselMask = 0;
+	for (size_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+		if (m_activeGems[vessel]) {
+			vesselMask |= static_cast<uint8_t>(0x80 >> vessel);
+		}
+	}
+	msg.addByte(vesselMask);
+	for (const auto &gem : m_activeGems) {
+		if (gem) {
+			msg.add<uint16_t>(getGemIndex(gem.uuid));
+		}
 	}
 
 	msg.add<uint16_t>(m_revealedGems.size());
@@ -1408,7 +1475,6 @@ void PlayerWheel::addGems(NetworkMessage &msg) const {
 		g_logger().debug("[{}] Adding revealed gem: {}", __FUNCTION__, gem.toString());
 		msg.add<uint16_t>(index++);
 		msg.addByte(gem.locked);
-		msg.addByte(static_cast<uint8_t>(gem.affinity));
 		msg.addByte(static_cast<uint8_t>(gem.quality));
 		msg.addByte(static_cast<uint8_t>(gem.basicModifier1));
 		if (gem.quality >= WheelGemQuality_t::Regular) {
@@ -1704,15 +1770,15 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 		g_logger().error("[parseSaveWheel] Player '{}' tried to select a slot without the valid requirements", m_player.getName());
 	}
 
-	// Gem Vessels
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		const bool hasGem = msg.getByte();
-		if (!hasGem) {
-			removeActiveGem(affinity);
+	// Gem Vessels: one bit for each vessel (the first in the highest bit), then the gem of each set bit
+	const auto vesselMask = msg.getByte();
+	for (size_t vessel = 0; vessel < WHEEL_VESSEL_COUNT; ++vessel) {
+		if (!(vesselMask & (0x80 >> vessel))) {
+			removeActiveGem(vessel);
 			continue;
 		}
 		const auto gemIndex = msg.get<uint16_t>();
-		setActiveGem(affinity, gemIndex);
+		setActiveGem(vessel, gemIndex);
 	}
 
 	// Player's bonus data is loaded, initialized, registered, and the function logs
@@ -1724,9 +1790,8 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 }
 
 void PlayerWheel::loadActiveGems() {
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		std::string key(magic_enum::enum_name(affinity));
-		auto uuidKV = gemsKV()->scoped("active")->get(key);
+	for (size_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+		auto uuidKV = gemsKV()->scoped("active")->get(fmt::format("vessel{}", vessel));
 		if (!uuidKV.has_value()) {
 			continue;
 		}
@@ -1740,18 +1805,18 @@ void PlayerWheel::loadActiveGems() {
 			return gem.uuid == uuid;
 		});
 
-		if (it == m_revealedGems.end()) {
+		if (it == m_revealedGems.end() || it->quality != WHEEL_VESSEL_QUALITY[vessel]) {
 			continue;
 		}
 
-		m_activeGems[static_cast<uint8_t>(affinity)] = *it;
+		m_activeGems[vessel] = *it;
 	}
 }
 
 void PlayerWheel::saveActiveGems() const {
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		const std::string key(magic_enum::enum_name(affinity));
-		const auto &gem = m_activeGems[static_cast<uint8_t>(affinity)];
+	for (size_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+		const auto key = fmt::format("vessel{}", vessel);
+		const auto &gem = m_activeGems[vessel];
 		if (gem) {
 			gemsKV()->scoped("active")->set(key, gem.uuid);
 		} else {
@@ -2075,13 +2140,9 @@ uint8_t PlayerWheel::getOptions(uint32_t ownerId) const {
 		return 0;
 	}
 
-	// Check if is in the temple range (we assume the temple is within the range of 10 sqms)
+	// 15.40: the wheel, the Gem Atelier and the Fragment Workshop work in any protection zone
 	if (m_player.getZoneType() == ZONE_PROTECTION) {
-		for (const auto &[townid, town] : g_game().map.towns.getTowns()) {
-			if (Position::areInRange<1, 10>(town->getTemplePosition(), m_player.getPosition())) {
-				return 1;
-			}
-		}
+		return 1;
 	}
 
 	return 2;
@@ -2691,36 +2752,40 @@ void PlayerWheel::resetRevelationState() {
 }
 
 void PlayerWheel::processActiveGems() {
-	auto activeGems = getActiveGems();
-	std::string playerName = m_player.getName();
-	for (const auto &[uuid, locked, affinity, quality, basicModifier1, basicModifier2, supremeModifier] : activeGems) {
-		if (uuid.empty()) {
-			g_logger().error("[{}] Player {} has an empty gem uuid", __FUNCTION__, playerName);
+	const std::string playerName = m_player.getName();
+	const auto unlockedVessels = std::min<size_t>(getUnlockedVessels(), m_activeGems.size());
+	size_t activeCount = 0;
+	for (size_t vessel = 0; vessel < unlockedVessels; ++vessel) {
+		const auto &gem = m_activeGems[vessel];
+		if (!gem) {
 			continue;
 		}
+		++activeCount;
 
-		auto count = m_playerBonusData.unlockedVesselResonances[static_cast<uint8_t>(affinity)];
-		if (count >= 1) {
-			uint8_t grade = getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(basicModifier1));
-			std::string modifierName(magic_enum::enum_name(basicModifier1));
-			g_logger().debug("[{}] Adding basic modifier 1 {} to player {} from {} gem affinity {}", __FUNCTION__, modifierName, playerName, magic_enum::enum_name(quality), magic_enum::enum_name(affinity));
-			m_modifierContext->addStrategies(basicModifier1, grade);
+		// The highest unlocked grade of a mod applies.
+		const uint8_t grade1 = getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(gem.basicModifier1));
+		m_modifierContext->addStrategies(gem.basicModifier1, grade1);
+		if (gem.quality >= WheelGemQuality_t::Regular) {
+			const uint8_t grade2 = getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(gem.basicModifier2));
+			m_modifierContext->addStrategies(gem.basicModifier2, grade2);
 		}
-		if (count >= 2 && quality >= WheelGemQuality_t::Regular) {
-			uint8_t grade = getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(basicModifier2));
-			std::string modifierName(magic_enum::enum_name(basicModifier2));
-			g_logger().debug("[{}] Adding basic modifier 2 {} to player {} from {} gem affinity {}", __FUNCTION__, modifierName, playerName, magic_enum::enum_name(quality), magic_enum::enum_name(affinity));
-			m_modifierContext->addStrategies(basicModifier2, grade);
-		}
-		if (count >= 3 && quality >= WheelGemQuality_t::Greater) {
-			uint8_t grade = getGemGrade(WheelFragmentType_t::Greater, static_cast<uint8_t>(supremeModifier));
-			std::string modifierName(magic_enum::enum_name(supremeModifier));
-			g_logger().debug("[{}] Adding supreme modifier {} to player {} from {} gem affinity {}", __FUNCTION__, modifierName, playerName, magic_enum::enum_name(quality), magic_enum::enum_name(affinity));
-			m_modifierContext->addStrategies(supremeModifier, grade);
+		if (gem.quality >= WheelGemQuality_t::Greater) {
+			const uint8_t grade3 = getGemGrade(WheelFragmentType_t::Greater, static_cast<uint8_t>(gem.supremeModifier));
+			m_modifierContext->addStrategies(gem.supremeModifier, grade3);
 		}
 	}
 
-	g_logger().debug("[{}] active gems: {} ", __FUNCTION__, activeGems.size());
+	// Each filled Gem Vessel perk grants +1 damage and healing.
+	m_playerBonusData.stats.damage += static_cast<int>(unlockedVessels);
+	m_playerBonusData.stats.healing += static_cast<int>(unlockedVessels);
+
+	for (size_t domain = 0; domain < m_playerBonusData.revelationMastery.size(); ++domain) {
+		if (m_playerBonusData.revelationMastery[domain] > 0) {
+			addRevelationBonus(static_cast<WheelGemAffinity_t>(domain), m_playerBonusData.revelationMastery[domain]);
+		}
+	}
+
+	g_logger().debug("[{}] player {} has {} gems in {} open vessels", __FUNCTION__, playerName, activeCount, unlockedVessels);
 	m_modifierContext->executeStrategies();
 }
 
