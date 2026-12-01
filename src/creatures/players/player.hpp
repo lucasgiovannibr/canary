@@ -594,6 +594,8 @@ public:
 	bool isAccessPlayer() const;
 	bool isPlayerGroup() const;
 	bool isPremium() const;
+	// Resting area bonus level (DailyRewardBonus): fixed by the account, not by the reward streak
+	uint8_t getRestingAreaBonusLevel() const;
 	uint32_t getPremiumDays() const;
 	time_t getPremiumLastDay() const;
 

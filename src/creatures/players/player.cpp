@@ -3233,11 +3233,16 @@ uint16_t Player::getXpBoostPercent() const {
 }
 
 uint16_t Player::getDisplayXpBoostPercent() const {
-	if (xpBoostTime == 0) {
-		return 0;
+	uint32_t percent = xpBoostTime == 0 ? 0 : xpBoostPercent;
+
+	// The daily reward boost runs on its own timer and adds to the Store boost
+	const auto dailyMinutes = kv()->get("daily-reward-xp-boost");
+	if (dailyMinutes && dailyMinutes->getNumber() > 0) {
+		const auto dailyPercent = kv()->get("daily-reward-xp-boost-percent");
+		percent += dailyPercent ? static_cast<uint32_t>(dailyPercent->getNumber()) : 50;
 	}
 
-	return std::clamp<uint16_t>(xpBoostPercent * (baseXpGain / 100), 0, std::numeric_limits<uint16_t>::max());
+	return static_cast<uint16_t>(std::min<uint32_t>(percent * (baseXpGain / 100), std::numeric_limits<uint16_t>::max()));
 }
 
 void Player::setXpBoostPercent(uint16_t percent) {
@@ -7551,6 +7556,10 @@ time_t Player::getPremiumLastDay() const {
 
 bool Player::isVip() const {
 	return g_configManager().getBoolean(VIP_SYSTEM_ENABLED) && (getPremiumDays() > 0 || getPremiumLastDay() > getTimeNow());
+}
+
+uint8_t Player::getRestingAreaBonusLevel() const {
+	return isPremium() || isVip() ? DAILY_REWARD_SOUL_REGENERATION : DAILY_REWARD_MP_REGENERATION;
 }
 
 void Player::setTibiaCoins(int32_t v) {

@@ -747,6 +747,15 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 		return;
 	}
 
+	// Daily reward streak: 1% chance per consecutive claim (up to 7%) of 100% additional experience
+	const auto streak = m_player.kv()->scoped("daily-reward")->get("streak");
+	if (streak) {
+		const auto chance = std::clamp<int32_t>(static_cast<int32_t>(streak->getNumber()), 0, 7);
+		if (chance > 0 && uniform_random(1, 100) <= chance) {
+			experience = static_cast<uint32_t>(std::min<uint64_t>(uint64_t { experience } * 2, std::numeric_limits<uint32_t>::max()));
+		}
+	}
+
 	// Validate that the item has a valid proficiency
 	if (!isValidWeaponId(weaponId) || Item::items[weaponId].proficiencyId == 0) {
 		g_logger().debug("{} - Weapon ID '{}' has no proficiency assigned", __FUNCTION__, weaponId);
