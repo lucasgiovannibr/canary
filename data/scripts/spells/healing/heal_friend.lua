@@ -16,7 +16,12 @@ local spell = Spell("instant")
 
 function spell.onCastSpell(creature, variant)
 	creature:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
-	return combat:execute(creature, variant)
+	-- Shared Conservation: the stance heals a second party member (on_combat_stances.lua)
+	_G.StanceSpellContext = _G.StanceSpellContext or {}
+	_G.StanceSpellContext[creature:getId()] = "Heal Friend"
+	local result = combat:execute(creature, variant)
+	_G.StanceSpellContext[creature:getId()] = nil
+	return result
 end
 
 spell:name("Heal Friend")

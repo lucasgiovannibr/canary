@@ -20,7 +20,12 @@ function spell.onCastSpell(creature, var)
 		creature:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return false
 	else
-		return combat:execute(creature, var)
+		-- Shared Conservation: the stance heals a second party member (on_combat_stances.lua)
+		_G.StanceSpellContext = _G.StanceSpellContext or {}
+		_G.StanceSpellContext[creature:getId()] = "Nature's Embrace"
+		local result = combat:execute(creature, var)
+		_G.StanceSpellContext[creature:getId()] = nil
+		return result
 	end
 end
 
