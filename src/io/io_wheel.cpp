@@ -58,6 +58,23 @@ namespace InternalPlayerWheel {
 			return;
 		}
 
+		// Several spells that share the augment (15.40: Focus Spells, Special Spells, Forked Spells)
+		if (name.find('|') != std::string::npos) {
+			size_t start = 0;
+			while (start <= name.size()) {
+				const size_t end = name.find('|', start);
+				const std::string part = name.substr(start, end == std::string::npos ? std::string::npos : end - start);
+				if (!part.empty()) {
+					registerWheelSpellTable(spellData, part, gradeType);
+				}
+				if (end == std::string::npos) {
+					break;
+				}
+				start = end + 1;
+			}
+			return;
+		}
+
 		const auto &spell = g_spells().getInstantSpellByName(name);
 		if (spell) {
 			g_logger().trace("[{}] registering instant spell with name {}", __FUNCTION__, spell->getName());
@@ -232,43 +249,44 @@ void IOWheel::initializeMapData() {
 }
 
 void IOWheel::initializeDruidSpells() {
-	m_wheelBonusData.spells.druid[0].name = "Strong Ice Wave";
-	m_wheelBonusData.spells.druid[0].grade[1].leech.mana = 3;
-	m_wheelBonusData.spells.druid[0].grade[2].increase.damage = 10;
+	// 15.40 augments of the druid, from the official planner (pairs of slices 6/21, 8/29, 11/26, 13/24 and 16/31).
+	m_wheelBonusData.spells.druid[0].name = "Forked Thorns|Forked Glacier";
+	m_wheelBonusData.spells.druid[0].grade[1].decrease.cooldown = 2;
+	m_wheelBonusData.spells.druid[0].grade[2].increase.additionalTarget = 1;
 
 	m_wheelBonusData.spells.druid[1].name = "Mass Healing";
 	m_wheelBonusData.spells.druid[1].grade[1].increase.heal = 4;
 	m_wheelBonusData.spells.druid[1].grade[2].increase.area = true;
 
-	m_wheelBonusData.spells.druid[2].name = "Nature's Embrace";
-	m_wheelBonusData.spells.druid[2].grade[1].increase.heal = 11;
-	m_wheelBonusData.spells.druid[2].grade[2].decrease.cooldown = 10;
+	m_wheelBonusData.spells.druid[2].name = "Heal Friend";
+	m_wheelBonusData.spells.druid[2].grade[1].increase.heal = 4;
+	m_wheelBonusData.spells.druid[2].grade[2].increase.heal = 6;
 
 	m_wheelBonusData.spells.druid[3].name = "Terra Wave";
 	m_wheelBonusData.spells.druid[3].grade[1].increase.damage = static_cast<int>(std::round(6.5));
-	m_wheelBonusData.spells.druid[3].grade[2].leech.life = 5;
+	m_wheelBonusData.spells.druid[3].grade[2].leech.life = 10;
 
-	m_wheelBonusData.spells.druid[4].name = "Heal Friend";
-	m_wheelBonusData.spells.druid[4].grade[1].decrease.manaCost = 10;
-	m_wheelBonusData.spells.druid[4].grade[2].increase.heal = static_cast<int>(std::round(5.5));
+	m_wheelBonusData.spells.druid[4].name = "Strong Ice Wave";
+	m_wheelBonusData.spells.druid[4].grade[1].increase.damage = 6;
+	m_wheelBonusData.spells.druid[4].grade[2].increase.area = true;
 }
 
 void IOWheel::initializeKnightSpells() {
+	// 15.40 augments of the knight. Shield Slam: the second one (-25% damage of the next auto attack, 75% in total) is in shield_slam.lua.
 	m_wheelBonusData.spells.knight[0].name = "Front Sweep";
-	m_wheelBonusData.spells.knight[0].grade[1].leech.life = 5;
-	m_wheelBonusData.spells.knight[0].grade[2].increase.damage = 14;
+	m_wheelBonusData.spells.knight[0].grade[1].increase.damage = 40;
+	m_wheelBonusData.spells.knight[0].grade[2].increase.area = true;
 
-	m_wheelBonusData.spells.knight[1].name = "Groundshaker";
-	m_wheelBonusData.spells.knight[1].grade[1].increase.damage = static_cast<int>(std::round(12.5));
-	m_wheelBonusData.spells.knight[1].grade[2].decrease.cooldown = 2;
+	m_wheelBonusData.spells.knight[1].name = "Shield Slam";
+	m_wheelBonusData.spells.knight[1].grade[1].leech.life = 15;
 
-	m_wheelBonusData.spells.knight[2].name = "Chivalrous Challenge";
-	m_wheelBonusData.spells.knight[2].grade[1].decrease.manaCost = 20;
-	m_wheelBonusData.spells.knight[2].grade[2].increase.additionalTarget = 1;
+	m_wheelBonusData.spells.knight[2].name = "Groundshaker";
+	m_wheelBonusData.spells.knight[2].grade[1].decrease.cooldown = 2;
+	m_wheelBonusData.spells.knight[2].grade[2].increase.damage = static_cast<int>(std::round(12.5));
 
 	m_wheelBonusData.spells.knight[3].name = "Intense Wound Cleansing";
 	m_wheelBonusData.spells.knight[3].grade[1].increase.heal = 125;
-	m_wheelBonusData.spells.knight[3].grade[2].decrease.cooldown = 300;
+	m_wheelBonusData.spells.knight[3].grade[2].decrease.cooldown = 60;
 
 	m_wheelBonusData.spells.knight[4].name = "Fierce Berserk";
 	m_wheelBonusData.spells.knight[4].grade[1].decrease.manaCost = 30;
@@ -276,77 +294,73 @@ void IOWheel::initializeKnightSpells() {
 }
 
 void IOWheel::initializePaladinSpells() {
-	m_wheelBonusData.spells.paladin[0].name = "Sharpshooter";
-	m_wheelBonusData.spells.paladin[0].grade[1].decrease.secondaryGroupCooldown = 8;
-	m_wheelBonusData.spells.paladin[0].grade[2].decrease.cooldown = 6;
+	// 15.40 augments of the paladin. Divine Dazzle: the duration bonus is not shown by the planner, 4 seconds as before.
+	m_wheelBonusData.spells.paladin[0].name = "Ethereal Barrage";
+	m_wheelBonusData.spells.paladin[0].grade[1].leech.life = 10;
+	m_wheelBonusData.spells.paladin[0].grade[2].increase.criticalChance = 10;
 
 	m_wheelBonusData.spells.paladin[1].name = "Strong Ethereal Spear";
 	m_wheelBonusData.spells.paladin[1].grade[1].decrease.cooldown = 2;
 	m_wheelBonusData.spells.paladin[1].grade[2].increase.damage = 380;
 
 	m_wheelBonusData.spells.paladin[2].name = "Divine Dazzle";
-	m_wheelBonusData.spells.paladin[2].grade[1].increase.additionalTarget = 1;
+	m_wheelBonusData.spells.paladin[2].grade[1].increase.additionalTarget = 2;
 	m_wheelBonusData.spells.paladin[2].grade[2].increase.duration = 4;
-	m_wheelBonusData.spells.paladin[2].grade[2].decrease.cooldown = 4;
+	m_wheelBonusData.spells.paladin[2].grade[2].decrease.cooldown = 8;
 
-	m_wheelBonusData.spells.paladin[3].name = "Swift Foot";
-	m_wheelBonusData.spells.paladin[3].grade[1].decrease.secondaryGroupCooldown = 8;
-	m_wheelBonusData.spells.paladin[3].grade[2].decrease.cooldown = 6;
+	m_wheelBonusData.spells.paladin[3].name = "Divine Barrage";
+	m_wheelBonusData.spells.paladin[3].grade[1].increase.damage = 8;
+	m_wheelBonusData.spells.paladin[3].grade[2].increase.damage = 12;
 
 	m_wheelBonusData.spells.paladin[4].name = "Divine Caldera";
 	m_wheelBonusData.spells.paladin[4].grade[1].decrease.manaCost = 20;
-	m_wheelBonusData.spells.paladin[4].grade[2].increase.damage = static_cast<int>(std::round(8.5));
+	m_wheelBonusData.spells.paladin[4].grade[2].increase.damage = 10;
 }
 
 void IOWheel::initializeSorcererSpells() {
-	m_wheelBonusData.spells.sorcerer[0].name = "Magic Shield";
-	m_wheelBonusData.spells.sorcerer[0].grade[2].decrease.cooldown = 6;
+	// 15.40 augments of the sorcerer. Names with "|" are several spells that share the augment (see registerWheelSpellTable).
+	m_wheelBonusData.spells.sorcerer[0].name = "Hell's Core|Rage of the Skies";
+	m_wheelBonusData.spells.sorcerer[0].grade[1].increase.damage = 5;
+	m_wheelBonusData.spells.sorcerer[0].grade[2].decrease.cooldown = 4;
+	m_wheelBonusData.spells.sorcerer[0].grade[2].decrease.secondaryGroupCooldown = 4;
 
-	m_wheelBonusData.spells.sorcerer[1].name = "Sap Strength";
-	m_wheelBonusData.spells.sorcerer[1].grade[1].increase.area = true;
-	m_wheelBonusData.spells.sorcerer[1].grade[2].increase.damageReduction = 1;
+	m_wheelBonusData.spells.sorcerer[1].name = "Lightning|Strong Energy Strike|Strong Flame Strike";
+	m_wheelBonusData.spells.sorcerer[1].grade[1].decrease.cooldown = 4;
+	m_wheelBonusData.spells.sorcerer[1].grade[2].increase.damage = 50;
 
-	m_wheelBonusData.spells.sorcerer[2].name = "Energy Wave";
-	m_wheelBonusData.spells.sorcerer[2].grade[1].increase.damage = 5;
-	m_wheelBonusData.spells.sorcerer[2].grade[2].increase.area = true;
+	m_wheelBonusData.spells.sorcerer[2].name = "Death Echo";
+	m_wheelBonusData.spells.sorcerer[2].grade[1].decrease.cooldown = 2;
+	m_wheelBonusData.spells.sorcerer[2].grade[2].increase.damage = 12;
 
-	m_wheelBonusData.spells.sorcerer[3].name = "Great Fire Wave";
-	m_wheelBonusData.spells.sorcerer[3].grade[1].increase.criticalDamage = 15;
-	m_wheelBonusData.spells.sorcerer[3].grade[1].increase.criticalChance = 10;
-	m_wheelBonusData.spells.sorcerer[3].grade[2].increase.damage = 5;
+	m_wheelBonusData.spells.sorcerer[3].name = "Energy Wave";
+	m_wheelBonusData.spells.sorcerer[3].grade[1].increase.area = true;
+	m_wheelBonusData.spells.sorcerer[3].grade[2].increase.damage = 10;
 
-	m_wheelBonusData.spells.sorcerer[4].name = "Any_Focus_Mage_Spell";
-	m_wheelBonusData.spells.sorcerer[4].grade[1].increase.damage = 5;
-	m_wheelBonusData.spells.sorcerer[4].grade[2].decrease.cooldown = 4;
-	m_wheelBonusData.spells.sorcerer[4].grade[2].decrease.secondaryGroupCooldown = 4;
+	m_wheelBonusData.spells.sorcerer[4].name = "Great Fire Wave";
+	m_wheelBonusData.spells.sorcerer[4].grade[1].increase.criticalDamage = 15;
+	m_wheelBonusData.spells.sorcerer[4].grade[2].increase.damage = 5;
 }
 
 void IOWheel::initializeMonkSpells() {
-	// Mass Spirit Mend: Grade 1 increases healing; Grade 2 adds area effect
-	m_wheelBonusData.spells.monk[0].name = "Mass Spirit Mend";
-	m_wheelBonusData.spells.monk[0].grade[1].increase.heal = 8;
-	m_wheelBonusData.spells.monk[0].grade[2].increase.area = true;
+	// 15.40 augments of the monk. Flurry of Blows: the first one (+1 range) has no field in the data, so it is not applied.
+	m_wheelBonusData.spells.monk[0].name = "Chained Penance";
+	m_wheelBonusData.spells.monk[0].grade[1].increase.additionalTarget = 1;
+	m_wheelBonusData.spells.monk[0].grade[2].increase.damage = 18;
 
-	// Mystic Repulse: Grade 1 reduces cooldown; Grade 2 increases damage
-	m_wheelBonusData.spells.monk[1].name = "Mystic Repulse";
-	m_wheelBonusData.spells.monk[1].grade[1].decrease.cooldown = 4;
-	m_wheelBonusData.spells.monk[1].grade[2].increase.damage = 40;
+	m_wheelBonusData.spells.monk[1].name = "Mass Spirit Mend";
+	m_wheelBonusData.spells.monk[1].grade[1].increase.heal = 8;
+	m_wheelBonusData.spells.monk[1].grade[2].decrease.cooldown = 4;
 
-	// Chained Penance: Grade 1 adds 1 extra target; Grade 2 adds 2 extra targets
-	m_wheelBonusData.spells.monk[2].name = "Chained Penance";
-	m_wheelBonusData.spells.monk[2].grade[1].increase.additionalTarget = 1;
-	m_wheelBonusData.spells.monk[2].grade[2].increase.additionalTarget = 2;
+	m_wheelBonusData.spells.monk[2].name = "Mystic Repulse";
+	m_wheelBonusData.spells.monk[2].grade[1].decrease.cooldown = 4;
+	m_wheelBonusData.spells.monk[2].grade[2].increase.damage = 60;
 
-	// Flurry of Blows: Grade 1 grants life leech; Grade 2 increases damage
 	m_wheelBonusData.spells.monk[3].name = "Flurry of Blows";
-	m_wheelBonusData.spells.monk[3].grade[1].leech.life = 5;
-	m_wheelBonusData.spells.monk[3].grade[2].increase.damage = 12;
+	m_wheelBonusData.spells.monk[3].grade[2].increase.damage = 15;
 
-	// Sweeping Takedown: Grade 1 grants mana leech; Grade 2 increases critical stats
-	m_wheelBonusData.spells.monk[4].name = "Sweeping Takedown";
-	m_wheelBonusData.spells.monk[4].grade[1].leech.mana = 3;
-	m_wheelBonusData.spells.monk[4].grade[2].increase.criticalDamage = 25;
-	m_wheelBonusData.spells.monk[4].grade[2].increase.criticalChance = 10;
+	m_wheelBonusData.spells.monk[4].name = "Thousand Fist Blows";
+	m_wheelBonusData.spells.monk[4].grade[1].increase.criticalDamage = 40;
+	m_wheelBonusData.spells.monk[4].grade[2].decrease.cooldown = 4;
 }
 
 bool IOWheel::isMaxPointAddedToSlot(const std::shared_ptr<Player> &player, uint16_t points, WheelSlots_t slotType) const {
@@ -435,10 +449,7 @@ std::vector<std::string> IOWheel::getAugmentedSpells(uint8_t vocationCipId, uint
 		return spells[index];
 	}
 	if (isSorcerer(vocationCipId)) {
-		if (pair == 1) {
-			return getFocusSpells();
-		}
-		static const std::array<std::vector<std::string>, 5> spells = { { {}, { "Lightning", "Strong Energy Strike", "Strong Flame Strike" }, { "Death Echo" }, { "Energy Wave" }, { "Great Fire Wave" } } };
+		static const std::array<std::vector<std::string>, 5> spells = { { { "Hell's Core", "Rage of the Skies" }, { "Lightning", "Strong Energy Strike", "Strong Flame Strike" }, { "Death Echo" }, { "Energy Wave" }, { "Great Fire Wave" } } };
 		return spells[index];
 	}
 	if (isDruid(vocationCipId)) {
