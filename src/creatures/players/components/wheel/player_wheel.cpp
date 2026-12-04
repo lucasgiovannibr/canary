@@ -164,6 +164,11 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeKnightPosition = 
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_AvatarOfSteel,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_ExecutionersThrow,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_CombatMastery,
+
+	WheelGemSupremeModifier_t::Knight_ShieldSlam_DamageIncrease,
+	WheelGemSupremeModifier_t::Knight_ShieldSlam_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Knight_IntenseWoundCleansing_HealingIncrease,
+	WheelGemSupremeModifier_t::Knight_ChivalrousChallenge_Effects,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition = {
@@ -191,6 +196,11 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition =
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_AvatarOfLight,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineGrenade,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineEmpowerment,
+
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Paladin_DivineBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_DivineBarrage_CriticalExtraDamage,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremeSorcererPosition = {
@@ -217,7 +227,12 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeSorcererPosition 
 	WheelGemSupremeModifier_t::Sorcerer_GreatEnergyBeam_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_AvatarOfStorm,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_BeamMastery,
-	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_DrainBody,
+	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_LordOfDestruction,
+
+	WheelGemSupremeModifier_t::Sorcerer_DeathEcho_DamageIncrease,
+	WheelGemSupremeModifier_t::Sorcerer_DeathEcho_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Sorcerer_Lightning_DamageIncrease,
+	WheelGemSupremeModifier_t::Sorcerer_Lightning_Effects,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremeDruidPosition = {
@@ -245,6 +260,11 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeDruidPosition = {
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_AvatarOfNature,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_BlessingOfTheGrove,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_TwinBursts,
+
+	WheelGemSupremeModifier_t::Druid_ForkedGlacier_DamageIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedGlacier_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Druid_ForkedThorns_DamageIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedThorns_CriticalExtraDamage,
 };
 
 /**
@@ -287,6 +307,11 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeMonkPosition = {
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_AvatarOfBalance,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_SpiritualBurst,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_Ascetic,
+
+	WheelGemSupremeModifier_t::Monk_ChainedPenance_DamageIncrease,
+	WheelGemSupremeModifier_t::Monk_ChainedPenance_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Monk_ThousandFistBlows_DamageIncrease,
+	WheelGemSupremeModifier_t::Monk_ThousandFistBlows_CriticalExtraDamage,
 };
 
 // Using reference wrapper to avoid copying the vector to the map
@@ -1133,6 +1158,13 @@ uint64_t PlayerWheel::getGemRevealCost(WheelGemQuality_t quality) {
 }
 
 void PlayerWheel::revealGem(WheelGemQuality_t quality) {
+	if (!canOpenWheel() || !requireProtectionZone("reveal gems")) {
+		return;
+	}
+	if (m_revealedGems.size() >= WHEEL_MAX_REVEALED_GEMS) {
+		m_player.sendCancelMessage(fmt::format("You can carry a maximum of {} revealed gems. Destroy some to reveal more.", WHEEL_MAX_REVEALED_GEMS));
+		return;
+	}
 	uint16_t gemId = m_player.getVocation()->getWheelGemId(quality);
 	if (gemId == 0) {
 		g_logger().error("[{}] Failed to get gem id for quality {} and vocation {}", __FUNCTION__, fmt::underlying(quality), m_player.getVocation()->getVocName());
@@ -1218,9 +1250,20 @@ void PlayerWheel::destroyGem(uint16_t index) {
 		return;
 	}
 
-	if (gem.locked) {
-		g_logger().error("[{}] Player {} destroyed locked gem with index {}", std::source_location::current().function_name(), m_player.getName(), index);
+	if (!canOpenWheel() || !requireProtectionZone("dismantle gems")) {
 		return;
+	}
+
+	if (gem.locked) {
+		m_player.sendCancelMessage("Before you can dismantle the gem, you must unlock it.");
+		return;
+	}
+
+	for (const auto &activeGem : m_activeGems) {
+		if (activeGem && activeGem.uuid == gem.uuid) {
+			m_player.sendCancelMessage("The gem must be removed from its Vessel before it can be dismantled.");
+			return;
+		}
 	}
 
 	uint8_t lesserFragments = 0;
@@ -1306,8 +1349,12 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modSlot) {
 		return;
 	}
 
-	if (!canOpenWheel() || getOptions(m_player.getID()) != 1) {
-		m_player.sendCancelMessage("You can only reshape gems in a protection zone.");
+	if (!canOpenWheel() || !requireProtectionZone("reshape gems")) {
+		return;
+	}
+
+	if (gem.locked) {
+		m_player.sendCancelMessage("Before you can reshape the gem, you must unlock it.");
 		return;
 	}
 
@@ -1359,6 +1406,9 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modSlot) {
 void PlayerWheel::toggleGemLock(uint16_t index) {
 	auto &gem = getGem(index);
 	if (!gem) {
+		return;
+	}
+	if (!canOpenWheel() || !requireProtectionZone("lock or unlock gems")) {
 		return;
 	}
 	gem.locked = !gem.locked;
@@ -1495,10 +1545,10 @@ void PlayerWheel::addGradeModifiers(NetworkMessage &msg) const {
 		msg.addByte(m_basicGrades[pos]);
 	}
 
-	msg.addByte(0x17); // Modifiers for specific per Vocations
-
 	const auto vocationBaseId = m_player.getVocation()->getBaseId();
 	const auto modsSupremeIt = modsSupremePositionByVocation.find(vocationBaseId);
+	// 15.40: a quantidade varia por vocacao (o cliente le o byte); antes era fixa em 0x17
+	msg.addByte(modsSupremeIt != modsSupremePositionByVocation.end() ? static_cast<uint8_t>(modsSupremeIt->second.get().size()) : 0);
 
 	if (modsSupremeIt != modsSupremePositionByVocation.end()) {
 		for (const auto &modPosition : modsSupremeIt->second.get()) {
@@ -1512,6 +1562,28 @@ void PlayerWheel::addGradeModifiers(NetworkMessage &msg) const {
 }
 
 void PlayerWheel::improveGemGrade(WheelFragmentType_t fragmentType, uint8_t pos) {
+	if (!canOpenWheel() || !requireProtectionZone("enhance mods")) {
+		return;
+	}
+
+	// pos comes from the client: it indexes the grade tables, so it must stay inside them
+	if (pos >= (fragmentType == WheelFragmentType_t::Lesser ? m_basicGrades.size() : m_supremeGrades.size())) {
+		g_logger().error("[{}] Player {} sent invalid mod position {}", __FUNCTION__, m_player.getName(), pos);
+		return;
+	}
+
+	// The position must also be a real mod of this player (basic mods, or the supreme mods of the player's vocation)
+	bool validMod = false;
+	if (fragmentType == WheelFragmentType_t::Lesser) {
+		validMod = std::ranges::any_of(modsBasicPosition, [pos](const auto &mod) { return static_cast<uint8_t>(mod) == pos; });
+	} else if (const auto supremeIt = modsSupremePositionByVocation.find(m_player.getVocation()->getBaseId()); supremeIt != modsSupremePositionByVocation.end()) {
+		validMod = std::ranges::any_of(supremeIt->second.get(), [pos](const auto &mod) { return static_cast<uint8_t>(mod) == pos; });
+	}
+	if (!validMod) {
+		g_logger().error("[{}] Player {} sent a position that is not a mod of this vocation: {}", __FUNCTION__, m_player.getName(), pos);
+		return;
+	}
+
 	uint16_t fragmentId = 0;
 	uint32_t value = 0;
 	uint8_t quantity = 0;
@@ -1567,6 +1639,9 @@ void PlayerWheel::improveGemGrade(WheelFragmentType_t fragmentType, uint8_t pos)
 
 	m_modsMaxGrade += grade == 3 ? 1 : 0;
 
+	// Save right away: the gold and fragments were already spent, a crash must not lose the grade
+	saveKVModGrades();
+
 	loadPlayerBonusData();
 	sendOpenWheelWindow(m_player.getID());
 }
@@ -1589,7 +1664,7 @@ std::tuple<int, int> PlayerWheel::getGreaterGradeCost(uint8_t grade) const {
 		case 1:
 			return std::make_tuple(5000000, 5);
 		case 2:
-			return std::make_tuple(12000000, 15);
+			return std::make_tuple(12500000, 15);
 		case 3:
 			return std::make_tuple(75000000, 30);
 		default:
@@ -2148,6 +2223,14 @@ uint8_t PlayerWheel::getOptions(uint32_t ownerId) const {
 	return 2;
 }
 
+bool PlayerWheel::requireProtectionZone(const char* action) const {
+	if (getOptions(m_player.getID()) == 1) {
+		return true;
+	}
+	m_player.sendCancelMessage(fmt::format("You must be inside a protection zone to {}.", action));
+	return false;
+}
+
 bool PlayerWheel::canSelectSlotFullOrPartial(WheelSlots_t slot) const {
 	if (getPointsBySlotType(slot) == getMaxPointsPerSlot(slot)) {
 		g_logger().debug("[{}] points on slot {}, max points {}", __FUNCTION__, getPointsBySlotType(slot), getMaxPointsPerSlot(slot));
@@ -2317,12 +2400,20 @@ void PlayerWheel::registerPlayerBonusData() {
 		setSpellInstant("Divine Grenade", false);
 	}
 
-	if (m_playerBonusData.stages.drainBody > 0) {
-		for (int i = 0; i < m_playerBonusData.stages.drainBody; ++i) {
-			setSpellInstant("Drain Body", true);
+	// Focus Mastery (official planner 15.40): reduces the cooldown of the focus spells by 2 seconds (ASSUMED(15.40): the cooldown of the spell)
+	if (m_playerBonusData.instant.focusMastery) {
+		WheelSpells::Bonus focusBonus;
+		focusBonus.decrease.cooldown = 2 * 1000;
+		addSpellBonus("Hell's Core", focusBonus);
+		addSpellBonus("Rage of the Skies", focusBonus);
+	}
+
+	if (m_playerBonusData.stages.lordOfDestruction > 0) {
+		for (int i = 0; i < m_playerBonusData.stages.lordOfDestruction; ++i) {
+			setSpellInstant("Lord of Destruction", true);
 		}
 	} else {
-		setSpellInstant("Drain Body", false);
+		setSpellInstant("Lord of Destruction", false);
 	}
 	if (m_playerBonusData.stages.beamMastery > 0) {
 		m_beamMasterySpells.emplace("Energy Beam");
@@ -2525,6 +2616,21 @@ void PlayerWheel::loadPlayerBonusData() {
 	loadDedicationAndConvictionPerks();
 	loadRevelationPerks();
 
+	// 15.40 (news "Gems Polished Up!", 2026-11-09): each mod upgrade from Grade I to Grade IV grants +5 hit points, mana and capacity.
+	// Counts every upgraded mod (the Fragment Workshop summary does the same), whether or not it is in a gem.
+	uint32_t totalModGrades = 0;
+	for (const auto &mod : modsBasicPosition) {
+		totalModGrades += m_basicGrades[static_cast<uint8_t>(mod)];
+	}
+	if (const auto supremeIt = modsSupremePositionByVocation.find(m_player.getVocation()->getBaseId()); supremeIt != modsSupremePositionByVocation.end()) {
+		for (const auto &mod : supremeIt->second.get()) {
+			totalModGrades += m_supremeGrades[static_cast<uint8_t>(mod)];
+		}
+	}
+	m_playerBonusData.stats.health += static_cast<int>(5 * totalModGrades);
+	m_playerBonusData.stats.mana += static_cast<int>(5 * totalModGrades);
+	m_playerBonusData.stats.capacity += static_cast<int>(5 * totalModGrades);
+
 	registerPlayerBonusData();
 
 	const auto &party = m_player.getParty();
@@ -2625,8 +2731,8 @@ void PlayerWheel::printPlayerWheelMethodsBonusData(const PlayerWheelMethodsBonus
 	if (bonusData.stages.blessingOfTheGrove > 0) {
 		g_logger().debug("  blessingOfTheGrove: {}", bonusData.stages.blessingOfTheGrove);
 	}
-	if (bonusData.stages.drainBody > 0) {
-		g_logger().debug("  drainBody: {}", bonusData.stages.drainBody);
+	if (bonusData.stages.lordOfDestruction > 0) {
+		g_logger().debug("  lordOfDestruction: {}", bonusData.stages.lordOfDestruction);
 	}
 	if (bonusData.stages.beamMastery > 0) {
 		g_logger().debug("  beamMastery: {}", bonusData.stages.beamMastery);
@@ -2878,10 +2984,7 @@ void PlayerWheel::applyBlueStageBonus(uint8_t stageValue, Vocation_t vocationEnu
 	if (vocationEnum == Vocation_t::VOCATION_KNIGHT_CIP) {
 		m_playerBonusData.stages.combatMastery = stageValue;
 	} else if (vocationEnum == Vocation_t::VOCATION_SORCERER_CIP) {
-		m_playerBonusData.stages.drainBody = stageValue;
-		for (uint8_t i = 0; i <= stageValue; ++i) {
-			addSpellToVector("Drain_Body_Spells");
-		}
+		m_playerBonusData.stages.lordOfDestruction = stageValue;
 	} else if (vocationEnum == Vocation_t::VOCATION_PALADIN_CIP) {
 		m_playerBonusData.stages.divineEmpowerment = stageValue;
 		for (uint8_t i = 0; i <= stageValue; ++i) {
@@ -2971,7 +3074,8 @@ WheelStageEnum_t PlayerWheel::getPlayerSliceStage(const std::string &color) cons
 		}
 	}
 
-	totalPoints += m_modsMaxGrade;
+	// 15.40: the promotion points of the mods (grade IV) are spent like any other point, so they are already counted in the slots;
+	// they are not added to each domain (news 2022/2026: stage = points invested in the domain + Revelation Mastery).
 
 	if (totalPoints >= static_cast<int>(WheelStagePointsEnum_t::THREE)) {
 		return WheelStageEnum_t::THREE;
@@ -3075,8 +3179,8 @@ bool PlayerWheel::checkBallisticMastery() {
 	setOnThinkTimer(WheelOnThink_t::BALLISTIC_MASTERY, OTSYS_TIME() + 2000);
 	bool updateClient = false;
 	constexpr int32_t newCritical = 1000;
-	constexpr uint16_t newHolyBonus = 2; // 2%
-	constexpr uint16_t newPhysicalBonus = 2; // 2%
+	constexpr uint16_t newHolyBonus = 4; // 4% (official planner 15.40: +4% physical and holy pierce with a bow)
+	constexpr uint16_t newPhysicalBonus = 4; // 4%
 
 	const auto &item = m_player.getWeapon();
 	if (item && item->getAmmoType() == AMMO_BOLT) {
@@ -3115,49 +3219,53 @@ bool PlayerWheel::checkBallisticMastery() {
 }
 
 bool PlayerWheel::checkCombatMastery() {
+	// 15.40: Combat Mastery works through the damage taken/dealt (checkCombatMasteryTaken/Dealt). The old effect
+	// (shield defense and critical damage with a two-handed weapon) is cleared here in case it was left on the player.
 	setOnThinkTimer(WheelOnThink_t::COMBAT_MASTERY, OTSYS_TIME() + 2000);
 	bool updateClient = false;
-	const uint8_t stage = getStage(WheelStage_t::COMBAT_MASTERY);
-
-	const auto &item = m_player.getWeapon();
-	if (item && item->getSlotPosition() & SLOTP_TWO_HAND) {
-		int32_t criticalSkill = 0;
-		if (stage >= 3) {
-			criticalSkill = 1200;
-		} else if (stage >= 2) {
-			criticalSkill = 800;
-		} else if (stage >= 1) {
-			criticalSkill = 400;
-		}
-
-		if (getMajorStat(WheelMajor_t::CRITICAL_DMG_2) != criticalSkill) {
-			setMajorStat(WheelMajor_t::CRITICAL_DMG_2, criticalSkill);
-			updateClient = true;
-		}
-		if (getMajorStat(WheelMajor_t::DEFENSE) != 0) {
-			setMajorStat(WheelMajor_t::DEFENSE, 0);
-			updateClient = true;
-		}
-	} else {
-		if (getMajorStat(WheelMajor_t::CRITICAL_DMG_2) != 0) {
-			setMajorStat(WheelMajor_t::CRITICAL_DMG_2, 0);
-			updateClient = true;
-		}
-		if (getMajorStat(WheelMajor_t::DEFENSE) == 0) {
-			int32_t shieldSkill = 0;
-			if (stage >= 3) {
-				shieldSkill = 30;
-			} else if (stage >= 2) {
-				shieldSkill = 20;
-			} else if (stage >= 1) {
-				shieldSkill = 10;
-			}
-			setMajorStat(WheelMajor_t::DEFENSE, shieldSkill);
-			updateClient = true;
-		}
+	if (getMajorStat(WheelMajor_t::CRITICAL_DMG_2) != 0) {
+		setMajorStat(WheelMajor_t::CRITICAL_DMG_2, 0);
+		updateClient = true;
 	}
-
+	if (getMajorStat(WheelMajor_t::DEFENSE) != 0) {
+		setMajorStat(WheelMajor_t::DEFENSE, 0);
+		updateClient = true;
+	}
 	return updateClient;
+}
+
+// Official planner (15.40): 1% less damage taken for every 14/12/10% of health missing (doubled while wielding a shield).
+// Returns the percentage of damage reduction.
+double PlayerWheel::checkCombatMasteryTaken() const {
+	const uint8_t stage = getStage(WheelStage_t::COMBAT_MASTERY);
+	if (stage == 0 || m_player.getMaxHealth() <= 0) {
+		return 0;
+	}
+	const double step = stage >= 3 ? 10.0 : (stage == 2 ? 12.0 : 14.0);
+	const double missing = 100.0 - (static_cast<double>(m_player.getHealth()) * 100.0 / static_cast<double>(m_player.getMaxHealth()));
+	double reduction = std::floor(std::max(0.0, missing) / step);
+	const auto &shield = m_player.getInventoryItem(CONST_SLOT_LEFT);
+	if (shield && shield->getWeaponType() == WEAPON_SHIELD) {
+		reduction *= 2;
+	}
+	return reduction;
+}
+
+// Official planner (15.40): 1% more damage dealt for every 14/12/10% of health missing of the target (doubled while
+// wielding a two-handed weapon). Returns the percentage of extra damage.
+double PlayerWheel::checkCombatMasteryDealt(const std::shared_ptr<Creature> &target) const {
+	const uint8_t stage = getStage(WheelStage_t::COMBAT_MASTERY);
+	if (stage == 0 || !target || target == m_player.getPlayer() || target->getMaxHealth() <= 0) {
+		return 0;
+	}
+	const double step = stage >= 3 ? 10.0 : (stage == 2 ? 12.0 : 14.0);
+	const double missing = 100.0 - (static_cast<double>(target->getHealth()) * 100.0 / static_cast<double>(target->getMaxHealth()));
+	double bonus = std::floor(std::max(0.0, missing) / step);
+	const auto &weapon = m_player.getWeapon();
+	if (weapon && (weapon->getSlotPosition() & SLOTP_TWO_HAND)) {
+		bonus *= 2;
+	}
+	return bonus;
 }
 
 bool PlayerWheel::checkDivineEmpowerment() {
@@ -3207,18 +3315,9 @@ int32_t PlayerWheel::checkDivineGrenade(const std::shared_ptr<Creature> &target)
 		return 0;
 	}
 
-	int32_t damageBonus = 0;
+	// Official planner: "+16% base damage per additional stage" (ASSUMED(15.40): stage 1 = base damage, 2 = +16%, 3 = +32%)
 	const uint8_t stage = getStage(WheelStage_t::DIVINE_GRENADE);
-
-	if (stage >= 3) {
-		damageBonus = 100;
-	} else if (stage >= 2) {
-		damageBonus = 60;
-	} else if (stage >= 1) {
-		damageBonus = 30;
-	}
-
-	return damageBonus;
+	return stage >= 2 ? (stage - 1) * 16 : 0;
 }
 
 void PlayerWheel::checkGiftOfLife() {
@@ -3238,33 +3337,22 @@ void PlayerWheel::checkGiftOfLife() {
 	sendGiftOfLifeCooldown();
 }
 
-int32_t PlayerWheel::checkBlessingGroveHealingByTarget(const std::shared_ptr<Creature> &target) const {
-	if (!target || target == m_player.getPlayer()) {
+double PlayerWheel::checkBlessingGroveHealingByTarget(const std::shared_ptr<Creature> &target) const {
+	if (!target || target == m_player.getPlayer() || target->getMaxHealth() <= 0) {
 		return 0;
 	}
 
-	int32_t healingBonus = 0;
+	// Official planner: healing +5/7.5/10% on targets below 60% health, doubled below 30%
 	const uint8_t stage = getStage(WheelStage_t::BLESSING_OF_THE_GROVE);
-	const int32_t healthPercent = std::round((static_cast<double>(target->getHealth()) * 100) / static_cast<double>(target->getMaxHealth()));
-	if (healthPercent <= 30) {
-		if (stage >= 3) {
-			healingBonus = 24;
-		} else if (stage >= 2) {
-			healingBonus = 18;
-		} else if (stage >= 1) {
-			healingBonus = 12;
-		}
-	} else if (healthPercent <= 60) {
-		if (stage >= 3) {
-			healingBonus = 12;
-		} else if (stage >= 2) {
-			healingBonus = 9;
-		} else if (stage >= 1) {
-			healingBonus = 6;
-		}
+	if (stage == 0) {
+		return 0;
 	}
-
-	return healingBonus;
+	const double healthPercent = (static_cast<double>(target->getHealth()) * 100) / static_cast<double>(target->getMaxHealth());
+	const double bonus = stage >= 3 ? 10.0 : (stage == 2 ? 7.5 : 5.0);
+	if (healthPercent < 30) {
+		return bonus * 2;
+	}
+	return healthPercent < 60 ? bonus : 0;
 }
 
 int32_t PlayerWheel::checkTwinBurstByTarget(const std::shared_ptr<Creature> &target) const {
@@ -3309,6 +3397,12 @@ int32_t PlayerWheel::checkExecutionersThrow(const std::shared_ptr<Creature> &tar
 	return damageBonus;
 }
 
+// Official planner 15.40: beams also hit the tiles adjacent to the main beam for 25/40/70% of the initial damage
+int32_t PlayerWheel::checkBeamMasteryAdjacentPercent() const {
+	const uint8_t stage = getStage(WheelStage_t::BEAM_MASTERY);
+	return stage >= 3 ? 70 : (stage == 2 ? 40 : (stage == 1 ? 25 : 0));
+}
+
 int32_t PlayerWheel::checkBeamMasteryDamage() const {
 	int32_t damageBoost = 0;
 	const uint8_t stage = getStage(WheelStage_t::BEAM_MASTERY);
@@ -3323,37 +3417,12 @@ int32_t PlayerWheel::checkBeamMasteryDamage() const {
 	return damageBoost;
 }
 
-int32_t PlayerWheel::checkDrainBodyLeech(const std::shared_ptr<Creature> &target, skills_t skill) const {
-	if (!target || !target->getMonster() || target->getWheelOfDestinyDrainBodyDebuff() == 0) {
+double PlayerWheel::checkBattleHealingBonus() const {
+	if (!getInstant("Battle Healing")) {
 		return 0;
 	}
-
-	const uint8_t stage = target->getWheelOfDestinyDrainBodyDebuff();
-	if (target->getBuff(BUFF_DAMAGERECEIVED) > 100 && skill == SKILL_MANA_LEECH_AMOUNT) {
-		int32_t manaLeechSkill = 0;
-		if (stage >= 3) {
-			manaLeechSkill = 400;
-		} else if (stage >= 2) {
-			manaLeechSkill = 300;
-		} else if (stage >= 1) {
-			manaLeechSkill = 200;
-		}
-		return manaLeechSkill;
-	}
-
-	if (target->getBuff(BUFF_DAMAGEDEALT) < 100 && skill == SKILL_LIFE_LEECH_AMOUNT) {
-		int32_t lifeLeechSkill = 0;
-		if (stage >= 3) {
-			lifeLeechSkill = 500;
-		} else if (stage >= 2) {
-			lifeLeechSkill = 400;
-		} else if (stage >= 1) {
-			lifeLeechSkill = 300;
-		}
-		return lifeLeechSkill;
-	}
-
-	return 0;
+	const auto &shield = m_player.getInventoryItem(CONST_SLOT_LEFT);
+	return (shield && shield->getWeaponType() == WEAPON_SHIELD) ? 20.0 : 10.0;
 }
 
 int32_t PlayerWheel::checkBattleHealingAmount() const {
@@ -3579,7 +3648,7 @@ std::shared_ptr<Spell> PlayerWheel::getCombatDataSpell(CombatDamage &damage) {
 
 		damage.damageMultiplier += checkFocusMasteryDamage();
 		if (getHealingLinkUpgrade(spellName)) {
-			damage.healingLink += 10;
+			damage.healingLink += 25; // official planner 15.40: 25% of the applied healing
 		}
 		if (spell->getSecondaryGroup() == SPELLGROUP_FOCUS && getInstant("Focus Mastery")) {
 			setOnThinkTimer(WheelOnThink_t::FOCUS_MASTERY, (OTSYS_TIME() + 12000));
@@ -3589,6 +3658,7 @@ std::shared_ptr<Spell> PlayerWheel::getCombatDataSpell(CombatDamage &damage) {
 			damage.criticalDamage += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_DAMAGE, spellGrade) * 100;
 			damage.criticalChance += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_CHANCE, spellGrade);
 			damage.damageMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE, spellGrade);
+			damage.damageMultiplierHalf += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE_HALF, spellGrade);
 			damage.damageReductionMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE_REDUCTION, spellGrade);
 			damage.healingMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::HEAL, spellGrade);
 			damage.manaLeech += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::MANA_LEECH, spellGrade);
@@ -3672,7 +3742,14 @@ void PlayerWheel::addResistance(CombatType_t type, int32_t value) {
 		g_logger().error("[{}]. Type {} is out of range, value {}. Error message: {}", __FUNCTION__, index, value, "Enum value is out of range");
 		return;
 	}
-	m_resistance[index] += value;
+	// Official planner limit: "Resistances from gems cannot add up to more than 30%".
+	// Applied per element (assumed): ASSUMED(15.40) the official text does not say per element or summed.
+	const int32_t rawBefore = m_gemResistance[index];
+	const int32_t rawAfter = rawBefore + value;
+	m_gemResistance[index] = rawAfter;
+	const int32_t appliedBefore = std::min(rawBefore, WHEEL_GEM_RESISTANCE_CAP);
+	const int32_t appliedAfter = std::min(rawAfter, WHEEL_GEM_RESISTANCE_CAP);
+	m_resistance[index] += appliedAfter - appliedBefore;
 }
 
 void PlayerWheel::setSpellInstant(const std::string &name, bool value) {
@@ -3747,11 +3824,11 @@ void PlayerWheel::setSpellInstant(const std::string &name, bool value) {
 		} else {
 			setStage(WheelStage_t::BLESSING_OF_THE_GROVE, 0);
 		}
-	} else if (name == "Drain Body") {
+	} else if (name == "Lord of Destruction") {
 		if (value) {
-			setStage(WheelStage_t::DRAIN_BODY, getStage(WheelStage_t::DRAIN_BODY) + 1);
+			setStage(WheelStage_t::LORD_OF_DESTRUCTION, getStage(WheelStage_t::LORD_OF_DESTRUCTION) + 1);
 		} else {
-			setStage(WheelStage_t::DRAIN_BODY, 0);
+			setStage(WheelStage_t::LORD_OF_DESTRUCTION, 0);
 		}
 	} else if (name == "Divine Empowerment") {
 		if (value) {
@@ -3813,6 +3890,7 @@ void PlayerWheel::setSpellInstant(const std::string &name, bool value) {
 void PlayerWheel::resetResistance() {
 	for (int32_t i = 0; i < COMBAT_COUNT; i++) {
 		m_resistance[i] = 0;
+		m_gemResistance[i] = 0;
 	}
 }
 
@@ -3855,7 +3933,7 @@ uint8_t PlayerWheel::getStage(std::string_view name) const {
 		{ "Combat Mastery", COMBAT_MASTERY },
 		{ "Gift of Life", GIFT_OF_LIFE },
 		{ "Blessing of the Grove", BLESSING_OF_THE_GROVE },
-		{ "Drain Body", DRAIN_BODY },
+		{ "Lord of Destruction", LORD_OF_DESTRUCTION },
 		{ "Divine Empowerment", DIVINE_EMPOWERMENT },
 		{ "Divine Grenade", DIVINE_GRENADE },
 		{ "Twin Burst", TWIN_BURST },
@@ -3988,7 +4066,7 @@ bool PlayerWheel::getInstant(std::string_view name) const {
 		{ "Combat Mastery", COMBAT_MASTERY },
 		{ "Gift of Life", GIFT_OF_LIFE },
 		{ "Blessing of the Grove", BLESSING_OF_THE_GROVE },
-		{ "Drain Body", DRAIN_BODY },
+		{ "Lord of Destruction", LORD_OF_DESTRUCTION },
 		{ "Divine Empowerment", DIVINE_EMPOWERMENT },
 		{ "Divine Grenade", DIVINE_GRENADE },
 		{ "Twin Burst", TWIN_BURST },
@@ -4113,15 +4191,17 @@ uint8_t PlayerWheel::getBeamAffectedTotal(const CombatDamage &tmpDamage) const {
 
 void PlayerWheel::updateBeamMasteryDamage(CombatDamage &tmpDamage, uint8_t &beamAffectedTotal, uint8_t &beamAffectedCurrent) const {
 	if (beamAffectedTotal > 0) {
-		tmpDamage.damageMultiplier += checkBeamMasteryDamage();
+		// 15.40 (news 2024-06-21): the damage bonus is applied to all targets of the beam (combat.cpp adds it before the loop)
 		reduceAllSpellsCooldownTimer(1000); // Reduces all spell cooldown by 1 second per target hit (max 3 seconds)
 		--beamAffectedTotal;
 		beamAffectedCurrent++;
 	}
 }
 
+// 15.40: Battle Healing is now +10% healing for healing spells (doubled with a shield), see checkBattleHealingBonus.
+// The old self heal when a monster attacks was removed.
 void PlayerWheel::healIfBattleHealingActive() const {
-	if (getInstant("Battle Healing")) {
+	if (false && getInstant("Battle Healing")) {
 		CombatDamage damage;
 		damage.primary.value = checkBattleHealingAmount();
 		damage.primary.type = COMBAT_HEALING;

@@ -59,7 +59,7 @@ public:
 
 protected:
 	uint32_t owner = 0;
-	uint8_t drainBodyStage = 0;
+	uint8_t lordOfDestructionStage = 0;
 	int64_t endTime {};
 	uint32_t subId {};
 	int32_t ticks {};

@@ -44,15 +44,34 @@ namespace {
 		player->addCondition(condition);
 	}
 
+	// 15.40: a wave or beam aimed at a position goes east or west when the aim is diagonal
+	Direction getAimedDirection(const Position &from, const Position &to, Direction fallback) {
+		const int dx = to.x - from.x;
+		const int dy = to.y - from.y;
+		if (dx == 0 && dy == 0) {
+			return fallback;
+		}
+		if (std::abs(dx) >= std::abs(dy)) {
+			return dx > 0 ? DIRECTION_EAST : DIRECTION_WEST;
+		}
+		return dy > 0 ? DIRECTION_SOUTH : DIRECTION_NORTH;
+	}
+
 	void applyInstantSpellDirection(const std::shared_ptr<Player> &player, LuaVariant &variant, const Position &casterPos, uint16_t spellId) {
 		Direction direction = player->getDirection();
 		const auto &target = player->getAttackedCreature();
+		// aim option sent with the cast: 2 = towards the cursor position, 3 = towards the target
+		const auto &aim = player->getSpellAim();
+		const bool aimAtCursor = aim.option == 2 && aim.position.x != 0;
 		if (target) {
 			variant.type = VARIANT_TARGETPOSITION;
 			const auto &aimAtTargetSpellIds = player->getAimAtTargetSpells();
-			if (aimAtTargetSpellIds.find(spellId) != aimAtTargetSpellIds.end()) {
+			if (!aimAtCursor && (aim.option == 3 || aimAtTargetSpellIds.find(spellId) != aimAtTargetSpellIds.end())) {
 				direction = getPrimaryDirection(casterPos, target->getPosition());
 			}
+		}
+		if (aimAtCursor) {
+			direction = getAimedDirection(casterPos, aim.position, direction);
 		}
 
 		variant.pos = Spells::getCasterPosition(player, direction);
@@ -1291,6 +1310,10 @@ bool InstantSpell::playerCastInstant(const std::shared_ptr<Player> &player, std:
 	bool result = executeCastSpell(player, var);
 	if (result) {
 		postCastSpell(player);
+		if (getAggressive()) {
+			// 15.40 weapon proficiency (Moonsilver): offensive spells may fire a homing elemental missile
+			player->weaponProficiency().tryHomingMissile(player->getAttackedCreature());
+		}
 	}
 
 	return result;

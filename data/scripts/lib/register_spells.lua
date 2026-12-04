@@ -258,6 +258,15 @@ AREA_FLURRY_OF_BLOWS = {
 	{ 0, 0, 0, 0, 0 },
 }
 
+-- ASSUMED(15.40): Flurry of Blows augment 1 (+1 range): one more row forward and wider
+AREA_FLURRY_OF_BLOWS_EXPANDED = {
+	{ 0, 0, 0, 1, 0, 0, 0 },
+	{ 0, 0, 1, 1, 1, 0, 0 },
+	{ 0, 1, 1, 1, 1, 1, 0 },
+	{ 0, 1, 1, 3, 1, 1, 0 },
+	{ 0, 0, 1, 0, 1, 0, 0 },
+}
+
 AREA_GREATER_FLURRY_OF_BLOWS = {
 	{ 0, 0, 1, 0, 0 },
 	{ 0, 1, 1, 1, 0 },

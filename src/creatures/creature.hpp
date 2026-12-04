@@ -694,11 +694,11 @@ public:
 	CountMap getDamageMap() const {
 		return damageMap;
 	}
-	void setWheelOfDestinyDrainBodyDebuff(uint8_t value) {
-		wheelOfDestinyDrainBodyDebuff = value;
+	void setWheelOfDestinyLordOfDestructionDebuff(uint8_t value) {
+		wheelOfDestinyLordOfDestructionDebuff = value;
 	}
-	uint8_t getWheelOfDestinyDrainBodyDebuff() const {
-		return wheelOfDestinyDrainBodyDebuff;
+	uint8_t getWheelOfDestinyLordOfDestructionDebuff() const {
+		return wheelOfDestinyLordOfDestructionDebuff;
 	}
 
 	/**
@@ -942,7 +942,7 @@ protected:
 	bool checkingWalkCreature = false;
 	int8_t charmChanceModifier = 0;
 
-	uint8_t wheelOfDestinyDrainBodyDebuff = 0;
+	uint8_t wheelOfDestinyLordOfDestructionDebuff = 0;
 
 	// use map here instead of phmap to keep the keys in a predictable order
 	std::map<std::string, CreatureIcon> creatureIcons = {};

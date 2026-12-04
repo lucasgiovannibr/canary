@@ -16,7 +16,7 @@
 #include "creatures/combat/spells.hpp"
 #include "utils/tools.hpp"
 
-#define MITIGATION_INCREASE 0.03
+#define MITIGATION_INCREASE 0.075 // 15.40: 0.075% per promotion point (TibiaWiki Dedication Perks; Vocation Adjustments Update 2026 raised it from 0.03)
 #define MANA_LEECH_INCREASE 0.25
 #define HEALTH_LEECH_INCREASE 0.75
 
@@ -82,6 +82,9 @@ namespace InternalPlayerWheel {
 			const auto increaseData = spellData.increase;
 			if (increaseData.damage > 0) {
 				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE, gradeType, increaseData.damage);
+			}
+			if (increaseData.damageHalf > 0) {
+				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE_HALF, gradeType, increaseData.damageHalf);
 			}
 			if (increaseData.heal > 0) {
 				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::HEAL, gradeType, increaseData.heal);
@@ -263,7 +266,8 @@ void IOWheel::initializeDruidSpells() {
 	m_wheelBonusData.spells.druid[2].grade[2].increase.heal = 6;
 
 	m_wheelBonusData.spells.druid[3].name = "Terra Wave";
-	m_wheelBonusData.spells.druid[3].grade[1].increase.damage = static_cast<int>(std::round(6.5));
+	m_wheelBonusData.spells.druid[3].grade[1].increase.damage = 6;
+	m_wheelBonusData.spells.druid[3].grade[1].increase.damageHalf = 1; // 6.5%
 	m_wheelBonusData.spells.druid[3].grade[2].leech.life = 10;
 
 	m_wheelBonusData.spells.druid[4].name = "Strong Ice Wave";
@@ -282,7 +286,8 @@ void IOWheel::initializeKnightSpells() {
 
 	m_wheelBonusData.spells.knight[2].name = "Groundshaker";
 	m_wheelBonusData.spells.knight[2].grade[1].decrease.cooldown = 2;
-	m_wheelBonusData.spells.knight[2].grade[2].increase.damage = static_cast<int>(std::round(12.5));
+	m_wheelBonusData.spells.knight[2].grade[2].increase.damage = 12;
+	m_wheelBonusData.spells.knight[2].grade[2].increase.damageHalf = 1; // 12.5%
 
 	m_wheelBonusData.spells.knight[3].name = "Intense Wound Cleansing";
 	m_wheelBonusData.spells.knight[3].grade[1].increase.heal = 125;
@@ -294,7 +299,7 @@ void IOWheel::initializeKnightSpells() {
 }
 
 void IOWheel::initializePaladinSpells() {
-	// 15.40 augments of the paladin. Divine Dazzle: the duration bonus is not shown by the planner, 4 seconds as before.
+	// 15.40 augments of the paladin. Divine Dazzle: base duration 8 s (TibiaWiki, 16/06/2026), augment +4 s.
 	m_wheelBonusData.spells.paladin[0].name = "Ethereal Barrage";
 	m_wheelBonusData.spells.paladin[0].grade[1].leech.life = 10;
 	m_wheelBonusData.spells.paladin[0].grade[2].increase.criticalChance = 10;
@@ -342,7 +347,7 @@ void IOWheel::initializeSorcererSpells() {
 }
 
 void IOWheel::initializeMonkSpells() {
-	// 15.40 augments of the monk. Flurry of Blows: the first one (+1 range) has no field in the data, so it is not applied.
+	// 15.40 augments of the monk. Flurry of Blows: the first one enlarges the area (flurry_of_blows.lua uses the expanded area).
 	m_wheelBonusData.spells.monk[0].name = "Chained Penance";
 	m_wheelBonusData.spells.monk[0].grade[1].increase.additionalTarget = 1;
 	m_wheelBonusData.spells.monk[0].grade[2].increase.damage = 18;
@@ -356,6 +361,7 @@ void IOWheel::initializeMonkSpells() {
 	m_wheelBonusData.spells.monk[2].grade[2].increase.damage = 60;
 
 	m_wheelBonusData.spells.monk[3].name = "Flurry of Blows";
+	m_wheelBonusData.spells.monk[3].grade[1].increase.area = true;
 	m_wheelBonusData.spells.monk[3].grade[2].increase.damage = 15;
 
 	m_wheelBonusData.spells.monk[4].name = "Thousand Fist Blows";
@@ -412,9 +418,8 @@ namespace {
 			case Vocation_t::VOCATION_KNIGHT_CIP:
 				return 1;
 			case Vocation_t::VOCATION_PALADIN_CIP:
-				return 3;
 			case Vocation_t::VOCATION_MONK_CIP:
-				return 2;
+				return 3;
 			default:
 				return 6;
 		}
@@ -423,9 +428,9 @@ namespace {
 	int wheelCapacityPerPoint(uint8_t vocation) {
 		switch (vocation) {
 			case Vocation_t::VOCATION_KNIGHT_CIP:
-			case Vocation_t::VOCATION_MONK_CIP:
 				return 5;
 			case Vocation_t::VOCATION_PALADIN_CIP:
+			case Vocation_t::VOCATION_MONK_CIP:
 				return 4;
 			default:
 				return 2;

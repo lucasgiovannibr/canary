@@ -1,35 +1,38 @@
-local condition = Condition(CONDITION_ATTRIBUTES)
-condition:setParameter(CONDITION_PARAM_SUBID, AttrSubId_BloodRageProtector)
-condition:setParameter(CONDITION_PARAM_TICKS, 10000)
-condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 135)
-condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 115)
-condition:setParameter(CONDITION_PARAM_DISABLE_DEFENSE, true)
-condition:setParameter(CONDITION_PARAM_BUFF_SPELL, true)
-
+-- Blood Rage (15.25): a stance of the knight. Grants 30% sword, axe and club fighting and increases the damage taken by 15%.
+-- It lasts until it is switched off or replaced by the other stance (see StanceGroup in on_combat_stances.lua).
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_MAGIC_GREEN)
-combat:setParameter(COMBAT_PARAM_AGGRESSIVE, 0)
-combat:addCondition(condition)
+combat:setParameter(COMBAT_PARAM_AGGRESSIVE, false)
 
 local spell = Spell("instant")
 
-function spell.onCastSpell(creature, var)
-	if creature:getCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, AttrSubId_BloodRageProtector) then
-		creature:removeCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, AttrSubId_BloodRageProtector)
+function spell.onCastSpell(creature, variant)
+	local ok, activating = StanceGroup.toggle(creature, "Blood Rage", 2 * 1000)
+	if not ok then
+		return false
 	end
-	return combat:execute(creature, var)
+	if activating then
+		local condition = Condition(CONDITION_ATTRIBUTES)
+		condition:setParameter(CONDITION_PARAM_SUBID, AttrSubId_BloodRageProtector)
+		condition:setParameter(CONDITION_PARAM_TICKS, -1)
+		condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 130)
+		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 115)
+		condition:setParameter(CONDITION_PARAM_BUFF_SPELL, true)
+		creature:addCondition(condition)
+	end
+	return combat:execute(creature, variant)
 end
 
 spell:name("Blood Rage")
 spell:words("utito tempo")
-spell:group("support", "focus")
+spell:group("support")
 spell:vocation("knight;true", "elite knight;true")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_BLOOD_RAGE)
 spell:id(133)
 spell:cooldown(2 * 1000)
-spell:groupCooldown(2 * 1000, 2 * 1000)
-spell:level(60)
-spell:mana(290)
+spell:groupCooldown(2 * 1000)
+spell:level(20)
+spell:mana(20)
 spell:isSelfTarget(true)
 spell:isAggressive(false)
 spell:isPremium(true)

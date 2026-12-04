@@ -83,7 +83,7 @@ enum class WheelStage_t : uint8_t {
 	GIFT_OF_LIFE = 0,
 	COMBAT_MASTERY = 1,
 	BLESSING_OF_THE_GROVE = 2,
-	DRAIN_BODY = 3,
+	LORD_OF_DESTRUCTION = 3,
 	BEAM_MASTERY = 4,
 	DIVINE_EMPOWERMENT = 5,
 	TWIN_BURST = 6,
@@ -194,6 +194,7 @@ enum class WheelSpellBoost_t : uint8_t {
 	HEAL = 10,
 	CRITICAL_DAMAGE = 11,
 	CRITICAL_CHANCE = 12,
+	DAMAGE_HALF = 13, // extra +0.5% of damage per unit (augments with decimals, ex: Terra Wave 6.5%)
 
 	TOTAL_COUNT // Always last
 };
@@ -266,7 +267,7 @@ struct PlayerWheelMethodsBonusData {
 		int divineEmpowerment = 0; // Paladin
 		int divineGrenade = 0; // Paladin
 		int blessingOfTheGrove = 0; // Druid
-		int drainBody = 0; // Sorcerer
+		int lordOfDestruction = 0; // Sorcerer
 		int beamMastery = 0; // Sorcerer
 		int twinBurst = 0; // Druid
 		int executionersThrow = 0; // Knight
@@ -305,3 +306,8 @@ struct SlotInfo {
 	uint8_t slot; ///< The slot index.
 	uint16_t points; ///< The points for the slot.
 };
+
+// 15.40: the Gem Atelier limit went from 225 to 600 (official news "Summer Update Changes during Test Server", 2024-06-21)
+inline constexpr size_t WHEEL_MAX_REVEALED_GEMS = 600;
+// Resistances from gems cannot add up to more than 30% (official planner text; values in hundredths of a percent)
+inline constexpr int32_t WHEEL_GEM_RESISTANCE_CAP = 3000;

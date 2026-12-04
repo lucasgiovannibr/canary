@@ -235,7 +235,7 @@ enum ConditionParam_t {
 	CONDITION_PARAM_SOUND_TICK = 58,
 	CONDITION_PARAM_SOUND_ADD = 59,
 	CONDITION_PARAM_CASTER_POSITION = 60,
-	CONDITION_PARAM_DRAIN_BODY = 61,
+	CONDITION_PARAM_LORD_OF_DESTRUCTION = 61,
 	CONDITION_PARAM_ABSORB_PHYSICALPERCENT = 62,
 	CONDITION_PARAM_ABSORB_FIREPERCENT = 63,
 	CONDITION_PARAM_ABSORB_ENERGYPERCENT = 64,
@@ -1739,6 +1739,7 @@ struct CombatDamage {
 	int32_t criticalDamage = 0;
 	int32_t criticalChance = 0;
 	int32_t damageMultiplier = 0;
+	int32_t damageMultiplierHalf = 0; // each unit = +0.5% (augments with decimals)
 	int32_t damageReductionMultiplier = 0;
 	int32_t healingMultiplier = 0;
 	int32_t manaLeech = 0;
@@ -1753,7 +1754,7 @@ struct CombatDamage {
 	CombatDamage() = default;
 
 	bool isEmpty() const {
-		return primary.type == COMBAT_NONE && primary.value == 0 && secondary.type == COMBAT_NONE && secondary.value == 0 && origin == ORIGIN_NONE && critical == false && affected == 1 && extension == false && exString.empty() && fatal == false && criticalDamage == 0 && criticalChance == 0 && damageMultiplier == 0 && damageReductionMultiplier == 0 && healingMultiplier == 0 && manaLeech == 0 && manaLeechChance == 0 && lifeLeech == 0 && lifeLeechChance == 0 && healingLink == 0 && instantSpellName.empty() && runeSpellName.empty();
+		return primary.type == COMBAT_NONE && primary.value == 0 && secondary.type == COMBAT_NONE && secondary.value == 0 && origin == ORIGIN_NONE && critical == false && affected == 1 && extension == false && exString.empty() && fatal == false && criticalDamage == 0 && criticalChance == 0 && damageMultiplier == 0 && damageMultiplierHalf == 0 && damageReductionMultiplier == 0 && healingMultiplier == 0 && manaLeech == 0 && manaLeechChance == 0 && lifeLeech == 0 && lifeLeechChance == 0 && healingLink == 0 && instantSpellName.empty() && runeSpellName.empty();
 	}
 };
 

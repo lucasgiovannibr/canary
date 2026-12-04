@@ -307,7 +307,8 @@ bool Party::passPartyLeadership(const std::shared_ptr<Player> &player) {
 
 void Party::applyGuidingPresence(const std::vector<std::shared_ptr<Player>> &members) {
 	const auto &mantraHolder = m_mantraHolder.lock();
-	const int32_t sharedMantra = mantraHolder ? mantraHolder->getMantra() / 2 : 0;
+	// 15.40: shares 100% of the mantra (TibiaWiki Guiding Presence, planner)
+	const int32_t sharedMantra = mantraHolder ? mantraHolder->getMantra() : 0;
 	for (const auto &member : members) {
 		if (mantraHolder == member) {
 			continue;

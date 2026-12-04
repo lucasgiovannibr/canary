@@ -269,6 +269,9 @@ private:
 	 */
 	uint8_t getOptions(uint32_t ownerId) const;
 
+	// 15.40: gems can only be changed inside a protection zone; sends the official message when not
+	bool requireProtectionZone(const char* action) const;
+
 	std::shared_ptr<KV> gemsKV() const;
 	std::shared_ptr<KV> gemsGradeKV(WheelFragmentType_t quality, uint8_t pos) const;
 	uint8_t getGemGrade(WheelFragmentType_t quality, uint8_t pos) const;
@@ -295,11 +298,14 @@ public:
 	bool checkPositionalTactics();
 	bool checkBallisticMastery();
 	bool checkCombatMastery();
+	double checkCombatMasteryTaken() const;
+	double checkCombatMasteryDealt(const std::shared_ptr<Creature> &target) const;
 	bool checkDivineEmpowerment();
-	int32_t checkDrainBodyLeech(const std::shared_ptr<Creature> &target, skills_t skill) const;
 	int32_t checkBeamMasteryDamage() const;
+	int32_t checkBeamMasteryAdjacentPercent() const;
+	double checkBattleHealingBonus() const;
 	int32_t checkBattleHealingAmount() const;
-	int32_t checkBlessingGroveHealingByTarget(const std::shared_ptr<Creature> &target) const;
+	double checkBlessingGroveHealingByTarget(const std::shared_ptr<Creature> &target) const;
 	int32_t checkTwinBurstByTarget(const std::shared_ptr<Creature> &target) const;
 	int32_t checkExecutionersThrow(const std::shared_ptr<Creature> &target) const;
 	int32_t checkDivineGrenade(const std::shared_ptr<Creature> &target) const;
@@ -504,7 +510,7 @@ private:
 
 	uint8_t m_modsMaxGrade = {};
 	std::array<uint8_t, 49> m_basicGrades = { 0 };
-	std::array<uint8_t, 95> m_supremeGrades = { 0 };
+	std::array<uint8_t, 114> m_supremeGrades = { 0 };
 
 	std::array<uint8_t, static_cast<size_t>(WheelStage_t::STAGE_COUNT)> m_stages = { 0 };
 	std::array<int64_t, static_cast<size_t>(WheelOnThink_t::TOTAL_COUNT)> m_onThink = { 0 };
@@ -512,6 +518,8 @@ private:
 	std::array<int32_t, static_cast<size_t>(WheelMajor_t::TOTAL_COUNT)> m_majorStats = { 0 };
 	std::array<bool, static_cast<size_t>(WheelInstant_t::INSTANT_COUNT)> m_instant = { false };
 	std::array<int32_t, COMBAT_COUNT> m_resistance = { 0 };
+	// 15.40: raw sum of the resistances that come from gems, per element; the applied value is capped (WHEEL_GEM_RESISTANCE_CAP)
+	std::array<int32_t, COMBAT_COUNT> m_gemResistance = { 0 };
 	std::array<int32_t, COMBAT_COUNT> m_specializedMagic = { 0 };
 
 	int32_t m_creaturesNearby = 0;

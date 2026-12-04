@@ -30,7 +30,7 @@ end
 combatRecast:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChainRecast")
 
 function getChainValueRecast(creature)
-	local targets = 6
+	local targets = 8
 	return targets, 2, false
 end
 
@@ -62,7 +62,7 @@ end
 combat:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChain")
 
 function getChainValue(creature)
-	local targets = 6
+	local targets = 8
 	return targets, 2, false
 end
 
@@ -99,7 +99,7 @@ spell:group("attack")
 spell:id(295)
 spell:name("Spiritual Outburst")
 spell:words("exori gran mas nia")
-spell:level(0)
+spell:level(300)
 spell:mana(425)
 spell:isPremium(true)
 spell:blockWalls(true)

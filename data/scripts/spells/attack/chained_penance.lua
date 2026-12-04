@@ -1,4 +1,4 @@
-local SPELL_BASE_POWER = 74
+local SPELL_BASE_POWER = 70
 
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)

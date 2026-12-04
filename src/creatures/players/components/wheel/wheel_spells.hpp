@@ -13,6 +13,7 @@ namespace WheelSpells {
 	struct Increase {
 		bool area = false;
 		int damage = 0;
+		int damageHalf = 0; // each unit = +0.5% of damage (ex: 6.5% = damage 6 + damageHalf 1)
 		int heal = 0;
 		int additionalTarget = 0;
 		int damageReduction = 0;

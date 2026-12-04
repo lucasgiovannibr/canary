@@ -8345,6 +8345,17 @@ float Game::pvpLevelDifferenceDamageMultiplier(const std::shared_ptr<Player> &at
 }
 
 // Wheel of destiny combat helpers
+namespace {
+	// The player is in a party that has a Monk with Guiding Presence (the Monk himself does not get the passive bonuses)
+	bool partyHasGuidingPresence(const std::shared_ptr<Player> &player) {
+		if (!player || player->getPlayerVocationEnum() == VOCATION_MONK_CIP) {
+			return false;
+		}
+		const auto &party = player->getParty();
+		return party && party->getMantraHolder() != nullptr;
+	}
+}
+
 void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_ptr<Player> &attackerPlayer, std::shared_ptr<Creature> target) {
 	damage.primary.value += (damage.primary.value * damage.healingMultiplier) / 100.;
 
@@ -8362,6 +8373,33 @@ void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_pt
 			combatChangeHealth(attackerPlayer, attackerPlayer, tmpDamage);
 		}
 
+		// Guiding Presence: Druids heal 16% more with spells and runes
+		if (attackerPlayer->getPlayerVocationEnum() == VOCATION_DRUID_CIP && (!damage.instantSpellName.empty() || !damage.runeSpellName.empty()) && partyHasGuidingPresence(attackerPlayer)) {
+			damage.primary.value += (damage.primary.value * 16) / 100.;
+		}
+
+		// Sanctuary (official planner 15.40): +10% damage and healing when hitting adjacent targets (ASSUMED(15.40): not on yourself)
+		if (attackerPlayer->wheel().getInstant(WheelInstant_t::SANCTUARY) && target && target != attackerPlayer && (Position::getDistanceX(attackerPlayer->getPosition(), target->getPosition()) <= 1 && Position::getDistanceY(attackerPlayer->getPosition(), target->getPosition()) <= 1 && attackerPlayer->getPosition().z == target->getPosition().z)) {
+			damage.primary.value += (damage.primary.value * 10) / 100.;
+		}
+
+		if (!damage.instantSpellName.empty()) {
+			const double battleHealing = attackerPlayer->wheel().checkBattleHealingBonus();
+			if (battleHealing > 0) {
+				damage.primary.value += (damage.primary.value * battleHealing) / 100.;
+			}
+		}
+
+		// Blessing of the Grove (official planner 15.40): healing spells can achieve critical hits (ASSUMED(15.40): the critical chance and damage of the player)
+		if (!damage.instantSpellName.empty() && attackerPlayer->wheel().getInstant("Blessing of the Grove")) {
+			const int32_t critChance = attackerPlayer->getSkillLevel(SKILL_CRITICAL_HIT_CHANCE) + attackerPlayer->getBaseCritical().chance * 10000;
+			if (critChance > 0 && uniform_random(1, 10000) <= critChance) {
+				const int32_t critBonus = attackerPlayer->getSkillLevel(SKILL_CRITICAL_HIT_DAMAGE) + attackerPlayer->getBaseCritical().damage * 10000;
+				damage.primary.value += (damage.primary.value * critBonus) / 10000.;
+				damage.critical = true;
+			}
+		}
+
 		if (attackerPlayer->wheel().getInstant("Blessing of the Grove")) {
 			damage.primary.value += (damage.primary.value * attackerPlayer->wheel().checkBlessingGroveHealingByTarget(target)) / 100.;
 		}
@@ -8374,15 +8412,36 @@ void Game::applyWheelOfDestinyEffectsToDamage(CombatDamage &damage, const std::s
 		return;
 	}
 
-	if (damage.damageMultiplier > 0) {
-		damage.primary.value += (damage.primary.value * (damage.damageMultiplier)) / 100.;
-		damage.secondary.value += (damage.secondary.value * (damage.damageMultiplier)) / 100.;
+	if (damage.damageMultiplier > 0 || damage.damageMultiplierHalf > 0) {
+		const double totalMultiplier = damage.damageMultiplier + (damage.damageMultiplierHalf * 0.5);
+		damage.primary.value += (damage.primary.value * totalMultiplier) / 100.;
+		damage.secondary.value += (damage.secondary.value * totalMultiplier) / 100.;
+	}
+
+	// Combat Mastery (Knight): less damage taken as the health of the target player drops
+	if (const auto &targetPlayer = target ? target->getPlayer() : nullptr; targetPlayer && targetPlayer != attackerPlayer && targetPlayer->wheel().getInstant("Combat Mastery")) {
+		const double takenReduction = targetPlayer->wheel().checkCombatMasteryTaken();
+		if (takenReduction > 0) {
+			damage.primary.value -= (damage.primary.value * takenReduction) / 100.;
+			damage.secondary.value -= (damage.secondary.value * takenReduction) / 100.;
+		}
 	}
 
 	if (attackerPlayer) {
 		damage.primary.value -= attackerPlayer->wheel().getStat(WheelStat_t::DAMAGE);
 		if (damage.secondary.value != 0) {
 			damage.secondary.value -= attackerPlayer->wheel().getStat(WheelStat_t::DAMAGE);
+		}
+		if (attackerPlayer->wheel().getInstant(WheelInstant_t::SANCTUARY) && target != attackerPlayer && (Position::getDistanceX(attackerPlayer->getPosition(), target->getPosition()) <= 1 && Position::getDistanceY(attackerPlayer->getPosition(), target->getPosition()) <= 1 && attackerPlayer->getPosition().z == target->getPosition().z)) {
+			damage.primary.value += (damage.primary.value * 10) / 100.;
+			damage.secondary.value += (damage.secondary.value * 10) / 100.;
+		}
+		if (attackerPlayer->wheel().getInstant("Combat Mastery")) {
+			const double dealtBonus = attackerPlayer->wheel().checkCombatMasteryDealt(target);
+			if (dealtBonus > 0) {
+				damage.primary.value += (damage.primary.value * dealtBonus) / 100.;
+				damage.secondary.value += (damage.secondary.value * dealtBonus) / 100.;
+			}
 		}
 		if (damage.instantSpellName == "Ice Burst" || damage.instantSpellName == "Terra Burst") {
 			int32_t damageBonus = attackerPlayer->wheel().checkTwinBurstByTarget(target);
@@ -8614,6 +8673,25 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 		if (!isEvent) {
 			g_events().eventCreatureOnDrainHealth(target, attacker, damage.primary.type, damage.primary.value, damage.secondary.type, damage.secondary.value, message.primary.color, message.secondary.color);
 			g_callbacks().executeCallback(EventCallback_t::creatureOnDrainHealth, target, attacker, std::ref(damage.primary.type), std::ref(damage.primary.value), std::ref(damage.secondary.type), std::ref(damage.secondary.value), std::ref(message.primary.color), std::ref(message.secondary.color));
+		}
+		// Guiding Presence (TibiaWiki 2026-09-02, ASSUMED(15.40): values as listed, for any member of the party of the Monk): Knights take 4% less damage,
+		// Paladins deal 8% more with basic attacks, Sorcerers deal 8% more with spells and runes
+		if (damage.origin != ORIGIN_NONE && damage.primary.type != COMBAT_HEALING) {
+			double guidingFactor = 1.0;
+			if (targetPlayer && targetPlayer->getPlayerVocationEnum() == VOCATION_KNIGHT_CIP && partyHasGuidingPresence(targetPlayer)) {
+				guidingFactor *= 0.96;
+			}
+			if (attackerPlayer && partyHasGuidingPresence(attackerPlayer)) {
+				if (attackerPlayer->getPlayerVocationEnum() == VOCATION_PALADIN_CIP && (damage.origin == ORIGIN_MELEE || damage.origin == ORIGIN_RANGED)) {
+					guidingFactor *= 1.08;
+				} else if (attackerPlayer->getPlayerVocationEnum() == VOCATION_SORCERER_CIP && damage.origin == ORIGIN_SPELL) {
+					guidingFactor *= 1.08;
+				}
+			}
+			if (guidingFactor != 1.0) {
+				damage.primary.value *= guidingFactor;
+				damage.secondary.value *= guidingFactor;
+			}
 		}
 		if (damage.origin != ORIGIN_NONE && attacker && damage.primary.type != COMBAT_HEALING) {
 			damage.primary.value *= attacker->getBuff(BUFF_DAMAGEDEALT) / 100.;
@@ -9083,8 +9161,7 @@ void Game::applyManaLeech(
 	const std::shared_ptr<Player> &attackerPlayer, const std::shared_ptr<Monster> &targetMonster, const std::shared_ptr<Creature> &target, const CombatDamage &damage, const int32_t &realDamage
 ) const {
 	// Wheel of destiny bonus - mana leech chance and amount
-	auto wheelLeechAmount = attackerPlayer->wheel().checkDrainBodyLeech(target, SKILL_MANA_LEECH_AMOUNT);
-	int64_t manaSkill = static_cast<int64_t>(attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_AMOUNT)) + wheelLeechAmount + damage.manaLeech;
+	int64_t manaSkill = static_cast<int64_t>(attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_AMOUNT)) + damage.manaLeech;
 
 	// Void charm rune
 	if (targetMonster && attackerPlayer->parseRacebyCharm(CHARM_VOID) == targetMonster->getRaceId()) {
@@ -9114,8 +9191,7 @@ void Game::applyLifeLeech(
 	const std::shared_ptr<Player> &attackerPlayer, const std::shared_ptr<Monster> &targetMonster, const std::shared_ptr<Creature> &target, const CombatDamage &damage, const int32_t &realDamage
 ) const {
 	// Wheel of destiny bonus - life leech chance and amount
-	auto wheelLeechAmount = attackerPlayer->wheel().checkDrainBodyLeech(target, SKILL_LIFE_LEECH_AMOUNT);
-	int64_t lifeSkill = static_cast<int64_t>(attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_AMOUNT)) + wheelLeechAmount + damage.lifeLeech;
+	int64_t lifeSkill = static_cast<int64_t>(attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_AMOUNT)) + damage.lifeLeech;
 
 	if (targetMonster && attackerPlayer->parseRacebyCharm(CHARM_VAMP) == targetMonster->getRaceId()) {
 		if (const auto &charm = g_iobestiary().getBestiaryCharm(CHARM_VAMP)) {
@@ -10970,27 +11046,29 @@ void Game::playerCancelMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 }
 
 namespace {
-	// Coins sold on the Market show up in the Store history, with the data of its "Details" window.
+	// Coins sold or bought on the Market show up in the Store history, with the data of its "Details" window.
 	// The description and coin_type 1 (GameStore.CoinType.Transferable) are read by the gamestore scripts.
-	void recordMarketCoinSale(const std::shared_ptr<Player> &seller, uint32_t coins, uint64_t piecePrice) {
-		const auto &account = seller->getAccount();
+	// A sale takes coins out of the account (negative amount); a purchase adds them (positive amount).
+	// The text of the purchase row is ASSUMED(15.40): the official wording was not found.
+	void recordMarketCoinTransaction(const std::shared_ptr<Player> &player, uint32_t coins, uint64_t piecePrice, bool isPurchase) {
+		const auto &account = player->getAccount();
 		if (!account) {
 			return;
 		}
 
 		Database &db = Database::getInstance();
 		const bool recorded = db.executeQuery(fmt::format(
-			"INSERT INTO `store_history` (`account_id`, `mode`, `description`, `coin_type`, `coin_amount`, `time`) VALUES ({}, 0, {}, 1, -{}, {})",
-			account->getID(), db.escapeString("Transferred via the Market"), coins, getTimeNow()
+			"INSERT INTO `store_history` (`account_id`, `mode`, `description`, `coin_type`, `coin_amount`, `time`) VALUES ({}, 0, {}, 1, {}{}, {})",
+			account->getID(), db.escapeString(isPurchase ? "Purchased via the Market" : "Transferred via the Market"), isPurchase ? "" : "-", coins, getTimeNow()
 		));
 		if (!recorded) {
-			g_logger().error("[recordMarketCoinSale] - Failed to record the sale of {} coins by {}", coins, seller->getName());
+			g_logger().error("[recordMarketCoinTransaction] - Failed to record the {} of {} coins by {}", isPurchase ? "purchase" : "sale", coins, player->getName());
 			return;
 		}
 
 		db.executeQuery(fmt::format(
 			"INSERT INTO `store_history_market` (`history_id`, `character_name`, `coins`, `piece_price`, `total_price`) VALUES ({}, {}, {}, {}, {})",
-			db.getLastInsertId(), db.escapeString(seller->getName()), coins, piecePrice, piecePrice * coins
+			db.getLastInsertId(), db.escapeString(player->getName()), coins, piecePrice, piecePrice * coins
 		));
 	}
 } // namespace
@@ -11127,6 +11205,7 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 
 		if (it.id == ITEM_STORE_COIN) {
 			buyerPlayer->getAccount()->addCoins(CoinType::Transferable, amount, "Purchased on Market");
+			recordMarketCoinTransaction(buyerPlayer, amount, offer.price, true);
 		}
 
 		if (offerStatus.str().empty()) {
@@ -11134,7 +11213,7 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 			g_metrics().addCounter("balance_increase", totalPrice, { { "player", player->getName() }, { "context", "market_sale" } });
 
 			if (it.id == ITEM_STORE_COIN) {
-				recordMarketCoinSale(player, amount, offer.price);
+				recordMarketCoinTransaction(player, amount, offer.price, false);
 			}
 
 			if (buyerPlayer->isOffline()) {
@@ -11173,6 +11252,7 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 
 		if (it.id == ITEM_STORE_COIN) {
 			player->getAccount()->addCoins(CoinType::Transferable, amount, "Purchased on Market");
+			recordMarketCoinTransaction(player, amount, offer.price, true);
 		} else {
 			ReturnValue inboxInsertResult = processItemInsertion(player, it.id, amount, offer.tier);
 			if (inboxInsertResult != RETURNVALUE_NOERROR) {
@@ -11187,7 +11267,7 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 			g_metrics().addCounter("balance_increase", totalPrice, { { "player", sellerPlayer->getName() }, { "context", "market_sale" } });
 			if (it.id == ITEM_STORE_COIN) {
 				sellerPlayer->getAccount()->registerCoinTransaction(CoinTransactionType::Remove, CoinType::Transferable, amount, "Sold on Market");
-				recordMarketCoinSale(sellerPlayer, amount, offer.price);
+				recordMarketCoinTransaction(sellerPlayer, amount, offer.price, false);
 			}
 
 			if (it.id != ITEM_STORE_COIN) {

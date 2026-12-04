@@ -4,6 +4,8 @@
 --
 --   Master of Flames / Thunder / Decay: +4% base damage / +4% critical chance / +30% critical extra damage of the natural spells
 --     of the element, and the next spell of another element is converted after a spell of the element is cast.
+--     Lord of Destruction (Revelation perk of the sorcerer, stage 1/2/3, official planner 15.40) is added to these:
+--     +2/3/4% fire damage, +2/3/4% critical chance and +15/25.5/30% critical extra damage (ASSUMED(15.40): additive).
 --   Elemental Synthesis: 10% of the magic level as additional ice and earth magic level.
 --   Divine Defiance: 6% of the distance fighting as holy and healing magic level (the 12% dodge is in the StanceDodge event).
 --   Shared Conservation: +10% self healing; Heal Friend and Nature's Embrace heal a second party member for 30%.
@@ -19,12 +21,41 @@ StanceGroup.sets = {
 	{ "Master of Decay", "Master of Flames", "Master of Thunder" }, -- elemental (sorcerer)
 	{ "Aura of Sapped Strength", "Aura of Exposed Weakness" }, -- crippling (sorcerer)
 	{ "Elemental Synthesis", "Shared Conservation" }, -- druid
-	{ "Divine Defiance" }, -- paladin
+	{ "Blood Rage", "Protector" }, -- knight
+	{ "Sharpshooter", "Divine Defiance" }, -- paladin
+}
+-- The stances that are an attribute buff of the player: the state is the condition itself (it is lost on death), the
+-- spell adds it and this file removes it.
+StanceGroup.conditions = {
+	["Blood Rage"] = AttrSubId_BloodRageProtector,
+	["Protector"] = AttrSubId_BloodRageProtector,
+	["Sharpshooter"] = AttrSubId_Sharpshooter,
 }
 StanceGroup.lastCast = StanceGroup.lastCast or {}
 
+local function conditionActive(player, name)
+	local subId = StanceGroup.conditions[name]
+	return subId ~= nil and player:getCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, subId) ~= nil
+end
+
+local function isActive(player, stances, name)
+	if StanceGroup.conditions[name] then
+		return conditionActive(player, name)
+	end
+	return stances[name] == true
+end
+
+local function deactivate(player, stances, name)
+	stances[name] = nil
+	local subId = StanceGroup.conditions[name]
+	if subId and conditionActive(player, name) then
+		player:removeCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, subId)
+	end
+end
+
 -- Casts a stance: checks the cooldown of the group, turns the others of its set off and toggles it.
--- Returns true when the stance was toggled and false (with the message) when it could not be cast.
+-- Returns false (with the message) when it could not be cast, otherwise true and whether the stance is now active (the
+-- spells of the stances that are buffs add their condition when it is).
 function StanceGroup.toggle(player, name, cooldown)
 	local playerId = player:getId()
 	local now = systemTime()
@@ -37,26 +68,24 @@ function StanceGroup.toggle(player, name, cooldown)
 
 	local stances = _G.ActiveStances[playerId] or {}
 	_G.ActiveStances[playerId] = stances
-	local activating = not stances[name]
+	local activating = not isActive(player, stances, name)
 	if activating then
 		for _, set in ipairs(StanceGroup.sets) do
 			for _, member in ipairs(set) do
 				if member == name then
 					for _, other in ipairs(set) do
-						stances[other] = nil
+						deactivate(player, stances, other)
 					end
 				end
 			end
 		end
-		-- Divine Defiance replaces the Sharpshooter buff
-		if name == "Divine Defiance" and player:getCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, AttrSubId_Sharpshooter) then
-			player:removeCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, AttrSubId_Sharpshooter)
-		end
+		stances[name] = true
+	else
+		deactivate(player, stances, name)
 	end
-	stances[name] = activating or nil
 	StanceGroup.lastCast[playerId] = { time = now, cooldown = cooldown }
 	player:sendTextMessage(MESSAGE_LOOK, name .. (activating and " activated." or " deactivated."))
-	return true
+	return true, activating
 end
 
 local MASTER_ELEMENT = {
@@ -70,6 +99,19 @@ local AURA_SAP_SUBID = 77001
 local AURA_EXPOSE_SUBID = 77002
 local SECONDARY_HEAL_PERCENT = 30
 local SELF_HEAL_BONUS = 10
+
+-- Lord of Destruction: extra of each Master, by stage
+local LORD_FLAMES = { 0.02, 0.03, 0.04 }
+local LORD_THUNDER = { 2, 3, 4 }
+local LORD_DECAY = { 0.15, 0.255, 0.30 }
+
+local function lordStage(player)
+	local stage = player:revelationStageWOD("Lord of Destruction")
+	if type(stage) ~= "number" then
+		return 0
+	end
+	return math.min(3, math.max(0, stage))
+end
 
 local converting = {} -- playerId -> { armed = element, convertedAt = ms, element = element }
 
@@ -132,17 +174,17 @@ local function applyMasters(caster, damage)
 	for name, element in pairs(MASTER_ELEMENT) do
 		if type == element and active(caster, name) then
 			if name == "Master of Flames" then
-				scale(damage, 1.04)
+				scale(damage, 1.04 + (lordStage(caster) > 0 and LORD_FLAMES[lordStage(caster)] or 0))
 			elseif name == "Master of Thunder" then
 				-- +4% critical chance: an extra roll that applies the critical bonus of the player
-				if not damage.critical and math.random(100) <= 4 then
+				if not damage.critical and math.random(100) <= 4 + (lordStage(caster) > 0 and LORD_THUNDER[lordStage(caster)] or 0) then
 					damage.critical = true
 					scale(damage, 1 + criticalBonus(caster))
 				end
 			elseif name == "Master of Decay" and damage.critical then
 				-- +30% critical extra damage: only the extra part of the critical hit grows
 				local bonus = criticalBonus(caster)
-				scale(damage, (1 + bonus * 1.3) / (1 + bonus))
+				scale(damage, (1 + bonus * (1.3 + (lordStage(caster) > 0 and LORD_DECAY[lordStage(caster)] or 0))) / (1 + bonus))
 			end
 			state.armed = element
 		end
@@ -272,6 +314,9 @@ dodge:register()
 local logout = CreatureEvent("StanceLogout")
 
 function logout.onLogout(player)
+	for _, subId in pairs(StanceGroup.conditions) do
+		player:removeCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, subId)
+	end
 	_G.ActiveStances[player:getId()] = nil
 	converting[player:getId()] = nil
 	_G.StanceSpellContext[player:getId()] = nil

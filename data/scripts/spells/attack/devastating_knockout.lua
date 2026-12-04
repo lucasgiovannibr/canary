@@ -36,7 +36,7 @@ spell:isPremium(true)
 spell:range(1)
 spell:needTarget(true)
 spell:blockWalls(true)
-spell:cooldown(24 * 1000)
+spell:cooldown(8 * 1000)
 spell:groupCooldown(2 * 1000)
 
 spell:monkSpellType(MonkSpell_Spender)

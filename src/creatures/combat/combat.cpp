@@ -1578,6 +1578,7 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 	auto spectators = Spectators().find<Player>(toPos, true, rangeX, rangeX, rangeY, rangeY);
 	uint8_t beamAffectedTotal = casterPlayer ? casterPlayer->wheel().getBeamAffectedTotal(tmpDamage) : 0;
 	uint8_t beamAffectedCurrent = 0;
+	const bool beamMasteryActive = beamAffectedTotal > 0;
 
 	tmpDamage.affected = affectedTargets.size();
 
@@ -1586,6 +1587,10 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 	applyExtensions(caster, affectedTargets, extensionsDamage, params);
 	if (affectedTargets.size() == 1) {
 		tmpDamage = extensionsDamage;
+	}
+	// Wheel of destiny beam mastery: the damage bonus (per target hit, up to 3 targets) is applied to every target of the beam
+	if (casterPlayer && beamAffectedTotal > 0) {
+		tmpDamage.damageMultiplier += casterPlayer->wheel().checkBeamMasteryDamage() * std::min<size_t>(affectedTargets.size(), 3);
 	}
 	for (const auto &tile : tileList) {
 		if (canDoCombat(caster, tile, params.aggressive) != RETURNVALUE_NOERROR) {
@@ -1637,6 +1642,47 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 			}
 		}
 		combatTileEffects(spectators.data(), caster, tile, params);
+	}
+
+	// Wheel of destiny beam mastery: the tiles adjacent to the beam receive 25/40/70% of the initial damage
+	if (beamMasteryActive && casterPlayer && func) {
+		const int32_t adjacentPercent = casterPlayer->wheel().checkBeamMasteryAdjacentPercent();
+		if (adjacentPercent > 0) {
+			std::unordered_set<Position> beamPositions;
+			for (const auto &beamTile : tileList) {
+				beamPositions.insert(beamTile->getPosition());
+			}
+			std::unordered_set<Position> adjacentPositions;
+			for (const auto &beamTile : tileList) {
+				const Position &beamPos = beamTile->getPosition();
+				for (int dx = -1; dx <= 1; ++dx) {
+					for (int dy = -1; dy <= 1; ++dy) {
+						const Position neighbour(beamPos.x + dx, beamPos.y + dy, beamPos.z);
+						if ((dx != 0 || dy != 0) && neighbour != caster->getPosition() && !beamPositions.contains(neighbour)) {
+							adjacentPositions.insert(neighbour);
+						}
+					}
+				}
+			}
+			CombatDamage adjacentDamage = data ? *data : CombatDamage();
+			adjacentDamage.primary.value = adjacentDamage.primary.value * adjacentPercent / 100;
+			adjacentDamage.secondary.value = adjacentDamage.secondary.value * adjacentPercent / 100;
+			for (const auto &neighbour : adjacentPositions) {
+				const auto &adjacentTile = g_game().map.getTile(neighbour);
+				if (!adjacentTile || canDoCombat(caster, adjacentTile, params.aggressive) != RETURNVALUE_NOERROR) {
+					continue;
+				}
+				if (CreatureVector* adjacentCreatures = adjacentTile->getCreatures()) {
+					CreatureVector creaturesCopy = *adjacentCreatures;
+					for (const auto &creature : creaturesCopy) {
+						if (creature != caster && (!params.aggressive || canDoCombatWithExpertPvp(caster, creature, params.aggressive, ExpertPvpActionKind::AreaSpell))) {
+							CombatDamage creatureAdjacentDamage = adjacentDamage;
+							func(caster, creature, params, &creatureAdjacentDamage);
+						}
+					}
+				}
+			}
+		}
 	}
 
 	postCombatEffects(caster, origin, toPos, params);

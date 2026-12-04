@@ -179,14 +179,15 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Sorcerer_GreatEnergyBeam_CriticalExtraDamage,
 	Sorcerer_RevelationMastery_AvatarOfStorm,
 	Sorcerer_RevelationMastery_BeamMastery,
-	Sorcerer_RevelationMastery_DrainBody,
+	Sorcerer_RevelationMastery_LordOfDestruction,
 
 	Druid_AvatarOfNature_Cooldown,
 	Druid_NaturesEmbrace_Cooldown,
-	Druid_TerraBurst_DamageIncrease,
-	Druid_TerraBurst_CriticalExtraDamage,
+	// 15.40: ids oficiais 61/62 sao Ice Burst e 63/64 Terra Burst (spell 262 e 263)
 	Druid_IceBurst_DamageIncrease,
 	Druid_IceBurst_CriticalExtraDamage,
+	Druid_TerraBurst_DamageIncrease,
+	Druid_TerraBurst_CriticalExtraDamage,
 	Druid_EternalWinter_DamageIncrease,
 	Druid_EternalWinter_CriticalExtraDamage,
 	Druid_TerraWave_DamageIncrease,
@@ -217,4 +218,30 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Monk_RevelationMastery_AvatarOfBalance,
 	Monk_RevelationMastery_SpiritualBurst,
 	Monk_RevelationMastery_Ascetic,
+
+	// 15.40: ids 94 a 113 (tabela oficial do client.exe; ver docs/guia/18-mods-supremos-1540.md no OTClient)
+	Knight_ShieldSlam_DamageIncrease,
+	Knight_ShieldSlam_CriticalExtraDamage,
+	Knight_IntenseWoundCleansing_HealingIncrease,
+	Knight_ChivalrousChallenge_Effects,
+
+	Paladin_EtherealBarrage_DamageIncrease,
+	Paladin_EtherealBarrage_CriticalExtraDamage,
+	Paladin_DivineBarrage_DamageIncrease,
+	Paladin_DivineBarrage_CriticalExtraDamage,
+
+	Sorcerer_DeathEcho_DamageIncrease,
+	Sorcerer_DeathEcho_CriticalExtraDamage,
+	Sorcerer_Lightning_DamageIncrease,
+	Sorcerer_Lightning_Effects,
+
+	Druid_ForkedGlacier_DamageIncrease,
+	Druid_ForkedGlacier_CriticalExtraDamage,
+	Druid_ForkedThorns_DamageIncrease,
+	Druid_ForkedThorns_CriticalExtraDamage,
+
+	Monk_ChainedPenance_DamageIncrease,
+	Monk_ChainedPenance_CriticalExtraDamage,
+	Monk_ThousandFistBlows_DamageIncrease,
+	Monk_ThousandFistBlows_CriticalExtraDamage,
 };

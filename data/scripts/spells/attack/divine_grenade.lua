@@ -46,19 +46,20 @@ local function removeGrenadeEffect(position)
 	position:removeMagicEffect(CONST_ME_DIVINE_GRENADE)
 end
 
-function onTargetCreature(creature, target)
-	if not (creature and target and creature:isPlayer()) then
-		return false
+-- 15.40: the grenade is planted where the aiming mode of the client says (crosshair, cursor or the feet of the target, see
+-- spell_aim.lua), within 4 sqm of the caster; without an aim it goes to the target (or to the caster)
+local function grenadePosition(creature)
+	local origin = creature:getPosition()
+	local aimed = SpellAim and SpellAim.consume(creature, "exevo tempo mas san")
+	if aimed and (aimed.x ~= origin.x or aimed.y ~= origin.y or aimed.z ~= origin.z) then
+		return origin:getWithinRange(aimed, 4)
 	end
-
-	local position = creature:getPosition():getWithinRange(target:getPosition(), 4)
-	addEvent(explodeGrenade, 3000, position, creature:getId())
-	addEvent(removeGrenadeEffect, 3000, position)
-	return true
+	local target = creature:getTarget()
+	if target then
+		return origin:getWithinRange(target:getPosition(), 4)
+	end
+	return origin
 end
-
-local combatCast = Combat()
-combatCast:setCallback(CALLBACK_PARAM_TARGETCREATURE, "onTargetCreature")
 
 local spell = Spell("instant")
 
@@ -78,17 +79,14 @@ function spell.onCastSpell(creature, var)
 	local cooldownByGrade = { 26, 20, 14 }
 	local cooldown = cooldownByGrade[grade]
 
-	var.instantName = "Divine Grenade Cast"
-	if combatCast:execute(creature, var) then
-		local target = Creature(var:getNumber())
-		local position = creature:getPosition():getWithinRange(target:getPosition(), 4)
-		position:sendMagicEffect(CONST_ME_DIVINE_GRENADE)
-		local condition = Condition(CONDITION_SPELLCOOLDOWN, CONDITIONID_DEFAULT, 258)
-		condition:setTicks((cooldown * 1000) / configManager.getFloat(configKeys.RATE_SPELL_COOLDOWN))
-		creature:addCondition(condition)
-		return true
-	end
-	return false
+	local position = grenadePosition(creature)
+	addEvent(explodeGrenade, 3000, position, creature:getId())
+	addEvent(removeGrenadeEffect, 3000, position)
+	position:sendMagicEffect(CONST_ME_DIVINE_GRENADE)
+	local condition = Condition(CONDITION_SPELLCOOLDOWN, CONDITIONID_DEFAULT, 258)
+	condition:setTicks((cooldown * 1000) / configManager.getFloat(configKeys.RATE_SPELL_COOLDOWN))
+	creature:addCondition(condition)
+	return true
 end
 
 spell:group("attack")
@@ -99,7 +97,7 @@ spell:level(300)
 spell:mana(160)
 spell:isPremium(true)
 spell:range(7)
-spell:needTarget(true)
+spell:needTarget(false)
 spell:blockWalls(true)
 spell:cooldown(1000) -- Cooldown is calculated on the casting
 spell:groupCooldown(2 * 1000)

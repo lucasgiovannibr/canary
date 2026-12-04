@@ -151,8 +151,8 @@ bool Condition::setParam(ConditionParam_t param, int32_t value) {
 		case CONDITION_PARAM_OWNER:
 			owner = static_cast<uint32_t>(value);
 			return true;
-		case CONDITION_PARAM_DRAIN_BODY: {
-			drainBodyStage = std::min(static_cast<uint8_t>(value), std::numeric_limits<uint8_t>::max());
+		case CONDITION_PARAM_LORD_OF_DESTRUCTION: {
+			lordOfDestructionStage = std::min(static_cast<uint8_t>(value), std::numeric_limits<uint8_t>::max());
 			return true;
 		}
 
@@ -741,8 +741,8 @@ void ConditionAttributes::addCondition(std::shared_ptr<Creature> creature, const
 			updateStats(player);
 		}
 	}
-	if (drainBodyStage > 0) {
-		creature->setWheelOfDestinyDrainBodyDebuff(drainBodyStage);
+	if (lordOfDestructionStage > 0) {
+		creature->setWheelOfDestinyLordOfDestructionDebuff(lordOfDestructionStage);
 	}
 }
 
