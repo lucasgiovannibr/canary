@@ -389,6 +389,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/items/container_functions.cpp`
 
+#### `Container:sortItems(player: Player, order: string, descending?: boolean, containersFirst?: boolean, nested?: boolean)`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/items/container_functions.cpp`
+
 ### Creature
 
 #### `Creature:addCondition(condition: Condition)`
@@ -4483,6 +4488,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:getSoul()`
 
 - Returns: `number|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:getSpellAim()`
+
+- Returns: `integer option 0 facing, 1 crosshair, 2 cursor, 3 target, 4 self, Position|nil position only for options 1 and 2`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:getStamina()`

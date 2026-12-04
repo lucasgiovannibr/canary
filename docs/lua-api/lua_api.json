@@ -567,6 +567,18 @@
         ],
         "return": "boolean|nil",
         "source": "src/lua/functions/items/container_functions.cpp"
+      },
+      {
+        "name": "sortItems",
+        "params": [
+          "player: Player",
+          "order: string",
+          "descending?: boolean",
+          "containersFirst?: boolean",
+          "nested?: boolean"
+        ],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/items/container_functions.cpp"
       }
     ],
     "Creature": [
@@ -6654,6 +6666,12 @@
         "name": "getSoul",
         "params": [],
         "return": "number|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "getSpellAim",
+        "params": [],
+        "return": "integer option 0 facing, 1 crosshair, 2 cursor, 3 target, 4 self, Position|nil position only for options 1 and 2",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {

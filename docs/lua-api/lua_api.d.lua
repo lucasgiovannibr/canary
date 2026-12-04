@@ -324,6 +324,14 @@ function Container:removeAllItems(actor, recursive) end
 ---@return boolean|nil
 function Container:removeItemById(itemId, count, subType) end
 
+---@param player Player
+---@param order string
+---@param descending? boolean
+---@param containersFirst? boolean
+---@param nested? boolean
+---@return boolean|nil
+function Container:sortItems(player, order, descending, containersFirst, nested) end
+
 ---@class Creature
 ---@operator eq(Creature):boolean
 Creature = {}
@@ -3526,6 +3534,10 @@ function Player:getSlotItem(slot) end
 
 ---@return number|nil
 function Player:getSoul() end
+
+---@return integer option 0 facing, 1 crosshair, 2 cursor, 3 target, 4 self
+---@return Position|nil position only for options 1 and 2
+function Player:getSpellAim() end
 
 ---@return number|nil
 function Player:getStamina() end
