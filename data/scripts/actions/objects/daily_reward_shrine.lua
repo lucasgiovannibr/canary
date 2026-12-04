@@ -1,7 +1,8 @@
 local dailyRewardShrine = Action()
 
 function dailyRewardShrine.onUse(player, item, fromPosition, itemEx, toPosition)
-	DailyReward.loadDailyReward(player, 0)
+	-- the shrine position lets the server accept a free claim made next to it
+	DailyReward.loadDailyReward(player, 0, item:getPosition())
 	return true
 end
 

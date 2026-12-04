@@ -21,7 +21,8 @@ function RegenStamina(id, delay)
 		DailyRewardBonus.Stamina[id] = nil
 		return false
 	end
-	if player:getTile():hasFlag(TILESTATE_PROTECTIONZONE) then
+	-- The bonus follows the account: a player who lost Premium with the game open no longer regenerates
+	if player:getRestingAreaBonusLevel() >= DAILY_REWARD_STAMINA_REGENERATION and player:getTile():hasFlag(TILESTATE_PROTECTIONZONE) then
 		local actualStamina = player:getStamina()
 		if actualStamina > 2340 and actualStamina < 2520 then
 			delay = 6 * 60 * 1000 -- Bonus stamina
@@ -64,7 +65,7 @@ function RegenSoul(id, delay)
 		maxSoul = math.max(maxSoul, 200)
 	end
 
-	if maxSoul and player:getTile():hasFlag(TILESTATE_PROTECTIONZONE) then
+	if maxSoul and player:getRestingAreaBonusLevel() >= DAILY_REWARD_SOUL_REGENERATION and player:getTile():hasFlag(TILESTATE_PROTECTIONZONE) then
 		local currentSoul = player:getSoul()
 
 		if currentSoul < maxSoul then
