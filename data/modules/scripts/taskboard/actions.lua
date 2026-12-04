@@ -41,17 +41,26 @@ return function(api)
 		return msg:getU16()
 	end
 
-	local function parse(msg)
+	local function parse(msg, official1540)
 		local action = readByte(msg)
 		if action == nil or not knownActions[action] then
 			return nil, "unknown action", action
 		end
 
 		local payload = {}
-		if bytePayload[action] then
+		if official1540 and action == api.action.unlockPreference then
+			-- 15.40: unlocking the next slot has no value
+		elseif bytePayload[action] then
 			payload[1] = readByte(msg)
 			if payload[1] == nil then
 				return nil, "missing byte payload", action
+			end
+			if official1540 and action == api.action.chooseBountyDifficulty then
+				-- 15.40: the Elite option (bool) goes with the difficulty
+				payload[2] = readByte(msg)
+				if payload[2] == nil then
+					return nil, "missing elite flag", action
+				end
 			end
 		elseif u16Payload[action] then
 			payload[1] = readU16(msg)
@@ -82,9 +91,34 @@ return function(api)
 		end
 	end
 
+	-- Elite option and Elite Bounty Points shop, asked by OTClient through an extended
+	-- opcode: "toggle|0", "toggle|1" or "buy|promotion|talisman|rerollLimit"
+	function actions.handleElite(player, buffer)
+		if not api.isEnabled() or not api.isTaskboardEligible(player) then
+			return false
+		end
+		local command, argument = tostring(buffer):match("^(%a+)|(%w+)$")
+		if not command then
+			return false
+		end
+		local state = api.state.ensure(player, false)
+		local changed = false
+		if command == "toggle" and (argument == "0" or argument == "1") then
+			changed = api.rules.setElite(state, argument == "1")
+		elseif command == "buy" then
+			changed = api.rules.buyEliteOffer(state, argument)
+		end
+		if changed then
+			api.state.save(player, state)
+		end
+		-- always answer: a refused request puts the interface back
+		api.wire.sendBounty(player, state)
+		return changed
+	end
+
 	function actions.handle(player, msg)
 		local unreadBefore = api.diagnostics.unreadBytes(msg)
-		local action, payloadOrReason, rejectedAction = parse(msg)
+		local action, payloadOrReason, rejectedAction = parse(msg, api.supportsTaskboard1540(player))
 		if not action then
 			logMalformed(player, payloadOrReason, rejectedAction, unreadBefore, api.diagnostics.unreadBytes(msg))
 			return
@@ -107,6 +141,13 @@ return function(api)
 			responseWindow = api.window.shop
 		elseif action == api.action.chooseBountyDifficulty then
 			changed = api.rules.chooseBountyDifficulty(player, state, payloadOrReason[1])
+			if payloadOrReason[2] ~= nil then
+				-- 15.40: the same message also switches the Elite option (also after the reroll, as in the game)
+				local elite = payloadOrReason[2] ~= 0
+				if (state.bounty.eliteEnabled == true) ~= elite then
+					changed = api.rules.setElite(state, elite) or changed
+				end
+			end
 		elseif action == api.action.rerollBounty then
 			changed = api.rules.rerollBounty(player, state)
 		elseif action == api.action.claimDailyReroll then

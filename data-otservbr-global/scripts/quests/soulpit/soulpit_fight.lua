@@ -20,60 +20,20 @@ function zoneEvent.afterLeave(zone, creature)
 end
 zoneEvent:register()
 
-local soulPitAction = Action()
-function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isHotkey)
-	if SoulPit.onFuseSoulCores(player, item, target) then
-		return true
-	end
-
-	if target and target:getId() == SoulPit.obeliskActive then
-		creature:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is fighting in the soulpit!")
-		return false
-	end
-	if not target or target:getId() ~= SoulPit.obeliskInactive then
-		return false
-	end
-
-	local isParticipant = false
-	for _, v in ipairs(SoulPit.playerPositions) do
-		if Position(v.pos) == player:getPosition() then
-			isParticipant = true
-		end
-	end
-
-	if not isParticipant then
-		return false
-	end
-
-	local lever = Lever()
-	lever:setPositions(SoulPit.playerPositions)
-	lever:setCondition(function(creature)
-		if not creature or not creature:isPlayer() then
-			return true
-		end
-
-		local isAccountNormal = creature:getAccountType() < ACCOUNT_TYPE_GAMEMASTER
-		if isAccountNormal and creature:getLevel() < SoulPit.requiredLevel then
-			local message = string.format("All players need to be level %s or higher.", SoulPit.requiredLevel)
-			creature:sendTextMessage(MESSAGE_EVENT_ADVANCE, message)
-			return false
-		end
-
-		return true
-	end)
-
-	lever:checkPositions()
-	if not lever:checkConditions() then
-		return true
-	end
-
-	item:remove(1)
-
+-- Closes the pit, brings the fighters in with "enter" and runs the waves of one creature.
+-- Shared by the soul cores (up to five players) and by the Soulseals (solo).
+function SoulPit.startEncounter(monsterName, enter)
 	if SoulPit.kickEvent then
 		stopEvent(SoulPit.kickEvent)
 	end
 
-	lever:teleportPlayers()
+	SoulPit.zone:removeMonsters()
+	if SoulPit.encounter ~= nil then
+		SoulPit.encounter:reset()
+		SoulPit.encounter = nil
+	end
+
+	enter()
 	SoulPit.obeliskPosition:transformItem(SoulPit.obeliskInactive, SoulPit.obeliskActive)
 	SoulPit.kickEvent = addEvent(function()
 		SoulPit.kickEvent = nil
@@ -81,16 +41,6 @@ function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isH
 		SoulPit.zone:removePlayers()
 		SoulPit.obeliskPosition:transformItem(SoulPit.obeliskActive, SoulPit.obeliskInactive)
 	end, SoulPit.timeToKick)
-
-	local monsterName = string.gsub(item:getName(), " soul core", "")
-	local monsterVariationName = SoulPit.getMonsterVariationNameBySoulCore(item:getName())
-	monsterName = monsterVariationName and monsterVariationName or monsterName
-
-	SoulPit.zone:removeMonsters()
-
-	if SoulPit.encounter ~= nil then
-		SoulPit.encounter:reset()
-	end
 
 	local encounter = Encounter("Soulpit", {
 		zone = SoulPit.zone,
@@ -151,6 +101,122 @@ function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isH
 
 	encounter:start()
 	encounter:register()
+end
+
+-- Soulseals: using the obelisk opens the creature list of the Task Board module, which
+-- charges the Soulseals and then calls startSoloFight.
+local OBELISK_REACH = 3
+
+local function isPitFree()
+	return SoulPit.encounter == nil and table.empty(SoulPit.zone:getPlayers())
+end
+
+local function isNearObelisk(player)
+	local position = player:getPosition()
+	local obelisk = SoulPit.obeliskPosition
+	return position.z == obelisk.z and math.abs(position.x - obelisk.x) <= OBELISK_REACH and math.abs(position.y - obelisk.y) <= OBELISK_REACH
+end
+
+function SoulPit.canOpenWindow(player)
+	return player:getLevel() >= SoulPit.requiredLevel and isNearObelisk(player) and isPitFree()
+end
+
+function SoulPit.startSoloFight(player, monsterName)
+	if not SoulPit.canOpenWindow(player) then
+		return false
+	end
+
+	SoulPit.startEncounter(monsterName, function()
+		local entrance = SoulPit.playerPositions[1]
+		player:teleportTo(entrance.teleport)
+		entrance.teleport:sendMagicEffect(entrance.effect)
+	end)
+	return true
+end
+
+function SoulPit.abortSoloFight(player)
+	player:teleportTo(SoulPit.exit)
+end
+
+local obeliskAction = Action()
+function obeliskAction.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+	if item:getId() == SoulPit.obeliskActive or not isPitFree() then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is fighting in the soulpit!")
+		return true
+	end
+	if player:getLevel() < SoulPit.requiredLevel then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You need to be level %s or higher.", SoulPit.requiredLevel))
+		return true
+	end
+
+	local taskboard = rawget(_G, "Taskboard")
+	if not taskboard or not taskboard.openSoulpitWindow then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Soulpit encounters are not available on this server.")
+		return true
+	end
+	taskboard.openSoulpitWindow(player)
+	return true
+end
+
+obeliskAction:id(SoulPit.obeliskInactive, SoulPit.obeliskActive)
+obeliskAction:register()
+
+local soulPitAction = Action()
+function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+	if SoulPit.onFuseSoulCores(player, item, target) then
+		return true
+	end
+
+	if target and target:getId() == SoulPit.obeliskActive then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is fighting in the soulpit!")
+		return false
+	end
+	if not target or target:getId() ~= SoulPit.obeliskInactive then
+		return false
+	end
+
+	local isParticipant = false
+	for _, v in ipairs(SoulPit.playerPositions) do
+		if Position(v.pos) == player:getPosition() then
+			isParticipant = true
+		end
+	end
+
+	if not isParticipant then
+		return false
+	end
+
+	local lever = Lever()
+	lever:setPositions(SoulPit.playerPositions)
+	lever:setCondition(function(creature)
+		if not creature or not creature:isPlayer() then
+			return true
+		end
+
+		local isAccountNormal = creature:getAccountType() < ACCOUNT_TYPE_GAMEMASTER
+		if isAccountNormal and creature:getLevel() < SoulPit.requiredLevel then
+			local message = string.format("All players need to be level %s or higher.", SoulPit.requiredLevel)
+			creature:sendTextMessage(MESSAGE_EVENT_ADVANCE, message)
+			return false
+		end
+
+		return true
+	end)
+
+	lever:checkPositions()
+	if not lever:checkConditions() then
+		return true
+	end
+
+	item:remove(1)
+
+	local monsterName = string.gsub(item:getName(), " soul core", "")
+	local monsterVariationName = SoulPit.getMonsterVariationNameBySoulCore(item:getName())
+	monsterName = monsterVariationName and monsterVariationName or monsterName
+
+	SoulPit.startEncounter(monsterName, function()
+		lever:teleportPlayers()
+	end)
 
 	return true
 end

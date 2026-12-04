@@ -66,8 +66,7 @@ return function(api)
 			notify(player, "Soulpit encounters are not available on this server.")
 			return false
 		end
-		local raceIds = api.catalog.getSoulpitRaceIds()
-		if #raceIds == 0 then
+		if #api.catalog.getSoulpitRaceIds() == 0 then
 			notify(player, "Soulpit is not configured on this server.")
 			return false
 		end
@@ -80,7 +79,7 @@ return function(api)
 			return false
 		end
 		pruneAuthorizations(now)
-		api.wire.sendSoulpit(player, raceIds)
+		api.wire.sendSoulpit(player, api.catalog.getMasteredRaceIds(player))
 		soulpit.authorizations[key] = {
 			expiresAt = now + math.max(1, tonumber(api.config.soulpit.authorizationSeconds) or 0),
 			session = session,

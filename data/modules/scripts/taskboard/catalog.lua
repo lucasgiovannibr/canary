@@ -122,10 +122,50 @@ return function(api)
 		return result
 	end
 
+	-- Monster names that have a soul core item, lower case
+	local function soulCoreMonsters()
+		local names = {}
+		local game = rawget(_G, "Game")
+		if not game or type(game.getSoulCoreItems) ~= "function" then
+			return names
+		end
+		for _, itemType in ipairs(game.getSoulCoreItems() or {}) do
+			local name = tostring(safeCall(itemType, "getName") or ""):lower():match("^(.-) soul core")
+			if name then
+				names[name] = true
+			end
+		end
+		-- Creatures whose soul core has another name (horse and butterfly colours, nomads)
+		local soulPit = rawget(_G, "SoulPit")
+		local variations = soulPit and soulPit.SoulCoresConfiguration and soulPit.SoulCoresConfiguration.monsterVariationsSoulCore
+		for monsterName in pairs(variations or {}) do
+			names[monsterName:lower()] = true
+		end
+		return names
+	end
+
+	-- As in the official game: common and uncommon creatures (no bosses) that have a soul core
+	local function eligibleForSoulseals()
+		local raceIds = {}
+		local names = soulCoreMonsters()
+		for _, entry in ipairs(ensureCatalog()) do
+			local occurrence = tonumber(safeCall(entry.monsterType, "BestiaryOccurrence")) or 0
+			if occurrence <= 1 and names[entry.name:lower()] then
+				table.insert(raceIds, entry.raceId)
+			end
+		end
+		return raceIds
+	end
+
+	-- A list in the configuration restricts the Soulpit to those creatures
 	function catalog.getSoulpitRaceIds()
 		local raceIds = {}
 		local added = {}
-		for _, raceId in ipairs(api.config.soulpit.raceIds or {}) do
+		local configured = api.config.soulpit.raceIds or {}
+		if #configured == 0 then
+			configured = eligibleForSoulseals()
+		end
+		for _, raceId in ipairs(configured) do
 			local normalizedRaceId = tonumber(raceId)
 			if normalizedRaceId and not added[normalizedRaceId] and catalog.isValidRace(normalizedRaceId) then
 				added[normalizedRaceId] = true
@@ -133,6 +173,20 @@ return function(api)
 			end
 		end
 		table.sort(raceIds)
+		return raceIds
+	end
+
+	-- Race ids the player already mastered (Animus Mastery), as the Soulpit window expects
+	function catalog.getMasteredRaceIds(player)
+		local raceIds = {}
+		if not player or type(player.hasAnimusMastery) ~= "function" then
+			return raceIds
+		end
+		for _, entry in ipairs(ensureCatalog()) do
+			if safeCall(player, "hasAnimusMastery", entry.name) == true then
+				table.insert(raceIds, entry.raceId)
+			end
+		end
 		return raceIds
 	end
 

@@ -56,7 +56,11 @@ return function(api)
 		normal = 0,
 		silver = 1,
 		gold = 2,
+		platinum = 3,
 	}
+
+	-- Elite data travels apart from the official packets, only to OTClient
+	api.eliteOpcode = 227
 
 	api.offerKind = {
 		item = 0,
@@ -84,6 +88,8 @@ return function(api)
 		bountyPoints = 0x56,
 		taskHuntingPoints = 0x32,
 		soulseals = 0x57,
+		-- 15.40: the Elite Bounty Points are a resource of the client (0x58 is a candidate, not confirmed)
+		elitePoints = 0x58,
 	}
 
 	api.creatureIcon = {
@@ -133,14 +139,32 @@ return function(api)
 		preferenceSlots = 5,
 		bounty = {
 			slotCount = 3,
-			maxDailyRerolls = 10,
-			rerollCooldownSeconds = 24 * 60 * 60,
 			goldTaskChance = 5,
 			silverTaskChance = 10,
-			preferredRaceChance = 15,
-			unwantedRaceSkipChance = 15,
+			-- Each time a creature is offered and not taken its chances grow, up to these
+			-- limits after `progressiveSteps` discards (the wiki gives the limits, not the pace)
+			silverTaskMaxChance = 75,
+			goldTaskMaxChance = 20,
+			platinumTaskMaxChance = 5,
+			progressiveSteps = 15,
+			maxRerollTokens = 10,
+			upgradedRerollTokens = 20,
+			-- a preferred creature is drawn this many times more often; unwanted ones never are
+			preferredRaceWeight = 5,
 			preferenceClearCost = 10,
 			preferenceUnlockBaseCost = 300,
+		},
+		elite = {
+			monsterDamagePercent = 75,
+			playerDamageReductionPercent = 25,
+			experienceMultiplier = 2,
+			-- Elite Bounty Points (and Dust for premium accounts) of a normal elite task
+			points = { [0] = 1, [1] = 10, [2] = 30, [3] = 60 },
+		},
+		eliteShop = {
+			promotionLimit = 50,
+			weeklyTalismanPrice = 2500,
+			rerollLimitPrice = 1000,
 		},
 		upgrades = {
 			maxLevel = 355,
@@ -161,7 +185,6 @@ return function(api)
 			expandedKillSlots = 8,
 			itemSlots = 6,
 			expandedItemSlots = 9,
-			killCompletionPoints = 25,
 			itemCompletionPoints = 75,
 			completionSeals = 1,
 		},
@@ -188,10 +211,22 @@ return function(api)
 				description = "A compact reward for a successful hunt.",
 				price = 100,
 			},
+			-- kind 2 = outfit: lookType per sex, addon 0 (base), 1 or 2
+			{ kind = 2, name = "Falconer (Base Outfit)", description = "Show off your hunting skills wearing this fashionable outfit.", lookType = { male = 1282, female = 1283 }, addon = 0, price = 100000 },
+			{ kind = 2, name = "Falconer (Addon 1)", description = "Boar-ed running around without a helmet?", lookType = { male = 1282, female = 1283 }, addon = 1, price = 35000 },
+			{ kind = 2, name = "Falconer (Addon 2)", description = "Pro: Fal Con: None", lookType = { male = 1282, female = 1283 }, addon = 2, price = 35000 },
+			{ kind = 2, name = "Beastmaster (Base Outfit)", description = "Show who is in charge of the hunt.", lookType = { male = 637, female = 636 }, addon = 0, price = 100000 },
+			{ kind = 2, name = "Beastmaster (Addon 1)", description = "Spice up your outfit for long hunts.", lookType = { male = 637, female = 636 }, addon = 1, price = 35000 },
+			{ kind = 2, name = "Beastmaster (Addon 2)", description = "Spice up your outfit for long hunts.", lookType = { male = 637, female = 636 }, addon = 2, price = 35000 },
+			-- kind 1 = mount: id is the look type shown, mountId the id in mounts.xml
+			{ kind = 1, id = 1281, mountId = 163, name = "Antelope (Mount)", description = "A swift companion for the hunt.", price = 145000 },
+			{ kind = 1, id = 686, mountId = 73, name = "Black Stag (Mount)", description = "A swift companion for the hunt.", price = 145000 },
+			{ kind = 1, id = 377, mountId = 10, name = "Rapid Boar (Mount)", description = "A swift companion for the hunt.", price = 145000 },
 		},
 		soulpit = {
-			authorizationSeconds = 10,
-			-- Configure race ids when the server exposes a SoulPit engine adapter.
+			-- Time to choose a creature after using the obelisk
+			authorizationSeconds = 120,
+			-- Empty: every common or uncommon creature that has a soul core
 			raceIds = {},
 		},
 	}
@@ -202,7 +237,7 @@ return function(api)
 			minimumStars = 2,
 			maximumStars = 2,
 			minimumKills = 50,
-			maximumKills = 100,
+			maximumKills = 110,
 			points = 3,
 			experienceFactor = 15,
 			weeklyKillMinimum = 10,
@@ -210,13 +245,15 @@ return function(api)
 			weeklyItemMinimum = 5,
 			weeklyItemMaximum = 15,
 			weeklyKillCap = 200000,
+			-- Hunting Task Points of each finished kill task
+			weeklyKillPoints = 25,
 		},
 		[api.difficulty.adept] = {
 			minimumLevel = 30,
 			minimumStars = 2,
 			maximumStars = 3,
-			minimumKills = 100,
-			maximumKills = 200,
+			minimumKills = 80,
+			maximumKills = 190,
 			points = 7,
 			experienceFactor = 97.5,
 			weeklyKillMinimum = 30,
@@ -224,13 +261,15 @@ return function(api)
 			weeklyItemMinimum = 15,
 			weeklyItemMaximum = 30,
 			weeklyKillCap = 800000,
+			-- Hunting Task Points of each finished kill task
+			weeklyKillPoints = 50,
 		},
 		[api.difficulty.expert] = {
 			minimumLevel = 150,
 			minimumStars = 3,
 			maximumStars = 4,
-			minimumKills = 200,
-			maximumKills = 400,
+			minimumKills = 150,
+			maximumKills = 310,
 			points = 16,
 			experienceFactor = 510,
 			weeklyKillMinimum = 50,
@@ -238,6 +277,8 @@ return function(api)
 			weeklyItemMinimum = 30,
 			weeklyItemMaximum = 50,
 			weeklyKillCap = 3000000,
+			-- Hunting Task Points of each finished kill task
+			weeklyKillPoints = 100,
 		},
 		[api.difficulty.master] = {
 			minimumLevel = 400,
@@ -252,6 +293,8 @@ return function(api)
 			weeklyItemMinimum = 50,
 			weeklyItemMaximum = 100,
 			weeklyKillCap = 0,
+			-- Hunting Task Points of each finished kill task
+			weeklyKillPoints = 110,
 		},
 	}
 
@@ -286,6 +329,25 @@ return function(api)
 			return true
 		end
 		return tonumber(vocationId) ~= tonumber(rawget(_G, "VOCATION_NONE") or 0)
+	end
+
+	-- Hunting Task Points of a week before the multiplier
+	function api.getWeeklyPoints(difficulty, kills, items)
+		local settings = api.config.bounty.difficulties[difficulty] or api.config.bounty.difficulties[api.difficulty.beginner]
+		return api.clampU32((kills * settings.weeklyKillPoints) + (items * api.config.weekly.itemCompletionPoints))
+	end
+
+	function api.getRerollLimit(state)
+		if state and state.general and state.general.rerollLimitUpgrade then
+			return api.config.bounty.upgradedRerollTokens
+		end
+		return api.config.bounty.maxRerollTokens
+	end
+
+	function api.isOtClient(player)
+		local client = player and type(player.getClient) == "function" and player:getClient()
+		local os = client and tonumber(client.os) or 0
+		return os >= 10 and os <= 12
 	end
 
 	function api.getDifficultyForLevel(level)
@@ -394,11 +456,8 @@ return function(api)
 		return outfit.male
 	end
 
-	function api.getWeeklyResetTimestamp(now)
-		now = math.floor(api.toFiniteNumber(now, os.time()))
-		local date = os.date("*t", now)
-		local daysUntilMonday = (2 - date.wday) % 7
-
+	-- Hour and minute of the daily server save (config.lua), midnight when unknown
+	local function serverSaveClock()
 		local hour, minute = 0, 0
 		local runtimeConfig = rawget(_G, "configManager")
 		local runtimeKeys = rawget(_G, "configKeys")
@@ -416,6 +475,27 @@ return function(api)
 				end
 			end
 		end
+		return hour, minute
+	end
+
+	-- The server save that started the current day
+	function api.getLastServerSave(now)
+		now = math.floor(api.toFiniteNumber(now, os.time()))
+		local date = os.date("*t", now)
+		local hour, minute = serverSaveClock()
+		local save = os.time({ year = date.year, month = date.month, day = date.day, hour = hour, min = minute, sec = 0 })
+		if save > now then
+			save = os.time({ year = date.year, month = date.month, day = date.day - 1, hour = hour, min = minute, sec = 0 })
+		end
+		return save
+	end
+
+	function api.getWeeklyResetTimestamp(now)
+		now = math.floor(api.toFiniteNumber(now, os.time()))
+		local date = os.date("*t", now)
+		local daysUntilMonday = (2 - date.wday) % 7
+
+		local hour, minute = serverSaveClock()
 		local reset = os.time({
 			year = date.year,
 			month = date.month,
@@ -457,6 +537,13 @@ return function(api)
 
 		local numericVersion = math.floor(api.toFiniteNumber(client and client.version, 0))
 		return numericVersion >= 1521
+	end
+
+	-- 15.40 (official layout): the fields of the Elite and Platinum tasks travel in the Task Board packets
+	-- (the guesses about what each new field means are in docs/guia/07-catalogo-modulos.md of the client)
+	function api.supportsTaskboard1540(player)
+		local client = player and player:getClient()
+		return (tonumber(client and client.version) or 0) >= 1540
 	end
 
 	function api.supportsOfficialTaskboard(player)

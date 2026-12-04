@@ -416,7 +416,7 @@ test("persisted state replaces non-finite values with safe defaults", function()
 	local expectedDifficulty = api.getDifficultyForLevel(50)
 	assert_equal(0, state.meta.nextWeeklyReset)
 	assert_equal(0, state.general.bountyPoints)
-	assert_equal(expectedDifficulty, state.bounty.difficulty)
+	assert_equal(api.difficulty.beginner, state.bounty.difficulty)
 	assert_equal(0, state.bounty.dailyRerolls)
 	assert_equal(0, state.bounty.lastRerollClaim)
 	assert_equal(0, #state.bounty.tasks)
@@ -439,13 +439,11 @@ test("non-finite bounty chances fall back to disabled", function()
 	local originalRandom = math.random
 	local originalGoldChance = api.config.bounty.goldTaskChance
 	local originalSilverChance = api.config.bounty.silverTaskChance
-	local originalPreferredChance = api.config.bounty.preferredRaceChance
-	local originalUnwantedChance = api.config.bounty.unwantedRaceSkipChance
+	local originalPreferredWeight = api.config.bounty.preferredRaceWeight
 	local nan = 0 / 0
 	api.config.bounty.goldTaskChance = nan
 	api.config.bounty.silverTaskChance = math.huge
-	api.config.bounty.preferredRaceChance = nan
-	api.config.bounty.unwantedRaceSkipChance = math.huge
+	api.config.bounty.preferredRaceWeight = nan
 	api.catalog.getPool = function()
 		return { { raceId = 100 }, { raceId = 101 }, { raceId = 102 }, { raceId = 103 } }
 	end
@@ -462,8 +460,7 @@ test("non-finite bounty chances fall back to disabled", function()
 	math.random = originalRandom
 	api.config.bounty.goldTaskChance = originalGoldChance
 	api.config.bounty.silverTaskChance = originalSilverChance
-	api.config.bounty.preferredRaceChance = originalPreferredChance
-	api.config.bounty.unwantedRaceSkipChance = originalUnwantedChance
+	api.config.bounty.preferredRaceWeight = originalPreferredWeight
 	assert_true(generated, generationError)
 	assert_equal(103, state.bounty.tasks[1].raceId)
 	local selectedUnwanted = false
@@ -471,7 +468,7 @@ test("non-finite bounty chances fall back to disabled", function()
 		selectedUnwanted = selectedUnwanted or task.raceId == 101
 		assert_equal(api.taskKind.normal, task.marker)
 	end
-	assert_true(selectedUnwanted)
+	assert_true(not selectedUnwanted, "an unwanted creature never enters the list")
 end)
 
 test("active tasks define viewer-specific creature icons", function()
@@ -1173,8 +1170,9 @@ test("bounty difficulty changes preserve the current assignment", function()
 
 		state.bounty.tasks[1].state = api.taskState.notSelected
 		assert_equal(true, api.rules.chooseBountyDifficulty(player, state, api.difficulty.adept))
-		assert_equal(1, generationCalls)
-		assert_equal(103, state.bounty.tasks[1].raceId)
+		assert_equal(api.difficulty.adept, state.bounty.difficulty)
+		assert_equal(0, generationCalls, "the list shown must stay until the next reroll")
+		assert_equal(100, state.bounty.tasks[1].raceId)
 	end)
 
 	api.rules.generateBounty = originalGenerateBounty
@@ -1260,7 +1258,7 @@ test("weekly expansion fills both active assignment groups", function()
 	assert_true(succeeded, failure)
 end)
 
-test("reroll tokens replace only available bounty options", function()
+test("reroll tokens replace options and abandon an active task, never a completed one", function()
 	local originalGenerateBounty = api.rules.generateBounty
 	local generationCalls = 0
 	api.rules.generateBounty = function(_, state)
@@ -1277,12 +1275,15 @@ test("reroll tokens replace only available bounty options", function()
 		state.bounty.tasks = {
 			{ raceId = 100, required = 100, current = 37, state = api.taskState.selected },
 		}
-		assert_equal(false, api.rules.rerollBounty(player, state))
-		assert_equal(2, state.bounty.dailyRerolls)
-		assert_equal(0, generationCalls)
+		assert_equal(true, api.rules.rerollBounty(player, state))
+		assert_equal(1, state.bounty.dailyRerolls)
+		assert_equal(1, generationCalls)
 
-		state.bounty.tasks[1].current = 100
-		state.bounty.tasks[1].state = api.taskState.completed
+		state.bounty.dailyRerolls = 2
+		generationCalls = 0
+		state.bounty.tasks = {
+			{ raceId = 100, required = 100, current = 100, state = api.taskState.completed },
+		}
 		assert_equal(false, api.rules.rerollBounty(player, state))
 		assert_equal(2, state.bounty.dailyRerolls)
 		assert_equal(0, generationCalls)
@@ -1427,34 +1428,61 @@ test("bounty experience rounds before the task marker multiplier", function()
 	assert_equal(19694, task.experience)
 end)
 
-test("preferred races receive their configured bounty priority", function()
+test("preferred races weigh five times more in the bounty draw", function()
 	local originalGetPool = api.catalog.getPool
 	local originalRandom = math.random
 	local state = api.state.load(player)
 	state.bounty.preferences = {
-		{ unlocked = true, preferredRace = 100, unwantedRace = 0 },
+		{ unlocked = true, preferredRace = 101, unwantedRace = 0 },
 	}
 	api.catalog.getPool = function()
 		return { { raceId = 100 }, { raceId = 101 } }
 	end
-	local chanceRolls = 0
+	local totals = {}
 	math.random = function(minimum, maximum)
-		if maximum == 100 then
-			chanceRolls = chanceRolls + 1
-			return chanceRolls == 1 and 1 or 50
+		if maximum ~= 100 then
+			totals[#totals + 1] = maximum
+			-- the first roll after the plain creature already falls on the preferred one
+			return math.min(2, maximum)
 		end
-		return minimum
+		return maximum
 	end
 
 	local generated, generationError = pcall(api.rules.generateBounty, player, state)
 	api.catalog.getPool = originalGetPool
 	math.random = originalRandom
 	assert_true(generated, generationError)
-	assert_equal(100, state.bounty.tasks[1].raceId)
-	assert_true(state.bounty.tasks[2].raceId ~= state.bounty.tasks[1].raceId)
+	assert_equal(6, totals[1])
+	assert_equal(101, state.bounty.tasks[1].raceId)
+	assert_equal(100, state.bounty.tasks[2].raceId)
 end)
 
-test("unwanted race chance applies only to bounty candidates", function()
+test("a preference slot is assigned only once, with a rollable creature used nowhere else", function()
+	local state = api.state.load(player)
+	state.bounty.preferences = {
+		{ unlocked = true, preferredRace = 0, unwantedRace = 0 },
+		{ unlocked = true, preferredRace = 0, unwantedRace = 0 },
+		{ unlocked = false, preferredRace = 0, unwantedRace = 0 },
+	}
+	-- 1 star (Alpha) is below every difficulty: never rolled, never listed
+	assert_true(not api.rules.assignPreference(state, 0, 100, true), "1-star creature was accepted")
+	assert_true(api.rules.assignPreference(state, 0, 101, true), "first assignment refused")
+	-- a filled place is changed only by clearing it (which costs Bounty Points)
+	assert_true(not api.rules.assignPreference(state, 0, 102, true), "filled slot was replaced for free")
+	assert_equal(101, state.bounty.preferences[1].preferredRace)
+	-- the same creature cannot be in a second place, preferred or unwanted
+	assert_true(not api.rules.assignPreference(state, 1, 101, true), "same race in two slots")
+	assert_true(not api.rules.assignPreference(state, 0, 101, false), "same race preferred and unwanted")
+	assert_true(api.rules.assignPreference(state, 0, 102, false), "another race as unwanted refused")
+	-- a locked slot still refuses
+	assert_true(not api.rules.assignPreference(state, 2, 104, true), "locked slot accepted")
+	-- after clearing, the creature can go somewhere else
+	state.general.bountyPoints = 100
+	assert_true(api.rules.clearPreference(state, 0, true), "clear refused")
+	assert_true(api.rules.assignPreference(state, 1, 101, true), "cleared race could not move")
+end)
+
+test("unwanted races never enter the bounty draw", function()
 	local originalGetPool = api.catalog.getPool
 	local originalRandom = math.random
 	api.catalog.getPool = function()
@@ -1472,6 +1500,7 @@ test("unwanted race chance applies only to bounty candidates", function()
 	api.catalog.getPool = originalGetPool
 	math.random = originalRandom
 	assert_true(generated, generationError)
+	assert_equal(3, #state.bounty.tasks)
 	for _, task in ipairs(state.bounty.tasks) do
 		assert_true(task.raceId ~= 100)
 	end
@@ -1747,6 +1776,613 @@ test("weekly rewards refresh remaining experience after a level gain", function(
 	assert_equal(deliveryExperience, experiencePlayer.experience)
 	assert_equal(api.rules.calculateWeeklyExperience(level, state.weekly.difficulty, false), state.weekly.killExperience)
 	assert_equal(api.rules.calculateWeeklyExperience(level, state.weekly.difficulty, true), state.weekly.itemExperience)
+end)
+
+test("weekly rewards write the character name and origin in the server log", function()
+	local originalType, originalColor, originalSpectators = rawget(_G, "MESSAGE_EXPERIENCE"), rawget(_G, "TEXTCOLOR_WHITE_EXP"), Game.getSpectators
+	rawset(_G, "MESSAGE_EXPERIENCE", 27)
+	rawset(_G, "TEXTCOLOR_WHITE_EXP", 215)
+	Game.getSpectators = function()
+		return {}
+	end
+	local messages = {}
+	local rewardPlayer = {
+		experience = 1000,
+		getLevel = function()
+			return 50
+		end,
+		kv = function()
+			return makeScope({}, "weekly-message")
+		end,
+		getName = function()
+			return "Gazamesito"
+		end,
+		getId = function()
+			return 1
+		end,
+		getPosition = function()
+			return { x = 1, y = 1, z = 7 }
+		end,
+		getExperience = function(self)
+			return self.experience
+		end,
+		addExperience = function(self, amount, sendText)
+			assert_equal(false, sendText)
+			self.experience = self.experience + amount
+		end,
+		sendTextMessage = function(_, messageType, text)
+			messages[#messages + 1] = { messageType, text }
+		end,
+	}
+
+	local succeeded, failure = pcall(function()
+		local state = api.state.load(rewardPlayer)
+		state.weekly.difficulty = api.difficulty.beginner
+		state.weekly.selectionPending = false
+		state.weekly.anyCreature = { required = 1, current = 0, completed = false }
+		state.weekly.kills = {}
+		state.weekly.items = {}
+		state.weekly.killExperience = api.rules.calculateWeeklyExperience(50, state.weekly.difficulty, false)
+		local expected = state.weekly.killExperience
+		api.rules.updateWeeklyOnKill(rewardPlayer, state, 100)
+		assert_equal(1, #messages)
+		assert_equal(27, messages[1][1])
+		assert_equal(string.format("Gazamesito gained %d experience points (Weekly Task).", expected), messages[1][2])
+	end)
+
+	rawset(_G, "MESSAGE_EXPERIENCE", originalType)
+	rawset(_G, "TEXTCOLOR_WHITE_EXP", originalColor)
+	Game.getSpectators = originalSpectators
+	assert_true(succeeded, failure)
+end)
+
+test("completed tasks add up in the highscore columns", function()
+	local originalDb = rawget(_G, "db")
+	local queries = {}
+	rawset(_G, "db", {
+		asyncQuery = function(query)
+			queries[#queries + 1] = query
+		end,
+	})
+	local rankedPlayer = {
+		getLevel = function()
+			return 50
+		end,
+		kv = function()
+			return makeScope({}, "highscore")
+		end,
+		getClient = function()
+			return { version = 1525 }
+		end,
+		getGuid = function()
+			return 77
+		end,
+		addExperience = function() end,
+	}
+
+	local succeeded, failure = pcall(function()
+		local state = api.state.load(rankedPlayer)
+		state.weekly.difficulty = api.difficulty.beginner
+		state.weekly.selectionPending = false
+		state.weekly.anyCreature = { required = 1, current = 0, completed = false }
+		state.weekly.kills = { { raceId = 100, required = 1, current = 0, completed = false } }
+		state.weekly.items = {}
+		api.rules.updateWeeklyOnKill(rankedPlayer, state, 100)
+		assert_equal(2, #queries)
+		assert_equal("UPDATE `players` SET `weekly_tasks_completed` = `weekly_tasks_completed` + 1 WHERE `id` = 77", queries[1])
+
+		state.bounty.tasks = { { raceId = 100, state = api.taskState.completed, experience = 10, bountyPoints = 7 } }
+		queries = {}
+		assert_equal(true, api.rules.claimBounty(rankedPlayer, state))
+		assert_equal("UPDATE `players` SET `bounty_points_earned` = `bounty_points_earned` + 7 WHERE `id` = 77", queries[1])
+	end)
+
+	rawset(_G, "db", originalDb)
+	assert_true(succeeded, failure)
+end)
+
+local function elitePlayer(name, premium)
+	local storage = {}
+	local fake = {
+		dusts = 95,
+		kv = function()
+			return makeScope(storage, name)
+		end,
+		getLevel = function()
+			return 500
+		end,
+		getClient = function()
+			return { version = 1525, os = 10 }
+		end,
+		getGuid = function()
+			return 5
+		end,
+		addExperience = function() end,
+		isPremium = function()
+			return premium
+		end,
+		getForgeDusts = function(self)
+			return self.dusts
+		end,
+		getForgeDustLevel = function()
+			return 100
+		end,
+		addForgeDusts = function(self, amount)
+			self.dusts = self.dusts + amount
+		end,
+	}
+	return fake
+end
+
+test("passing over a creature raises its special task chances up to the limits", function()
+	local platinum, gold, silver, guaranteed = api.rules.getTaskKindChances(0)
+	assert_equal(0, platinum)
+	assert_equal(5, gold)
+	assert_equal(10, silver)
+	assert_equal(false, guaranteed)
+	platinum = api.rules.getTaskKindChances(1)
+	assert_equal(1, platinum)
+	platinum, gold, silver, guaranteed = api.rules.getTaskKindChances(40)
+	assert_equal(5, platinum)
+	assert_equal(20, gold)
+	assert_equal(75, silver)
+	assert_equal(true, guaranteed)
+end)
+
+test("selecting and rerolling count the creatures passed over", function()
+	local fake = elitePlayer("discards", true)
+	local state = api.state.load(fake)
+	local function offer()
+		state.bounty.tasks = {}
+		for index, raceId in ipairs({ 100, 101, 102 }) do
+			state.bounty.tasks[index] = { raceId = raceId, required = 10, current = 0, state = api.taskState.notSelected,
+				marker = index == 1 and api.taskKind.gold or api.taskKind.normal, experience = 1, bountyPoints = 1 }
+		end
+	end
+	state.bounty.discards = { [100] = 4 }
+	offer()
+	assert_equal(true, api.rules.selectBounty(state, 0))
+	-- the special task taken goes back to the start, the others gain one
+	assert_equal(nil, state.bounty.discards[100])
+	assert_equal(1, state.bounty.discards[101])
+	assert_equal(1, state.bounty.discards[102])
+	assert_equal(true, api.state.save(fake, state))
+	assert_equal(1, api.state.load(fake).bounty.discards[102])
+end)
+
+test("elite tasks double the experience and pay elite points and dust", function()
+	local originalGetPool = api.catalog.getPool
+	local originalRandom = math.random
+	api.catalog.getPool = function()
+		return { { raceId = 100 }, { raceId = 101 }, { raceId = 102 } }
+	end
+	math.random = function(minimum, maximum)
+		if maximum == 100 and minimum == 1 then
+			return 100
+		end
+		return minimum
+	end
+	local fake = elitePlayer("elite", true)
+	local state = api.state.load(fake)
+	state.bounty.difficulty = api.difficulty.master
+	local succeeded, failure = pcall(function()
+		api.rules.generateBounty(fake, state)
+		local normal = state.bounty.tasks[1].experience
+		assert_equal(false, state.bounty.tasks[1].elite)
+		api.rules.setElite(state, true)
+		api.rules.generateBounty(fake, state)
+		local task = state.bounty.tasks[1]
+		assert_equal(true, task.elite)
+		assert_equal(normal * 2, task.experience)
+		assert_equal(60, task.elitePoints)
+
+		task.state = api.taskState.completed
+		state.bounty.tasks = { task }
+		assert_equal(true, api.state.save(fake, state))
+		assert_equal(true, api.state.load(fake).bounty.tasks[1].elite)
+		assert_equal(true, api.rules.claimBounty(fake, state))
+		assert_equal(60, state.general.elitePoints)
+		-- dust stops at the character limit
+		assert_equal(100, fake.dusts)
+	end)
+	api.catalog.getPool = originalGetPool
+	math.random = originalRandom
+	assert_true(succeeded, failure)
+end)
+
+test("the elite box converts the tasks on offer and leaves a taken one alone", function()
+	local fake = elitePlayer("elitetoggle", true)
+	local state = api.state.load(fake)
+	local function offer(raceId, points, experience, marker)
+		return { raceId = raceId, required = 90, current = 0, state = api.taskState.notSelected, marker = marker,
+			experience = experience, bountyPoints = points, elite = false, elitePoints = 0 }
+	end
+	-- the chosen difficulty already changed: the list is still the Beginner one
+	state.bounty.difficulty = api.difficulty.master
+	state.bounty.tasks = { offer(100, 3, 2092, api.taskKind.normal), offer(101, 12, 9524, api.taskKind.gold) }
+	api.rules.setElite(state, true)
+	assert_equal(4184, state.bounty.tasks[1].experience)
+	assert_equal(1, state.bounty.tasks[1].elitePoints)
+	assert_equal(19048, state.bounty.tasks[2].experience)
+	assert_equal(4, state.bounty.tasks[2].elitePoints)
+	api.rules.setElite(state, true)
+	assert_equal(4184, state.bounty.tasks[1].experience)
+	api.rules.setElite(state, false)
+	assert_equal(2092, state.bounty.tasks[1].experience)
+	assert_equal(false, state.bounty.tasks[2].elite)
+	assert_equal(0, state.bounty.tasks[2].elitePoints)
+
+	state.bounty.tasks[1].state = api.taskState.selected
+	api.rules.setElite(state, true)
+	assert_equal(false, state.bounty.tasks[1].elite)
+	assert_equal(2092, state.bounty.tasks[1].experience)
+end)
+
+test("the elite request answers with the converted offer, also for a stored list", function()
+	local fake = elitePlayer("eliterequest", true)
+	local sent = {}
+	fake.sendExtendedOpcode = function(_, opcode, buffer)
+		sent[#sent + 1] = { opcode, buffer }
+	end
+	local state = api.state.load(fake)
+	state.bounty.difficulty = api.difficulty.beginner
+	state.bounty.tasks = { { raceId = 100, required = 90, current = 0, state = api.taskState.notSelected,
+		marker = api.taskKind.normal, experience = 2092, bountyPoints = 3 } }
+	-- the box was ticked while the list was not elite (stored by an older script)
+	state.bounty.eliteEnabled = true
+	assert_equal(true, api.state.save(fake, state))
+	local loaded = api.state.load(fake)
+	assert_equal(true, loaded.bounty.tasks[1].elite)
+	assert_equal(4184, loaded.bounty.tasks[1].experience)
+
+	api.wire.sendElite(fake, loaded)
+	assert_equal(227, sent[1][1])
+	assert_true(sent[1][2]:match("|1:1:1|%d+|%d+$") ~= nil, sent[1][2])
+	assert_true(sent[1][2]:match("^state|0|1|10|") ~= nil, sent[1][2])
+	-- the Preferred List prices close the message
+	local clearCost, unlockCost = sent[1][2]:match("|(%d+)|(%d+)$")
+	assert_equal(api.config.bounty.preferenceClearCost, tonumber(clearCost))
+	assert_equal(api.config.bounty.preferenceUnlockBaseCost, tonumber(unlockCost))
+end)
+
+test("the daily reroll token is claimed once a day up to the limit", function()
+	local state = api.state.load(elitePlayer("claim", false))
+	state.bounty.dailyRerolls = 3
+	state.bounty.lastRerollClaim = 0
+	assert_equal(api.rerollState.available, api.rules.getRerollState(state))
+	assert_equal(true, api.rules.claimDailyReroll(state))
+	assert_equal(4, state.bounty.dailyRerolls)
+	assert_equal(api.rerollState.claimed, api.rules.getRerollState(state))
+	assert_equal(false, api.rules.claimDailyReroll(state))
+	state.bounty.lastRerollClaim = 0
+	state.bounty.dailyRerolls = 10
+	assert_equal(api.rerollState.limitReached, api.rules.getRerollState(state))
+	assert_equal(false, api.rules.claimDailyReroll(state))
+end)
+
+test("elite shop sells promotion points, the weekly talisman and the reroll limit", function()
+	local fake = elitePlayer("eliteshop", false)
+	local state = api.state.load(fake)
+	assert_equal(false, api.rules.buyEliteOffer(state, "rerollLimit"))
+	state.general.elitePoints = 3600
+	assert_equal(10, api.getRerollLimit(state))
+	assert_equal(true, api.rules.buyEliteOffer(state, "rerollLimit"))
+	assert_equal(20, api.getRerollLimit(state))
+	assert_equal(false, api.rules.buyEliteOffer(state, "rerollLimit"))
+	assert_equal(true, api.rules.buyEliteOffer(state, "talisman"))
+	assert_equal(true, api.rules.buyEliteOffer(state, "promotion"))
+	assert_equal(0, state.general.elitePoints)
+	assert_equal(1, api.rules.getEliteOffers(state).promotion.bought)
+	assert_equal(false, api.rules.buyEliteOffer(state, "nothing"))
+
+	state.bounty.dailyRerolls = 18
+	assert_equal(true, api.state.save(fake, state))
+	local loaded = api.state.load(fake)
+	assert_equal(18, loaded.bounty.dailyRerolls)
+	assert_equal(true, loaded.general.weeklyTalismanUpgrade)
+	assert_equal(2, loaded.eliteWheel.multiplier)
+	assert_equal(1, loaded.wheel.multiplier)
+end)
+
+test("an active elite task marks its creature for the combat rules", function()
+	local fake = elitePlayer("elitecombat", true)
+	local state = api.state.load(fake)
+	state.bounty.tasks = { { raceId = 100, required = 10, current = 0, state = api.taskState.selected, marker = 0,
+		experience = 1, bountyPoints = 1, elite = true, elitePoints = 1 } }
+	assert_equal(true, api.state.save(fake, state))
+	local function monsterOfRace(raceId)
+		return {
+			getType = function()
+				return {
+					raceId = function()
+						return raceId
+					end,
+				}
+			end,
+		}
+	end
+	assert_equal(true, api.rules.isEliteTarget(fake, monsterOfRace(100)))
+	assert_equal(false, api.rules.isEliteTarget(fake, monsterOfRace(101)))
+end)
+
+test("login registers the event that receives the elite requests", function()
+	-- the engine only delivers extended opcodes to events registered on the player
+	local file = assert(io.open("data/scripts/creaturescripts/player/login.lua", "r"))
+	local source = file:read("*a")
+	file:close()
+	assert_true(source:find('player:registerEvent("TaskboardElite")', 1, true) ~= nil, "TaskboardElite is not registered at login")
+end)
+
+test("a weekly turn is stored even when the caller does not ask to save", function()
+	local fake = elitePlayer("turn", false)
+	fake.taskPoints = 0
+	fake.addTaskHuntingPoints = function(self, amount)
+		self.taskPoints = self.taskPoints + amount
+		return self.taskPoints
+	end
+	local state = api.state.load(fake)
+	state.weekly.difficulty = api.difficulty.beginner
+	state.weekly.selectionPending = false
+	state.weekly.anyCreature = { required = 1, current = 1, completed = true }
+	state.weekly.kills, state.weekly.items = {}, {}
+	state.weekly.killsCompleted, state.weekly.points, state.weekly.soulseals = 1, 25, 1
+	state.meta.nextWeeklyReset = os.time() - 1
+	assert_equal(true, api.state.save(fake, state))
+
+	api.state.ensure(fake, false)
+	local paid = fake.taskPoints
+	assert_true(paid > 0, "the finished week must be paid")
+	api.state.ensure(fake, false)
+	assert_equal(paid, fake.taskPoints)
+
+	-- the finished week stays summed up until a new difficulty is chosen
+	local pending = api.state.load(fake)
+	assert_equal(true, pending.weekly.selectionPending)
+	assert_equal(1, pending.weekly.killsCompleted)
+	assert_equal(paid, api.rules.getWeeklyRewardPoints(pending))
+	assert_equal(1, pending.weekly.soulseals)
+	assert_equal(true, api.rules.chooseWeeklyDifficulty(fake, pending, api.difficulty.beginner))
+	assert_equal(0, pending.weekly.killsCompleted)
+	assert_equal(0, pending.weekly.points)
+end)
+
+test("summoned creatures do not count towards tasks", function()
+	local original = api.onMonsterKilled
+	local counted = 0
+	api.onMonsterKilled = function()
+		counted = counted + 1
+	end
+	local function creature(master)
+		return {
+			getType = function()
+				return {
+					raceId = function()
+						return 100
+					end,
+				}
+			end,
+			getMaster = function()
+				return master
+			end,
+		}
+	end
+	local succeeded, failure = pcall(function()
+		registeredCallbacks.TaskboardPlayerOnKill.playerOnKill(player, creature(nil))
+		registeredCallbacks.TaskboardPlayerOnKill.playerOnKill(player, creature({}))
+		assert_equal(1, counted)
+	end)
+	api.onMonsterKilled = original
+	assert_true(succeeded, failure)
+end)
+
+test("the daily token comes back at the server save, not 24 hours later", function()
+	local originalConfigManager, originalConfigKeys = rawget(_G, "configManager"), rawget(_G, "configKeys")
+	rawset(_G, "configKeys", { GLOBAL_SERVER_SAVE_TIME = 1 })
+	rawset(_G, "configManager", {
+		getString = function()
+			return "06:00:00"
+		end,
+	})
+	local succeeded, failure = pcall(function()
+		local morning = os.time({ year = 2026, month = 12, day = 10, hour = 5, min = 59, sec = 0 })
+		local after = os.time({ year = 2026, month = 12, day = 10, hour = 6, min = 1, sec = 0 })
+		assert_equal(os.time({ year = 2026, month = 12, day = 9, hour = 6, min = 0, sec = 0 }), api.getLastServerSave(morning))
+		assert_equal(os.time({ year = 2026, month = 12, day = 10, hour = 6, min = 0, sec = 0 }), api.getLastServerSave(after))
+
+		local state = api.state.load(elitePlayer("serversave", false))
+		state.bounty.dailyRerolls = 1
+		local lastSave = api.getLastServerSave(os.time())
+		state.bounty.lastRerollClaim = lastSave - 60
+		assert_equal(api.rerollState.available, api.rules.getRerollState(state))
+		state.bounty.lastRerollClaim = lastSave + 1
+		assert_equal(api.rerollState.claimed, api.rules.getRerollState(state))
+	end)
+	rawset(_G, "configManager", originalConfigManager)
+	rawset(_G, "configKeys", originalConfigKeys)
+	assert_true(succeeded, failure)
+end)
+
+test("the talisman check reads only a few keys and follows the tasks", function()
+	local storage, reads = {}, 0
+	local function countingScope(prefix)
+		local scope = {}
+		function scope:get(key)
+			reads = reads + 1
+			return storage[prefix .. "/" .. key]
+		end
+		function scope:set(key, value)
+			storage[prefix .. "/" .. key] = value
+			return true
+		end
+		function scope:scoped(key)
+			return countingScope(prefix .. "/" .. key)
+		end
+		return scope
+	end
+	local fake = elitePlayer("talismanperf", false)
+	fake.kv = function()
+		return countingScope("perf")
+	end
+	fake.getSlotItem = function()
+		return {
+			getId = function()
+				return api.config.talisman.itemId
+			end,
+		}
+	end
+	local state = api.state.load(fake)
+	state.upgrades.moreLoot = 3
+	state.bounty.tasks = { { raceId = 100, required = 10, current = 0, state = api.taskState.selected, marker = 0,
+		experience = 1, bountyPoints = 1 } }
+	state.weekly.selectionPending = false
+	state.weekly.anyCreature = { required = 10, current = 0, completed = false }
+	state.weekly.kills = { { raceId = 101, required = 10, current = 0, completed = false },
+		{ raceId = 102, required = 10, current = 10, completed = true } }
+	assert_equal(true, api.state.save(fake, state))
+
+	local function bonus(raceId)
+		return api.rules.getLootBonus(fake, { raceId = raceId })
+	end
+	reads = 0
+	assert_equal(0.04, bonus(100))
+	assert_true(reads <= 12, "too many reads for one hit: " .. reads)
+	assert_equal(0, bonus(101))
+
+	state.general.weeklyTalismanUpgrade = true
+	assert_equal(true, api.state.save(fake, state))
+	assert_equal(0.04, bonus(101))
+	assert_equal(0, bonus(102))
+	assert_equal(0, bonus(103))
+end)
+
+test("a kill is stored only when it moves a task or the state is new", function()
+	local storage, writes = {}, 0
+	local function countingScope(prefix)
+		local scope = {}
+		function scope:get(key)
+			return storage[prefix .. "/" .. key]
+		end
+		function scope:set(key, value)
+			writes = writes + 1
+			storage[prefix .. "/" .. key] = value
+			return true
+		end
+		function scope:scoped(key)
+			return countingScope(prefix .. "/" .. key)
+		end
+		return scope
+	end
+	local fake = elitePlayer("killsave", false)
+	fake.kv = function()
+		return countingScope("killsave")
+	end
+	local function kill(raceId)
+		writes = 0
+		api.rules.onMonsterKilled(fake, raceId)
+		return writes
+	end
+
+	-- first contact creates the lists, which have to be stored or they would change
+	assert_true(kill(999) > 0, "new lists must be stored")
+	assert_equal(0, kill(999))
+
+	local state = api.state.load(fake)
+	state.bounty.tasks = { { raceId = 100, required = 5, current = 0, state = api.taskState.selected, marker = 0,
+		experience = 1, bountyPoints = 1 } }
+	state.weekly.selectionPending = false
+	state.weekly.anyCreature = { required = 3, current = 2, completed = false }
+	state.weekly.kills, state.weekly.items = {}, {}
+	assert_equal(true, api.state.save(fake, state))
+	kill(999)
+
+	-- the last "Any Creature" kill was just counted: other creatures store nothing now
+	assert_equal(0, kill(999))
+	assert_true(kill(100) > 0, "bounty progress must be stored")
+	assert_equal(1, api.state.load(fake).bounty.tasks[1].current)
+end)
+
+test("a kill that only adds progress writes its counters and nothing else", function()
+	local storage, writes = {}, 0
+	local function countingScope(prefix)
+		local scope = {}
+		function scope:get(key)
+			return storage[prefix .. "/" .. key]
+		end
+		function scope:set(key, value)
+			writes = writes + 1
+			storage[prefix .. "/" .. key] = value
+			return true
+		end
+		function scope:scoped(key)
+			return countingScope(prefix .. "/" .. key)
+		end
+		return scope
+	end
+	local fake = elitePlayer("counters", false)
+	fake.kv = function()
+		return countingScope("counters")
+	end
+	local function kill(raceId)
+		writes = 0
+		api.rules.onMonsterKilled(fake, raceId)
+		return writes
+	end
+	local function snapshot()
+		local copy = {}
+		for key, value in pairs(storage) do
+			copy[key] = value
+		end
+		return copy
+	end
+
+	kill(999)
+	local state = api.state.load(fake)
+	state.bounty.tasks = { { raceId = 100, required = 3, current = 0, state = api.taskState.selected, marker = 0,
+		experience = 1, bountyPoints = 1 } }
+	state.weekly.selectionPending = false
+	state.weekly.anyCreature = { required = 50, current = 10, completed = false }
+	-- stored out of order on purpose: the counter must follow the creature
+	state.weekly.kills = { { raceId = 102, required = 40, current = 0, completed = false },
+		{ raceId = 100, required = 2, current = 0, completed = false } }
+	state.weekly.items = {}
+	assert_equal(true, api.state.save(fake, state))
+	kill(999)
+
+	-- "Any Creature" alone: one counter
+	assert_equal(1, kill(999))
+	-- bounty, weekly and "Any Creature" together: three counters, and no other key moves
+	local before = snapshot()
+	assert_equal(3, kill(100))
+	local changed = 0
+	for key, value in pairs(storage) do
+		if before[key] ~= value then
+			changed = changed + 1
+			assert_true(key:match("/current$") ~= nil, "unexpected key written: " .. key)
+		end
+	end
+	assert_equal(3, changed)
+	local loaded = api.state.load(fake)
+	assert_equal(1, loaded.bounty.tasks[1].current)
+	assert_equal(13, loaded.weekly.anyCreature.current)
+	for _, task in ipairs(loaded.weekly.kills) do
+		assert_equal(task.raceId == 100 and 1 or 0, task.current)
+	end
+
+	-- completing the weekly task stores everything
+	assert_true(kill(100) > 50, "a completion must store the whole state")
+	loaded = api.state.load(fake)
+	assert_equal(1, loaded.weekly.killsCompleted)
+	assert_true(loaded.weekly.points > 0)
+	-- and so does completing the bounty
+	assert_true(kill(100) > 50, "the bounty completion must store the whole state")
+	assert_equal(api.taskState.completed, api.state.load(fake).bounty.tasks[1].state)
+end)
+
+test("weekly kill points follow the difficulty", function()
+	assert_equal(4800, api.getWeeklyPoints(api.difficulty.beginner, 6, 6) * 8)
+	assert_equal(9000, api.getWeeklyPoints(api.difficulty.adept, 9, 9) * 8)
+	assert_equal(12600, api.getWeeklyPoints(api.difficulty.expert, 9, 9) * 8)
+	assert_equal(8880, api.getWeeklyPoints(api.difficulty.master, 6, 6) * 8)
 end)
 
 test("wheel purchases persist the multiplier consumed by the Wheel", function()
@@ -2241,7 +2877,7 @@ test("weekly delivery restores stash before a failed backpack removal", function
 	assert_true(succeeded, failure)
 end)
 
-test("unupgraded bounty talisman remains inactive", function()
+test("unupgraded bounty talisman gives its base bonus", function()
 	local originalDamageChance = api.config.talisman.damageActivationChance
 	local originalLifeLeechChance = api.config.talisman.lifeLeechActivationChance
 	local originalAmmo = player.equippedAmmo
@@ -2274,11 +2910,25 @@ test("unupgraded bounty talisman remains inactive", function()
 	}
 
 	local succeeded, failure = pcall(function()
-		assert_equal(0, api.rules.getLootBonus(player, { raceId = 100 }))
-		assert_equal(0, api.rules.getDamageBonus(player, target))
-		assert_equal(0, api.rules.getLifeLeechBonus(player, target))
+		assert_equal(0.025, api.rules.getLootBonus(player, { raceId = 100 }))
+		-- the Gut charm on the same creature replaces the talisman loot bonus
+		local originalGut = rawget(_G, "CHARM_GUT")
+		rawset(_G, "CHARM_GUT", 9)
+		player.getCharmMonsterType = function()
+			return {
+				raceId = function()
+					return 100
+				end,
+			}
+		end
+		local withGut = api.rules.getLootBonus(player, { raceId = 100 })
+		player.getCharmMonsterType = nil
+		rawset(_G, "CHARM_GUT", originalGut)
+		assert_equal(0, withGut)
+		assert_equal(2.5, api.rules.getDamageBonus(player, target))
+		assert_equal(2.5, api.rules.getLifeLeechBonus(player, target))
 		api.rules.onMonsterKilled(player, 100)
-		assert_equal(0, player.bestiaryBonusKills)
+		assert_true(player.bestiaryBonusKills > 0, "the base bestiary chance should apply")
 	end)
 
 	api.config.talisman.damageActivationChance = originalDamageChance

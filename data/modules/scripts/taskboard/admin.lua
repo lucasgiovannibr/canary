@@ -20,6 +20,9 @@ return function(api)
 	end
 
 	local function syncClientState(player, state, refreshWeekly)
+		if api.wire and type(api.wire.sendElite) == "function" then
+			api.wire.sendElite(player, state)
+		end
 		if refreshWeekly and api.wire and type(api.wire.sendWeekly) == "function" and api.supportsOfficialTaskboard(player) then
 			api.wire.sendWeekly(player, state)
 		elseif api.wire and type(api.wire.sendBalances) == "function" then
@@ -70,6 +73,10 @@ return function(api)
 
 	function admin.adjustBountyPoints(player, amount)
 		return changeBalance(player, "bountyPoints", amount)
+	end
+
+	function admin.adjustElitePoints(player, amount)
+		return changeBalance(player, "elitePoints", amount)
 	end
 
 	function admin.adjustSoulseals(player, amount)

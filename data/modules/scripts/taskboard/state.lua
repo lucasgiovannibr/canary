@@ -93,12 +93,17 @@ return function(api)
 				bountyPoints = 0,
 				soulseals = 0,
 				weeklyExpansionUnlocked = false,
+				elitePoints = 0,
+				rerollLimitUpgrade = false,
+				weeklyTalismanUpgrade = false,
 				shopOutfits = {},
 			},
 			bounty = {
-				difficulty = difficulty,
+				difficulty = api.difficulty.beginner,
 				dailyRerolls = 0,
 				lastRerollClaim = 0,
+				eliteEnabled = false,
+				discards = {},
 				tasks = {},
 				preferences = newPreferences(),
 			},
@@ -112,6 +117,9 @@ return function(api)
 			wheel = {
 				multiplier = 1,
 				price = 100,
+			},
+			eliteWheel = {
+				multiplier = 1,
 			},
 		}
 	end
@@ -128,7 +136,9 @@ return function(api)
 			bountyPoints = integer(read(taskScope, "bounty-points", 0), 0, 0xFF),
 			current = integer(read(taskScope, "current", 0), 0, 0xFFFF),
 			state = integer(read(taskScope, "state", api.taskState.notSelected), api.taskState.notSelected, api.taskState.completed),
-			marker = integer(read(taskScope, "marker", api.taskKind.normal), api.taskKind.normal, api.taskKind.gold),
+			marker = integer(read(taskScope, "marker", api.taskKind.normal), api.taskKind.normal, api.taskKind.platinum),
+			elite = boolean(read(taskScope, "elite", false)),
+			elitePoints = integer(read(taskScope, "elite-points", 0), 0, 0xFFFF),
 		}
 	end
 
@@ -160,7 +170,9 @@ return function(api)
 					bountyPoints = integer(task.bountyPoints, 0, 0xFF),
 					current = current,
 					state = taskState,
-					marker = integer(task.marker, api.taskKind.normal, api.taskKind.gold),
+					marker = integer(task.marker, api.taskKind.normal, api.taskKind.platinum),
+					elite = task.elite == true,
+					elitePoints = integer(task.elitePoints, 0, 0xFFFF),
 				}
 				if taskState == api.taskState.notSelected then
 					table.insert(options, normalized)
@@ -213,10 +225,7 @@ return function(api)
 			weekly.anyCreature = { required = 0, current = 0, completed = false }
 			weekly.kills = {}
 			weekly.items = {}
-			weekly.killsCompleted = 0
-			weekly.itemsCompleted = 0
-			weekly.points = 0
-			weekly.soulseals = 0
+			-- the totals of the last week stay until the next difficulty is chosen
 			return
 		end
 
@@ -290,7 +299,7 @@ return function(api)
 
 		weekly.killsCompleted = killsCompleted
 		weekly.itemsCompleted = itemsCompleted
-		weekly.points = api.clampU32((killsCompleted * api.config.weekly.killCompletionPoints) + (itemsCompleted * api.config.weekly.itemCompletionPoints))
+		weekly.points = api.getWeeklyPoints(weekly.difficulty, killsCompleted, itemsCompleted)
 		weekly.soulseals = api.clampU32((killsCompleted + itemsCompleted) * api.config.weekly.completionSeals)
 	end
 
@@ -309,6 +318,9 @@ return function(api)
 		state.general.bountyPoints = integer(read(general, "bounty-points", 0), 0, 0xFFFFFFFF)
 		state.general.soulseals = integer(read(general, "soulseals", 0), 0, 0xFFFFFFFF)
 		state.general.weeklyExpansionUnlocked = isWeeklyExpansionUnlocked(player)
+		state.general.elitePoints = integer(read(general, "elite-points", 0), 0, 0xFFFFFFFF)
+		state.general.rerollLimitUpgrade = boolean(read(general, "reroll-limit-upgrade", false))
+		state.general.weeklyTalismanUpgrade = boolean(read(general, "weekly-talisman-upgrade", false))
 		local shopOutfits = root:scoped("shop-outfits")
 		eachOutfitOffer(function(outfit)
 			local ownership = shopOutfits:scoped(outfit.key)
@@ -321,7 +333,13 @@ return function(api)
 
 		local bounty = root:scoped("bounty")
 		state.bounty.difficulty = api.normalizeDifficulty(read(bounty, "difficulty", state.bounty.difficulty), state.bounty.difficulty)
-		state.bounty.dailyRerolls = integer(read(bounty, "daily-rerolls", 0), 0, api.config.bounty.maxDailyRerolls)
+		state.bounty.dailyRerolls = integer(read(bounty, "daily-rerolls", 0), 0, api.getRerollLimit(state))
+		state.bounty.eliteEnabled = boolean(read(bounty, "elite-enabled", false))
+		state.bounty.discards = {}
+		-- one string "race:count;..." instead of a key per creature
+		for raceId, count in tostring(read(bounty, "discards", "")):gmatch("(%d+):(%d+)") do
+			state.bounty.discards[tonumber(raceId)] = integer(tonumber(count), 0, api.config.bounty.progressiveSteps)
+		end
 		state.bounty.lastRerollClaim = integer(read(bounty, "last-reroll-claim", 0), 0)
 		local taskCount = integer(read(bounty, "task-count", 0), 0, api.config.bounty.slotCount)
 		state.bounty.tasks = {}
@@ -397,7 +415,9 @@ return function(api)
 		local wheel = root:scoped("wheel")
 		state.wheel.multiplier = api.normalizeWheelMultiplier(read(wheel, "multiplier", 1))
 		state.wheel.price = api.getWheelPrice(state.wheel.multiplier)
+		state.eliteWheel.multiplier = api.normalizeWheelMultiplier(read(root:scoped("elite-wheel"), "multiplier", 1))
 		normalizeBounty(state, malformedBountyTask)
+		api.rules.applyElite(state)
 		normalizeWeekly(state)
 		return state
 	end
@@ -410,6 +430,8 @@ return function(api)
 		taskScope:set("current", api.clampU16(task.current))
 		taskScope:set("state", api.clampByte(task.state))
 		taskScope:set("marker", api.clampByte(task.marker))
+		taskScope:set("elite", task.elite == true)
+		taskScope:set("elite-points", api.clampU16(task.elitePoints))
 	end
 
 	function stateApi.save(player, state)
@@ -426,6 +448,11 @@ return function(api)
 		general:set("bounty-points", api.clampU32(state.general.bountyPoints))
 		general:set("soulseals", api.clampU32(state.general.soulseals))
 		general:set("weekly-expansion-unlocked", state.general.weeklyExpansionUnlocked == true)
+		general:set("elite-points", api.clampU32(state.general.elitePoints))
+		general:set("reroll-limit-upgrade", state.general.rerollLimitUpgrade == true)
+		general:set("weekly-talisman-upgrade", state.general.weeklyTalismanUpgrade == true)
+		-- the Wheel of Destiny reads this one too (player_wheel.cpp)
+		root:scoped("elite-wheel"):set("multiplier", api.normalizeWheelMultiplier(state.eliteWheel.multiplier))
 		local shopOutfits = root:scoped("shop-outfits")
 		eachOutfitOffer(function(outfit)
 			local ownership = (state.general.shopOutfits or {})[outfit.key] or {}
@@ -439,6 +466,13 @@ return function(api)
 		bounty:set("difficulty", api.clampByte(state.bounty.difficulty))
 		bounty:set("daily-rerolls", api.clampByte(state.bounty.dailyRerolls))
 		bounty:set("last-reroll-claim", integer(state.bounty.lastRerollClaim, 0))
+		bounty:set("elite-enabled", state.bounty.eliteEnabled == true)
+		local discards = {}
+		for raceId, count in pairs(state.bounty.discards or {}) do
+			discards[#discards + 1] = raceId .. ":" .. count
+		end
+		table.sort(discards)
+		bounty:set("discards", table.concat(discards, ";"))
 		bounty:set("task-count", math.min(#state.bounty.tasks, api.config.bounty.slotCount))
 		for index, task in ipairs(state.bounty.tasks) do
 			saveTask(bounty:scoped("task-" .. (index - 1)), task)
@@ -499,6 +533,50 @@ return function(api)
 		return true
 	end
 
+	-- Stores only the kill counters of this creature, for a kill that completed nothing.
+	-- The slots are found by creature, not by position, and the keys must follow
+	-- stateApi.save. Returns false when a slot cannot be found: save everything then.
+	function stateApi.saveKillProgress(player, state, raceId, bountyAdvanced)
+		if not player or type(player.kv) ~= "function" then
+			return false
+		end
+		local root = player:kv():scoped(api.config.stateScope)
+
+		if bountyAdvanced then
+			local task = state.bounty.tasks[1]
+			local scope = root:scoped("bounty"):scoped("task-0")
+			if not task or task.raceId ~= raceId or scope:get("race-id") ~= raceId then
+				return false
+			end
+			scope:set("current", api.clampU16(task.current))
+		end
+
+		if state.weekly.selectionPending then
+			return true
+		end
+		local weekly = root:scoped("weekly")
+		local any = state.weekly.anyCreature
+		if not any.completed then
+			weekly:scoped("any-creature"):set("current", api.clampU16(any.current))
+		end
+		for _, task in ipairs(state.weekly.kills) do
+			if task.raceId == raceId and not task.completed then
+				local slot
+				for index = 0, (tonumber(weekly:get("kill-count")) or 0) - 1 do
+					if weekly:scoped("kill-" .. index):get("race-id") == raceId then
+						slot = weekly:scoped("kill-" .. index)
+						break
+					end
+				end
+				if not slot then
+					return false
+				end
+				slot:set("current", api.clampU16(task.current))
+			end
+		end
+		return true
+	end
+
 	function stateApi.load(player)
 		return loadState(player)
 	end
@@ -507,26 +585,41 @@ return function(api)
 		return isWeeklyExpansionUnlocked(player)
 	end
 
+	-- Returns the state and whether it differs from what is stored (a new week or new
+	-- lists), which a caller that passes persist = false has to save
 	function stateApi.ensure(player, persist)
 		local state = loadState(player)
 		local now = os.time()
+		local turned = false
+		local dirty = false
 		if state.meta.nextWeeklyReset <= 0 then
+			dirty = true
 			state.meta.nextWeeklyReset = api.getWeeklyResetTimestamp(now)
 		elseif now >= state.meta.nextWeeklyReset then
+			turned = true
 			if not state.weekly.selectionPending and api.rules and api.rules.finalizeWeekly then
 				api.rules.finalizeWeekly(player, state)
 			end
-			state.weekly = newWeekly(state.weekly.difficulty)
+			local last = state.weekly
+			state.weekly = newWeekly(last.difficulty)
+			-- the difficulty dialog sums up the week that just ended
+			if not last.selectionPending then
+				state.weekly.killsCompleted = last.killsCompleted
+				state.weekly.itemsCompleted = last.itemsCompleted
+				state.weekly.points = last.points
+				state.weekly.soulseals = last.soulseals
+			end
 			state.meta.nextWeeklyReset = api.getWeeklyResetTimestamp(now)
 		end
 
 		if api.rules then
-			api.rules.ensureBounty(player, state)
-			api.rules.ensureWeekly(player, state)
+			dirty = api.rules.ensureBounty(player, state) or dirty
+			dirty = api.rules.ensureWeekly(player, state) or dirty
 		end
-		if persist ~= false then
+		-- the weekly rewards were just paid: store it even if the caller gives up later
+		if persist ~= false or turned then
 			stateApi.save(player, state)
 		end
-		return state
+		return state, dirty or turned
 	end
 end

@@ -27,6 +27,8 @@ if type(Taskboard) ~= "table" or Taskboard.__entrypoint ~= taskboardPath or type
 	Taskboard.getDamageBonus = Taskboard.rules.getDamageBonus
 	Taskboard.getLifeLeechBonus = Taskboard.rules.getLifeLeechBonus
 	Taskboard.onMonsterKilled = Taskboard.rules.onMonsterKilled
+	Taskboard.isEliteTarget = Taskboard.rules.isEliteTarget
+	Taskboard.handleElite = Taskboard.actions.handleElite
 	Taskboard.openSoulpitWindow = Taskboard.soulpit.openWindow
 	Taskboard.__entrypoint = taskboardPath
 	Taskboard.diagnostics.trace("init", "module loaded enabled={} clientOpcode=0x{} serverOpcode=0x{} soulpitOpcode=0x{}", Taskboard.isEnabled(), Taskboard.diagnostics.hexByte(Taskboard.packet.clientTaskboard), Taskboard.diagnostics.hexByte(Taskboard.packet.serverTaskboard), Taskboard.diagnostics.hexByte(Taskboard.packet.clientSoulpit))

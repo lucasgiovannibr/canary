@@ -11,6 +11,11 @@ function callback.playerOnKill(player, monster)
 		return
 	end
 
+	-- summons do not count towards tasks
+	if type(monster.getMaster) == "function" and monster:getMaster() then
+		return
+	end
+
 	local isRewardBoss = false
 	if type(monsterType.isRewardBoss) == "function" then
 		local ok, result = pcall(monsterType.isRewardBoss, monsterType)

@@ -125,6 +125,13 @@ end, function(taskboard, target, amount)
 	return taskboard.admin.adjustBountyPoints(target, amount)
 end)
 
+registerBalanceAction("/elitepoints", "elite bounty points", "Usage: /elitepoints <player>,<amount(optional)>", function(taskboard, target)
+	local state = taskboard.admin.getState(target)
+	return state and state.general and state.general.elitePoints
+end, function(taskboard, target, amount)
+	return taskboard.admin.adjustElitePoints(target, amount)
+end)
+
 registerBalanceAction("/soulseals", "soulseals", "Usage: /soulseals <player>,<amount(optional)>", function(taskboard, target)
 	local state = taskboard.admin.getState(target)
 	return state and state.general and state.general.soulseals
