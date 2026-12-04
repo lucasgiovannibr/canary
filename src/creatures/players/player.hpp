@@ -1011,6 +1011,22 @@ public:
 	void updateAimAtTargetSpells(uint16_t spellId, uint8_t state);
 	std::unordered_set<uint16_t> getAimAtTargetSpells() const;
 
+	// 15.40: the TALK that casts a spell ends with the aim option of the action button (0 facing, 1 crosshair,
+	// 2 cursor, 3 target, 4 self) and, for 1 and 2, the aimed position. It only lives while the words are handled.
+	struct SpellAim {
+		uint8_t option = 0;
+		Position position;
+	};
+	void setSpellAim(uint8_t option, const Position &position) {
+		m_spellAim = { option, position };
+	}
+	void clearSpellAim() {
+		m_spellAim = {};
+	}
+	const SpellAim &getSpellAim() const {
+		return m_spellAim;
+	}
+
 	// inventory
 	void sendDepotItems(const ItemsTierCountList &itemMap, uint16_t count) const;
 	void sendCloseDepotSearch() const;
@@ -1705,6 +1721,7 @@ private:
 	uint8_t harmony = 0;
 	Virtue_t virtue = Virtue_t::None;
 	std::unordered_set<uint16_t> aimAtTargetSpellIds;
+	SpellAim m_spellAim;
 
 	std::string name;
 	std::string guildNick;

@@ -503,6 +503,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getVirtue", PlayerFunctions::luaPlayerGetVirtue);
 	Lua::registerMethod(L, "Player", "setVirtue", PlayerFunctions::luaPlayerSetVirtue);
 	Lua::registerMethod(L, "Player", "fillHarmony", PlayerFunctions::luaPlayerFillHarmony);
+	Lua::registerMethod(L, "Player", "getSpellAim", PlayerFunctions::luaPlayerGetSpellAim);
 	Lua::registerMethod(L, "Player", "getHarmony", PlayerFunctions::luaPlayerGetHarmony);
 	Lua::registerMethod(L, "Player", "getHarmonyDamage", PlayerFunctions::luaPlayerGetHarmonyDamage);
 	Lua::registerMethod(L, "Player", "calculateFlatDamageHealing", PlayerFunctions::luaCalculateFlatDamageHealing);
@@ -5523,6 +5524,30 @@ int PlayerFunctions::luaPlayerFillHarmony(lua_State* L) {
 	player->fillHarmony();
 	Lua::pushBoolean(L, true);
 	return 1;
+}
+
+/***
+ * 15.40 aim sent with the cast being handled (only valid inside the spell script).
+ * @function Player:getSpellAim
+ * @return integer option 0 facing, 1 crosshair, 2 cursor, 3 target, 4 self
+ * @return Position|nil position only for options 1 and 2
+ */
+int PlayerFunctions::luaPlayerGetSpellAim(lua_State* L) {
+	// player:getSpellAim()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		return 1;
+	}
+
+	const auto &aim = player->getSpellAim();
+	lua_pushinteger(L, aim.option);
+	if (aim.position.x != 0) {
+		Lua::pushPosition(L, aim.position);
+	} else {
+		lua_pushnil(L);
+	}
+	return 2;
 }
 
 int PlayerFunctions::luaPlayerGetHarmony(lua_State* L) {

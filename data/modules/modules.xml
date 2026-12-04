@@ -27,6 +27,9 @@
 	<module type="recvbyte" byte="217" script="daily_reward/daily_reward.lua" />
 	<module type="recvbyte" byte="218" script="daily_reward/daily_reward.lua" />
 
+	<!-- Anniversary Calendar -->
+	<module type="recvbyte" byte="94" script="anniversary_calendar/anniversary_calendar.lua" />
+
 	<!-- Hireling Outfit Helper -->
 	<module type="recvbyte" byte="211" script="hirelings/hireling_module.lua" />
 </modules>

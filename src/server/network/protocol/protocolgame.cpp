@@ -2735,6 +2735,18 @@ void ProtocolGame::parseSay(NetworkMessage &msg) {
 		return;
 	}
 
+	// 15.40: aim option of the cast (0 facing, 1 crosshair, 2 cursor, 3 target, 4 self), with a position for 1 and 2
+	uint8_t aimOption = 0;
+	Position aimPosition;
+	if (msg.canRead(1)) {
+		aimOption = msg.getByte();
+		if ((aimOption == 1 || aimOption == 2) && msg.canRead(5)) {
+			aimPosition = msg.getPosition();
+		} else if (aimOption == 1 || aimOption == 2) {
+			aimOption = 0;
+		}
+	}
+
 	if (channelId == CHANNEL_LIVESTREAM) {
 		g_livestream().handleChat(getThis(), text);
 		return;
@@ -2745,7 +2757,9 @@ void ProtocolGame::parseSay(NetworkMessage &msg) {
 		return;
 	}
 
+	player->setSpellAim(aimOption, aimPosition);
 	g_game().playerSay(player->getID(), channelId, type, receiver, text);
+	player->clearSpellAim();
 }
 
 void ProtocolGame::parseFightModes(NetworkMessage &msg) {
@@ -3163,6 +3177,8 @@ void ProtocolGame::parseWeaponProficiency(NetworkMessage &msg) {
 				player->sendSkills();
 			}
 			player->weaponProficiency().clearSelectedPerks(weaponId);
+			// the modified perks only live while their perk is selected
+			player->weaponProficiency().dropUnselectedShapedPerks(weaponId);
 			break;
 		case 0x03: {
 			if (isEquippedWeapon) {
@@ -3177,22 +3193,59 @@ void ProtocolGame::parseWeaponProficiency(NetworkMessage &msg) {
 
 				player->weaponProficiency().setSelectedPerk(level, perkIndex, weaponId);
 			}
+			player->weaponProficiency().dropUnselectedShapedPerks(weaponId);
 
 			if (isEquippedWeapon) {
 				player->weaponProficiency().applyPerks(weaponId);
 			}
 			break;
 		}
-		case 0x04:
-		case 0x05:
-		case 0x06:
-		case 0x07:
-		case 0x09:
-			consumeOfficialPayloadBytes(2);
+		case 0x04: // Shape
+		case 0x05: // Refine
+		case 0x06: // Maximise
+		case 0x07: // Reshape
+		case 0x08: // Select the option of a Reshape
+		case 0x09: { // Clear
+			// 15.40 Perk Shaping: u8 level, u8 perk position (and u8 option for 0x08)
+			if (clientVersion < 1540 || !hasProtocolFeature(protocolProfile, ProtocolFeature::OfficialWeaponProficiencyPayload)) {
+				consumeOfficialPayloadBytes(action == 0x08 ? 3 : 2);
+				break;
+			}
+			if (!msg.canRead(2)) {
+				break;
+			}
+			const auto level = msg.getByte();
+			const auto perkPosition = msg.getByte();
+			const auto option = action == 0x08 && msg.canRead(1) ? msg.getByte() : static_cast<uint8_t>(0);
+
+			auto &weaponProficiency = player->weaponProficiency();
+			using ShapeResult = WeaponProficiency::ShapeResult;
+			switch (action) {
+				case 0x04:
+					(void)weaponProficiency.shapePerk(weaponId, level, perkPosition);
+					break;
+				case 0x05:
+					(void)weaponProficiency.refineShapedPerk(weaponId, level, perkPosition);
+					break;
+				case 0x06:
+					(void)weaponProficiency.maximiseShapedPerk(weaponId, level, perkPosition);
+					break;
+				case 0x07: {
+					std::vector<ShapedPerkOffer> offers;
+					if (weaponProficiency.reshapePerk(weaponId, level, perkPosition, offers) == ShapeResult::Ok) {
+						sendShapedPerkReshapeOffers(weaponId, level, perkPosition, offers);
+					}
+					break;
+				}
+				case 0x08:
+					(void)weaponProficiency.selectReshapeOption(weaponId, level, perkPosition, option);
+					break;
+				default:
+					(void)weaponProficiency.clearShapedPerk(weaponId, level, perkPosition);
+					break;
+			}
 			break;
-		case 0x08:
-			consumeOfficialPayloadBytes(3);
-			break;
+		}
 		default:
 			break;
 	}
@@ -8228,6 +8281,12 @@ void ProtocolGame::sendRestingStatus(uint8_t protection) {
 	msg.addByte(0xA9);
 	msg.addByte(protection); // 1 / 0
 
+	// 15.40 (official client): 0xA9 is only the bool; the bonus texts live in the client
+	if (clientVersion >= 1540) {
+		writeToOutputBuffer(msg);
+		return;
+	}
+
 	const uint8_t dailyStreak = player->getRestingAreaBonusLevel();
 
 	msg.addByte(dailyStreak < 2 ? 0 : 1);
@@ -10478,6 +10537,10 @@ void ProtocolGame::sendUpdateInputAnalyzer(CombatType_t type, int32_t amount, co
 }
 
 void ProtocolGame::sendTaskHuntingData(const std::unique_ptr<TaskHuntingSlot> &slot) {
+	// 15.40 uses 0xBB for the Perk Shaping reshape offers (and the Task Board replaced Task Hunting)
+	if (clientVersion >= 1540) {
+		return;
+	}
 	if (!player || oldProtocol || hasProtocolFeature(protocolProfile, ProtocolFeature::OfficialTaskboardPackets)) {
 		return;
 	}
@@ -11703,6 +11766,7 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 
 	NetworkMessage msg;
 	msg.addByte(0xC5);
+	msg.addByte(0); // 15.40: response type 0 = gem revealed (type 1 would carry quality and mods of a gem)
 	msg.add<uint16_t>(gemIndex);
 	writeToOutputBuffer(msg);
 }
@@ -12328,6 +12392,24 @@ void ProtocolGame::sendWeaponProficiency(uint16_t weaponId) {
 	writeToOutputBuffer(msg);
 }
 
+void ProtocolGame::sendShapedPerkReshapeOffers(uint16_t weaponId, uint8_t level, uint8_t perkPosition, const std::vector<ShapedPerkOffer> &offers) {
+	if (!player || oldProtocol || clientVersion < 1540) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0xBB);
+	msg.add<uint16_t>(weaponId);
+	msg.addByte(level);
+	msg.addByte(perkPosition);
+	msg.addByte(static_cast<uint8_t>(std::min<size_t>(offers.size(), std::numeric_limits<uint8_t>::max())));
+	for (const auto &offer : offers) {
+		msg.add<uint16_t>(offer.option);
+		msg.addByte(offer.rank);
+	}
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendWeaponProficiencyWindow(uint16_t weaponId) {
 	if (!player || oldProtocol) {
 		return;
@@ -12353,7 +12435,18 @@ void ProtocolGame::sendWeaponProficiencyWindow(uint16_t weaponId) {
 		msg.addByte(perk.index);
 	}
 
-	if (shouldSendWeaponProficiencyDetailList(protocolProfile, clientVersionString)) {
+	if (clientVersion >= 1540 && hasProtocolFeature(protocolProfile, ProtocolFeature::OfficialWeaponProficiencyPayload)) {
+		// 15.40 Perk Shaping: u8 count { u8 level, u8 perk position, u16 option X, u8 rank }
+		const auto &shapedPerks = player->weaponProficiency().getShapedPerks(weaponId);
+		const auto shapedCount = static_cast<uint8_t>(std::min<size_t>(shapedPerks.size(), std::numeric_limits<uint8_t>::max()));
+		msg.addByte(shapedCount);
+		for (size_t i = 0; i < shapedCount; ++i) {
+			msg.addByte(shapedPerks[i].level);
+			msg.addByte(shapedPerks[i].index);
+			msg.add<uint16_t>(shapedPerks[i].option);
+			msg.addByte(shapedPerks[i].rank);
+		}
+	} else if (shouldSendWeaponProficiencyDetailList(protocolProfile, clientVersionString)) {
 		msg.addByte(0x00);
 	}
 

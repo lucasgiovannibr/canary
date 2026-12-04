@@ -9379,8 +9379,13 @@ ReturnValue Player::addItemFromStash(uint16_t itemId, uint32_t itemCount) {
 	double availableCapacity = getFreeCapacity();
 	double itemWeight = itemType.weight;
 
-	auto maxRetrievableByWeight = static_cast<uint32_t>(availableCapacity / itemWeight);
-	uint32_t retrievableCount = std::min(maxRetrievableByWeight, itemCount);
+	// Items without a weight in items.xml (e.g. fragments 46625/46626) weigh 0: dividing by 0 gives inf and
+	// the cast to uint32_t is undefined (it became 0, so nothing could ever be retrieved)
+	uint32_t retrievableCount = itemCount;
+	if (itemWeight > 0) {
+		auto maxRetrievableByWeight = static_cast<uint32_t>(std::min<double>(availableCapacity / itemWeight, static_cast<double>(UINT32_MAX)));
+		retrievableCount = std::min(maxRetrievableByWeight, itemCount);
+	}
 
 	if (retrievableCount == 0) {
 		sendMessageDialog("Not enough capacity. You could not retrieve any items.");
@@ -11824,7 +11829,10 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 			return;
 		}
 
-		const auto upgradeCost = dustLevel - 75;
+		// each stage adds FORGE_DUST_LIMIT_STEP to the limit, but the cost stays what it was when a stage added 1:
+		// 25 for the first stage, +1 for every stage already bought (official news 2026-06-22)
+		const auto limitStep = std::max<uint64_t>(1, g_configManager().getNumber(FORGE_DUST_LIMIT_STEP));
+		const uint64_t upgradeCost = 25 + (dustLevel > 100 ? (dustLevel - 100) / limitStep : 0);
 		if (const auto dusts = getForgeDusts();
 		    upgradeCost > dusts) {
 			g_logger().error("[{}] Not enough dust", __FUNCTION__);
@@ -11835,7 +11843,7 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 		history.cost = upgradeCost;
 		history.gained = dustLevel;
 		removeForgeDusts(upgradeCost);
-		addForgeDustLevel(1);
+		addForgeDustLevel(std::min<uint64_t>(g_configManager().getNumber(FORGE_DUST_LIMIT_STEP), g_configManager().getNumber(FORGE_MAX_DUST) - dustLevel));
 	}
 
 	history.createdAt = getTimeMsNow();
@@ -12073,7 +12081,7 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 		detailsResponse << fmt::format("Converted {:d} slivers to {:d} exalted core.", history.cost, history.gained);
 	} else if (history.actionType == ForgeAction_t::INCREASELIMIT) {
 		history.actionType = ForgeAction_t::DUSTTOSLIVERS;
-		detailsResponse << fmt::format("Spent {:d} dust to increase the dust limit to {:d}.", history.cost, history.gained + 1);
+		detailsResponse << fmt::format("Spent {:d} dust to increase the dust limit to {:d}.", history.cost, history.gained + g_configManager().getNumber(FORGE_DUST_LIMIT_STEP));
 	} else {
 		detailsResponse << "(unknown)";
 	}

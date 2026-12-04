@@ -26,6 +26,7 @@ enum class IconBakragore : uint8_t;
 enum class ForgeAction_t : uint8_t;
 enum MessageClasses : uint8_t;
 enum ReturnValue : uint16_t;
+struct ShapedPerkOffer;
 enum TextColor_t : uint8_t;
 enum OperatingSystem_t : uint8_t;
 enum ChannelEvent_t : uint8_t;
@@ -585,6 +586,7 @@ private:
 
 	void sendWeaponProficiency(uint16_t weaponId);
 	void sendWeaponProficiencyWindow(uint16_t weaponId);
+	void sendShapedPerkReshapeOffers(uint16_t weaponId, uint8_t level, uint8_t perkPosition, const std::vector<ShapedPerkOffer> &offers);
 
 	void sendClientLoginPreamble(OperatingSystem_t operatingSystem);
 	void castViewerLogin(const std::string &name, const std::string &password, OperatingSystem_t operatingSystem);

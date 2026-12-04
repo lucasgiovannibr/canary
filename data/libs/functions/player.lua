@@ -675,9 +675,18 @@ function Player.getNextRewardTime(self)
 	return math.max(self:getStorageValue(DailyReward.storages.nextRewardTime), 0)
 end
 
+-- Premium accounts always have every resting area bonus; free accounts keep the regeneration
+-- of hit points and mana. The reward streak no longer unlocks them.
+function Player.getRestingAreaBonusLevel(self)
+	if (configManager.getBoolean(configKeys.VIP_SYSTEM_ENABLED) and self:isVip()) or self:isPremium() then
+		return DAILY_REWARD_SOUL_REGENERATION
+	end
+	return DAILY_REWARD_MP_REGENERATION
+end
+
 function Player.getActiveDailyRewardBonusesName(self)
 	local msg = ""
-	local streakLevel = self:getStreakLevel()
+	local streakLevel = self:getRestingAreaBonusLevel()
 	if streakLevel >= 2 then
 		if streakLevel > 7 then
 			streakLevel = 7
@@ -695,7 +704,7 @@ end
 
 function Player.getDailyRewardBonusesCount(self)
 	local count = 1
-	local streakLevel = self:getStreakLevel()
+	local streakLevel = self:getRestingAreaBonusLevel()
 	if streakLevel > 2 then
 		if streakLevel > 7 then
 			streakLevel = 7
@@ -710,7 +719,7 @@ function Player.getDailyRewardBonusesCount(self)
 end
 
 function Player.isBonusActiveById(self, bonusId)
-	local streakLevel = self:getStreakLevel()
+	local streakLevel = self:getRestingAreaBonusLevel()
 	local bonus = "locked"
 	if streakLevel > 2 then
 		if streakLevel > 7 then
@@ -724,7 +733,7 @@ function Player.isBonusActiveById(self, bonusId)
 end
 
 function Player.loadDailyRewardBonuses(self)
-	local streakLevel = self:getStreakLevel()
+	local streakLevel = self:getRestingAreaBonusLevel()
 	-- Stamina regeneration
 	if streakLevel >= DAILY_REWARD_STAMINA_REGENERATION then
 		local staminaEvent = DailyRewardBonus.Stamina[self:getId()]

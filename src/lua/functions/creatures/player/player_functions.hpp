@@ -419,6 +419,7 @@ class PlayerFunctions {
 	static int luaPlayerSetVirtue(lua_State* L);
 	static int luaPlayerGetVirtue(lua_State* L);
 	static int luaPlayerFillHarmony(lua_State* L);
+	static int luaPlayerGetSpellAim(lua_State* L);
 	static int luaPlayerGetHarmony(lua_State* L);
 	static int luaPlayerGetHarmonyDamage(lua_State* L);
 	static int luaCalculateFlatDamageHealing(lua_State* L);

@@ -173,6 +173,7 @@ function playerLoginGlobal.onLogin(player)
 	player:registerEvent("StanceDodge")
 	player:registerEvent("StanceLogout")
 	player:registerEvent("StoreHistoryDetails")
+	player:registerEvent("TaskboardElite")
 
 	-- Load the server-side quest tracker after the client has finished entering the game.
 	-- The tracker is persisted in player KV and no longer depends only on client cache.
