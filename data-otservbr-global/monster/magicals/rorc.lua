@@ -21,7 +21,7 @@ monster.Bestiary = {
 	FirstUnlock = 50,
 	SecondUnlock = 500,
 	CharmsPoints = 25,
-	Stars = 3,
+	Stars = 2,
 	Occurrence = 0,
 	Locations = "South-west of Ulderek's Rock and in the Rorc version of the Forsaken Mine.",
 }

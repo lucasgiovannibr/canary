@@ -21,7 +21,7 @@ monster.Bestiary = {
 	FirstUnlock = 100,
 	SecondUnlock = 1000,
 	CharmsPoints = 50,
-	Stars = 5,
+	Stars = 4,
 	Occurrence = 0,
 	Locations = "Nimmersatt's Breeding Ground",
 }

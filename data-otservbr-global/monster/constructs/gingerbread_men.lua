@@ -21,7 +21,7 @@ monster.Bestiary = {
 	FirstUnlock = 5,
 	SecondUnlock = 10,
 	CharmsPoints = 1,
-	Stars = 1,
+	Stars = 0,
 	Occurrence = 0,
 	Locations = "Candia",
 }
