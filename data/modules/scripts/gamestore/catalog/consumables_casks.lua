@@ -1,6 +1,7 @@
 return {
 	icons = { "Category_Casks.png" },
 	name = "Casks",
+	transferableOnly = true, -- bought only with transferable coins (official Store)
 	parent = "Consumables",
 	rookgaard = true,
 	state = GameStore.States.STATE_NONE,

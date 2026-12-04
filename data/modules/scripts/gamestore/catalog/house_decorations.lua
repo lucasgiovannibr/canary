@@ -3,6 +3,7 @@ return {
 	name = "Decorations",
 	parent = "Houses",
 	rookgaard = true,
+	cosmeticTokens = true, -- can be paid with Cosmetic Tokens
 	state = GameStore.States.STATE_NONE,
 	offers = {
 		{

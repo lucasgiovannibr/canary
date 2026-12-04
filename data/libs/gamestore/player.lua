@@ -272,8 +272,12 @@ local function makeCoinTransaction(self, offer, desc)
 
 	if offer.coinType == GameStore.CoinType.Coin and self:canRemoveCoins(offer.price) then
 		op = self:removeCoinsBalance(offer.price)
-	elseif offer.coinType == GameStore.CoinType.Transferable and self:canPayForOffer(offer.price, offer.coinType) then
-		op = removeCombinedCoinsBalance(self, offer.price)
+	elseif offer.coinType == GameStore.CoinType.Transferable and self:canPayForOffer(offer.price, offer.coinType, offer.transferableOnly) then
+		if offer.transferableOnly then
+			op = self:removeTransferableCoinsBalance(offer.price)
+		else
+			op = removeCombinedCoinsBalance(self, offer.price)
+		end
 	end
 
 	if op then
@@ -283,12 +287,44 @@ local function makeCoinTransaction(self, offer, desc)
 	return op
 end
 
-local function canPayForOffer(self, coinsToRemove, coinType)
+-- why the offer cannot be paid with Cosmetic Tokens, or nil when it can
+local function getCosmeticTokenRefusal(self, offer, price)
+	if not offer.cosmeticTokens or not self.getCosmeticTokens then
+		return "This product cannot be bought with Cosmetic Tokens."
+	end
+
+	local canBuy = self:canBuyOffer(offer)
+	if canBuy.disabled == 1 then
+		return canBuy.disabledReason ~= "" and canBuy.disabledReason or "This product is not available for this character."
+	end
+
+	if self:getCosmeticTokens() < price then
+		return "You don't have enough Cosmetic Tokens. Your purchase has been cancelled."
+	end
+	return nil
+end
+
+local function makeCosmeticTokenTransaction(self, offer, price)
+	local balance = self:getCosmeticTokens()
+	if balance < price then
+		return false
+	end
+
+	self:setCosmeticTokens(balance - price) -- also resends the balance
+	GameStore.insertHistory(self:getAccountId(), GameStore.HistoryTypes.HISTORY_TYPE_NONE, offer.name, price * -1, GameStore.CosmeticTokens.HistoryCoinType)
+	return true
+end
+
+-- transferableOnly: the offer (a cask) cannot be paid with the regular coins
+local function canPayForOffer(self, coinsToRemove, coinType, transferableOnly)
 	if coinType == GameStore.CoinType.Coin then
 		return self:canRemoveCoins(coinsToRemove)
 	end
 
 	if coinType == GameStore.CoinType.Transferable then
+		if transferableOnly then
+			return (self:getTransferableCoins() or 0) >= coinsToRemove
+		end
 		-- Transferable coin offers can be paid using transferable and regular coins combined
 		return ((self:getTransferableCoins() or 0) + (self:getTibiaCoins() or 0)) >= coinsToRemove
 	end
@@ -348,6 +384,8 @@ player.removeTransferableCoinsBalance = removeTransferableCoinsBalance
 player.addTransferableCoinsBalance = addTransferableCoinsBalance
 player.makeCoinTransaction = makeCoinTransaction
 player.canPayForOffer = canPayForOffer
+player.getCosmeticTokenRefusal = getCosmeticTokenRefusal
+player.makeCosmeticTokenTransaction = makeCosmeticTokenTransaction
 player.sendButtonIndication = sendButtonIndication
 player.toggleSex = toggleSex
 player.openStore = openStore

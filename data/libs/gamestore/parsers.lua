@@ -248,7 +248,12 @@ local function parseBuyStoreOffer(playerId, msg)
 	local player = Player(playerId)
 	local id = msg:getU32()
 	local offer = GameStore.getOfferById(id)
+	-- 15.40: a byte between the id and the product type (assumed: 1 pays with Cosmetic Tokens)
+	local tokensFlag = player:getClient().version >= 1540 and msg:getByte() or nil
 	local productType = msg:getByte()
+	if tokensFlag ~= nil and tokensFlag ~= 0 then
+		productType = GameStore.CosmeticTokens.ProductType
+	end
 	local configuredString
 	local configuredByte
 	if not offer then
@@ -302,8 +307,22 @@ local function parseBuyStoreOffer(playerId, msg)
 		offerPrice = 0
 	end
 	-- Check if offer can be honored
-	if offerPrice > 0 and not player:canPayForOffer(offerPrice, offerCoinType) then
-		return queueSendStoreAlertToUser("You don't have enough coins. Your purchase has been cancelled.", 250, playerId)
+	local payWithTokens = productType == GameStore.CosmeticTokens.ProductType
+	if payWithTokens then
+		local refusal = player:getCosmeticTokenRefusal(offer, offerPrice)
+		if refusal then
+			return queueSendStoreAlertToUser(refusal, 250, playerId)
+		end
+	else
+		-- the buttons of the client are only a hint: the restrictions of the offer are checked again here
+		local canBuy = player:canBuyOffer(offer)
+		if canBuy.disabled == 1 then
+			return queueSendStoreAlertToUser(canBuy.disabledReason ~= "" and canBuy.disabledReason or "This product is not available for this character.", 250, playerId)
+		end
+		if offerPrice > 0 and not player:canPayForOffer(offerPrice, offerCoinType, offer.transferableOnly) then
+			local message = offer.transferableOnly and "You don't have enough transferable coins. Your purchase has been cancelled." or "You don't have enough coins. Your purchase has been cancelled."
+			return queueSendStoreAlertToUser(message, 250, playerId)
+		end
 	end
 
 	-- Use pcall to catch unhandled errors and send an alert to the user because the client expects it at all times; (OTClient will unlock UI)
@@ -389,11 +408,17 @@ local function parseBuyStoreOffer(playerId, msg)
 	end
 	local configure = useOfferConfigure(offer.type)
 	if configure ~= GameStore.ConfigureOffers.SHOW_CONFIGURE then
-		if not player:makeCoinTransaction(offer) then
+		local paid
+		if payWithTokens then
+			paid = player:makeCosmeticTokenTransaction(offer, offerPrice)
+		else
+			paid = player:makeCoinTransaction(offer)
+		end
+		if not paid then
 			return player:showInfoModal("Error", "Purchase transaction error")
 		end
 
-		local message = string.format("You have purchased %s for %d coins.", offer.name, offerPrice)
+		local message = string.format("You have purchased %s for %d %s.", offer.name, offerPrice, payWithTokens and "Cosmetic Tokens" or "coins")
 		sendUpdatedStoreBalances(playerId)
 		return addPlayerEvent(sendStorePurchaseSuccessful, 650, playerId, message)
 	end

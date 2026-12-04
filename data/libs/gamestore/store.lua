@@ -116,6 +116,43 @@ local function insertHistory(accountId, mode, description, coinAmount, coinType)
 	return db.query(string.format("INSERT INTO `store_history`(`account_id`, `mode`, `description`, `coin_type`, `coin_amount`, `time`) VALUES (%s, %s, %s, %s, %s, %s)", accountId, mode, db.escapeString(description), coinType, coinAmount, os.time()))
 end
 
+-- Popularity of the products: how many times each one was bought (rows of store_history that took coins or
+-- tokens, description = product name, optionally followed by " (detail)"). Read at most every 10 minutes.
+local POPULARITY_REFRESH_SECONDS = 600
+local popularity = { loadedAt = 0, counts = {} }
+
+local function loadPopularity()
+	local counts = {}
+	local resultId = db.storeQuery("SELECT `description`, COUNT(*) AS `total` FROM `store_history` WHERE `coin_amount` < 0 GROUP BY `description`")
+	if resultId then
+		repeat
+			local name = Result.getString(resultId, "description"):gsub(" %(.*%)$", "")
+			counts[name] = (counts[name] or 0) + Result.getNumber(resultId, "total")
+		until not Result.next(resultId)
+		Result.free(resultId)
+	end
+	popularity.counts = counts
+	popularity.loadedAt = os.time()
+end
+
+-- score sent in the "popularity" field of the offers (u16)
+local function getPopularityScore(name)
+	if os.time() - popularity.loadedAt >= POPULARITY_REFRESH_SECONDS then
+		loadPopularity()
+	end
+	return math.min(popularity.counts[name] or 0, 0xFFFF)
+end
+
+-- "new until" of the offers (u32 timestamp): offers in state NEW count as new until `newUntil` of the catalog, or
+-- for 30 days from now when the catalog gives none (ASSUMED(15.40): the catalog has no release dates)
+local NEW_OFFER_DAYS = 30
+local function getNewUntil(offer)
+	if offer.state ~= GameStore.States.STATE_NEW then
+		return 0
+	end
+	return offer.newUntil or (os.time() + NEW_OFFER_DAYS * 86400)
+end
+
 local function retrieveHistoryTotalPages(accountId)
 	local resultId = db.storeQuery("SELECT count(id) as total FROM store_history WHERE account_id = " .. accountId)
 	if not resultId then
@@ -372,6 +409,8 @@ store.getOffersByName = getOffersByName
 store.haveCategoryRook = haveCategoryRook
 store.haveOfferRook = haveOfferRook
 store.insertHistory = insertHistory
+store.getPopularityScore = getPopularityScore
+store.getNewUntil = getNewUntil
 store.retrieveHistoryTotalPages = retrieveHistoryTotalPages
 store.retrieveHistoryEntries = retrieveHistoryEntries
 store.getDefaultDescription = getDefaultDescription

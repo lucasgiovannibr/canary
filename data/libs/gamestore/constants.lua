@@ -70,6 +70,15 @@ GameStore.CoinType = {
 	Transferable = 1,
 }
 
+-- Cosmetic Tokens (Daily Reward): 1 token is worth 1 Tibia Coin, bound to the character and only for the
+-- offers of the categories marked with cosmeticTokens in the catalog. Custom, only understood by OTClient.
+GameStore.CosmeticTokens = {
+	Opcode = 226, -- extended opcode: ids of the offers on the page that accept tokens, "1,2,3"
+	ProductType = 100, -- product type of the buy packet that means "pay with tokens"
+	HistoryCoinType = 3, -- coin_type of the store history; official client.exe enum STORE_CURRENCY: TIBIA_COINS 0, TRUSTED_TIBIA_COINS 1, TOURNAMENT_COINS 2, COSMETIC_TOKENS 3 (was 2 before 2026-12-03, which collides with TOURNAMENT_COINS)
+	Resource = 22,
+}
+
 GameStore.Kv = {
 	expBoostCount = "exp-boost-count",
 	purchaseCooldown = "purchase-cooldown",

@@ -14,6 +14,9 @@ require("gamestore.helpers")
 
 HomeBanners = {
 	images = { "home/banner_armouredarcher.png", "home/banner_podiumoftenacity.png" },
+	-- the product that the click on each banner opens (same position as in images), by its name in the catalog;
+	-- a missing or unknown name leaves the banner without a destination
+	offers = { "Full Armoured Archer Outfit", "Podium of Tenacity" },
 	delay = 10,
 }
 
@@ -82,6 +85,32 @@ for k, category in ipairs(GameStore.Categories) do
 			if not offer.coinType then
 				offer.coinType = GameStore.CoinType.Transferable
 			end
+		end
+	end
+end
+
+-- Cosmetic Tokens pay the offers of the marked categories; of a product sold in more than one amount,
+-- only the smallest one (as in the official Store)
+for _, category in ipairs(GameStore.Categories) do
+	if category.cosmeticTokens then
+		local smallest = {}
+		for _, offer in ipairs(category.offers) do
+			local current = smallest[offer.name]
+			if not current or (offer.count or 1) < (current.count or 1) then
+				smallest[offer.name] = offer
+			end
+		end
+		for _, offer in pairs(smallest) do
+			offer.cosmeticTokens = true
+		end
+	end
+end
+
+-- Casks are bought only with transferable coins, never with the regular ones (official Store)
+for _, category in ipairs(GameStore.Categories) do
+	if category.transferableOnly then
+		for _, offer in ipairs(category.offers) do
+			offer.transferableOnly = true
 		end
 	end
 end

@@ -17,6 +17,21 @@ local function getCategoriesRook()
 end
 
 --==Sending==--
+-- tells OTClient which offers of the page that follows can be paid with Cosmetic Tokens
+local function sendCosmeticTokenOffers(player, offers)
+	-- 15.40: each sub-offer carries the flag, no side channel
+	if player:getClient().version >= 1540 then
+		return
+	end
+	local ids = {}
+	for _, offer in ipairs(offers or {}) do
+		if offer.cosmeticTokens then
+			ids[#ids + 1] = offer.id
+		end
+	end
+	player:sendExtendedOpcode(GameStore.CosmeticTokens.Opcode, table.concat(ids, ","))
+end
+
 local function openStore(playerId)
 	local player = Player(playerId)
 	if not player then
@@ -71,6 +86,9 @@ local function openStore(playerId)
 		end
 		msg:sendToPlayer(player)
 		sendStoreBalanceUpdating(playerId, true)
+		if player.getCosmeticTokens and player:isUsingOtClient() then
+			player:setCosmeticTokens(player:getCosmeticTokens()) -- resends the balance
+		end
 	end
 end
 
@@ -89,6 +107,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 	end
 
 	local oldProtocol = player:getClient().version < 1200
+	sendCosmeticTokenOffers(player, category.offers)
 
 	local msg = NetworkMessage()
 	local haveSaleOffer = 0
@@ -107,7 +126,18 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 	if not oldProtocol then
 		msg:addU32(redirectId or 0)
 		msg:addByte(0) -- Window Type
-		msg:addByte(0) -- Collections Size
+		-- the "Show All" menu: the groups of the products of the page (offer.group in the catalog), in order
+		local groups, seenGroups = {}, {}
+		for _, offer in ipairs(category.offers or {}) do
+			if offer.group and not seenGroups[offer.group] then
+				seenGroups[offer.group] = true
+				groups[#groups + 1] = offer.group
+			end
+		end
+		msg:addByte(#groups)
+		for _, group in ipairs(groups) do
+			msg:addString(group, "sendShowStoreOffers - group")
+		end
 		msg:addU16(0) -- Collection Name
 	end
 
@@ -135,6 +165,8 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 			offers[name].icons = offer.icons
 			offers[name].basePrice = offer.basePrice
 			offers[name].description = offer.description
+			offers[name].group = offer.group
+			offers[name].newUntil = offer.newUntil
 			if offer.sexId then
 				offers[name].sexId = offer.sexId
 			end
@@ -219,6 +251,10 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 				else
 					msg:addByte(GameStore.States.STATE_NONE)
 				end
+				if not oldProtocol and player:getClient().version >= 1540 then
+					-- 15.40: after the state, a bool (assumed: the offer can be paid with Cosmetic Tokens)
+					msg:addByte(off.cosmeticTokens and 1 or 0)
+				end
 			end
 
 			local tryOnType = 0
@@ -259,9 +295,13 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 			end
 
 			msg:addByte(tryOnType) -- TryOn Type
-			msg:addU16(0) -- Collection (to-do)
-			msg:addU16(0) -- Popularity Score (to-do)
-			msg:addU32(0) -- State New Until (timestamp)
+			if not oldProtocol and player:getClient().version >= 1540 then
+				msg:addString(offer.group or "", "sendShowStoreOffers - offer.group") -- the group (same bytes as u16 0 when empty)
+			else
+				msg:addU16(0) -- Collection
+			end
+			msg:addU16(GameStore.getPopularityScore(name)) -- Popularity Score
+			msg:addU32(GameStore.getNewUntil(offer)) -- State New Until (timestamp)
 
 			local configure = useOfferConfigure(offer.type)
 			if configure == GameStore.ConfigureOffers.SHOW_CONFIGURE then
@@ -422,7 +462,7 @@ local function sendStoreTransactionHistory(playerId, page, entriesPerPage)
 		msg:addString(entry.description, "sendStoreTransactionHistory - entry.description")
 		if not oldProtocol then
 			-- rows with a "Details" button (see scripts/creaturescripts/others/store_history_details.lua)
-			msg:addByte(entry.description == "Transferred via the Market" and 1 or 0)
+			msg:addByte((entry.description == "Transferred via the Market" or entry.description == "Purchased via the Market") and 1 or 0)
 		end
 	end
 	msg:sendToPlayer(player)
@@ -522,6 +562,9 @@ local function sendRequestPurchaseData(playerId, offerId, type)
 	local msg = NetworkMessage()
 	msg:addByte(GameStore.SendingPackets.S_RequestPurchaseData)
 	msg:addU32(offerId)
+	if player:getClient().version >= 1540 then
+		msg:addByte(0) -- 15.40: a bool between the id and the type
+	end
 	msg:addByte(type)
 	msg:sendToPlayer(player)
 end
@@ -611,11 +654,17 @@ local function sendHomePage(playerId)
 			offer.disabledReadonIndex = nil
 		end
 
+		local official1540 = player:getClient().version >= 1540
 		if offer.state then
 			if offer.state == GameStore.States.STATE_SALE then
 				local daySub = offer.validUntil - os.date("*t").day
 				if daySub >= 0 then
 					msg:addByte(offer.state)
+					if official1540 then
+						-- 15.40: the sale state is followed by the end of the sale and the base price
+						msg:addU32(os.time() + daySub * 86400)
+						msg:addU32(offer.basePrice or offerPrice)
+					end
 				else
 					msg:addByte(GameStore.States.STATE_NONE)
 				end
@@ -624,6 +673,9 @@ local function sendHomePage(playerId)
 			end
 		else
 			msg:addByte(GameStore.States.STATE_NONE)
+		end
+		if official1540 then
+			msg:addByte(offer.cosmeticTokens and 1 or 0)
 		end
 
 		local type = convertType(offer.type)
@@ -659,10 +711,19 @@ local function sendHomePage(playerId)
 
 	local banner = HomeBanners
 	msg:addByte(#banner.images)
-	for _, image in ipairs(banner.images) do
+	for index, image in ipairs(banner.images) do
+		-- banner type 4: the click opens the offer with this id (0 = no destination)
+		local offerId = 0
+		local targetName = banner.offers and banner.offers[index]
+		if targetName then
+			local target = GameStore.getOffersByName(targetName)[1]
+			if target and type(target.id) == "number" then
+				offerId = target.id
+			end
+		end
 		msg:addString(image, "sendHomePage - image")
 		msg:addByte(0x04)
-		msg:addU32(0x00)
+		msg:addU32(offerId)
 		msg:addByte(0)
 		msg:addByte(0)
 	end
