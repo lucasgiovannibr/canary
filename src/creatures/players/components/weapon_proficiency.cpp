@@ -13,6 +13,7 @@
 
 // Player.hpp already includes the weapon
 #include "creatures/players/player.hpp"
+#include "game/game.hpp"
 #include "creatures/monsters/monster.hpp"
 #include "items/weapons/weapons.hpp"
 #include "creatures/monsters/monsters.hpp"
@@ -73,6 +74,236 @@ namespace {
 
 		const auto masteryLevels = static_cast<size_t>(proficiencyInfo.maxLevel) + MASTERY_EXPERIENCE_OFFSET;
 		return std::min(experienceArray.size(), masteryLevels);
+	}
+}
+
+// 15.40 Perk Shaping. The option id X of the official protocol (1..323) decides the perk. It was read from the
+// official client (FUN_140f19a60), see docs/guia/16-proficiency-reshape.md in the OTClient project.
+// Values at rank 0 and rank 10 come from the TibiaWiki "Perk Shaping Options" page (11/07/2026); the ranks in
+// between are ASSUMED(15.40) to be linear (the client uses the same rule, keep both in step).
+namespace {
+	constexpr uint8_t SHAPED_MAX_RANK = 10;
+	constexpr size_t SHAPED_MAX_PER_WEAPON = 2;
+	constexpr uint64_t SHAPED_SHAPE_COST[SHAPED_MAX_PER_WEAPON] = { 250, 1000 }; // first and second modification
+	constexpr uint64_t SHAPED_RESHAPE_COST = 250;
+	// cost of going from the current rank (index) to the next one
+	constexpr uint64_t SHAPED_REFINE_COST[SHAPED_MAX_RANK] = { 125, 200, 275, 350, 425, 500, 575, 650, 725, 800 };
+	// ASSUMED(15.40): the orb is an item in the inventory (appearances.dat: "lunar ascension orb")
+	constexpr uint16_t SHAPED_LUNAR_ASCENSION_ORB = 53695;
+	constexpr uint32_t SHAPED_MAXIMISE_ORBS = 1;
+	constexpr uint8_t SHAPED_OFFERS = 3;
+
+	struct ShapedOptionInfo {
+		WeaponProficiencyBonus_t type = WeaponProficiencyBonus_t::ATTACK_DAMAGE;
+		uint8_t augmentType = 0;
+		uint16_t spellId = 0;
+		uint16_t bestiaryId = 0;
+		std::string_view bestiaryName;
+		double_t first = 0;
+		double_t last = 0;
+		int8_t vocationIndex = -1; // Spell Augment only: 0 Knight, 1 Paladin, 2 Sorcerer, 3 Druid, 4 Monk
+	};
+
+	// Spell Augment: X = 1 + 50 * vocation + 10 * type + spell (spell 0..5), type in this order
+	struct ShapedAugmentType {
+		uint8_t augmentType;
+		double_t first;
+		double_t last;
+	};
+	constexpr ShapedAugmentType SHAPED_AUGMENT_TYPES[5] = {
+		{ AugmentType::CRITICAL_CHANCE, 0.01, 0.03 },
+		{ AugmentType::CRITICAL_DAMAGE, 0.05, 0.20 },
+		{ AugmentType::DAMAGE, 0.01, 0.03 },
+		{ AugmentType::MANA_LEECH, 0.01, 0.06 },
+		{ AugmentType::LIFE_LEECH, 0.01, 0.12 },
+	};
+
+	// Spell ids of this server (data/scripts/spells). The official ids 316, 310, 301, 302, 303, 317 and 318
+	// are Shield Slam 300, Death Echo 301, Thousand Fist Blows 302, Ethereal/Divine Barrage 298/299 and
+	// Forked Glacier/Thorns 304/303 here. ASSUMED(15.40): the order of the pairs Barrage and Forked.
+	constexpr uint16_t SHAPED_AUGMENT_SPELLS[5][6] = {
+		{ 80, 105, 106, 59, 300, 261 }, // Knight
+		{ 124, 298, 299, 258, 57, 122 }, // Paladin
+		{ 13, 24, 240, 260, 301, 23 }, // Sorcerer
+		{ 43, 120, 263, 262, 304, 303 }, // Druid
+		{ 289, 288, 294, 287, 302, 290 }, // Monk
+	};
+	constexpr uint16_t SHAPED_GREATER_FLURRY_OF_BLOWS = 289; // rank 10 base damage is 5%
+
+	constexpr std::string_view SHAPED_BESTIARY_NAMES[21] = {
+		"Amphibic", "Aquatic", "Bird", "Construct", "Demon", "Dragon", "Elemental", "Fey", "Giant", "Human",
+		"Humanoid", "Lycanthrope", "Magical", "Mammal", "Plant", "Reptile", "Slime", "Undead", "Vermin",
+		"Extra Dimensional", "Inkborn"
+	};
+
+	[[nodiscard]] std::optional<ShapedOptionInfo> describeShapedOption(uint16_t x) {
+		using enum WeaponProficiencyBonus_t;
+		ShapedOptionInfo info;
+		if (x >= 1 && x <= 250) {
+			const auto index = static_cast<uint16_t>(x - 1);
+			const auto group = static_cast<uint16_t>(index / 10);
+			const auto spellIndex = static_cast<uint16_t>(index % 10);
+			const auto vocation = static_cast<uint16_t>(group / 5);
+			const auto typeIndex = static_cast<uint16_t>(group % 5);
+			if (spellIndex > 5) {
+				return std::nullopt;
+			}
+			const auto &augment = SHAPED_AUGMENT_TYPES[typeIndex];
+			info.type = SPELL_AUGMENT;
+			info.augmentType = augment.augmentType;
+			info.spellId = SHAPED_AUGMENT_SPELLS[vocation][spellIndex];
+			info.first = augment.first;
+			info.last = augment.last;
+			if (info.spellId == SHAPED_GREATER_FLURRY_OF_BLOWS && augment.augmentType == AugmentType::DAMAGE) {
+				info.last = 0.05;
+			}
+			info.vocationIndex = static_cast<int8_t>(vocation);
+			return info;
+		}
+		if (x >= 251 && x <= 271) {
+			const auto race = static_cast<uint16_t>(x - 250);
+			info.type = WEAPON_PROFICIENCY_BESTIARY;
+			info.bestiaryId = race;
+			info.bestiaryName = SHAPED_BESTIARY_NAMES[race - 1];
+			info.first = 0.005;
+			info.last = 0.025;
+			return info;
+		}
+		switch (x) {
+			case 281:
+				info.type = RUNE_CRITICAL_HIT_CHANCE;
+				info.first = 0.005;
+				info.last = 0.015;
+				return info;
+			case 282:
+				info.type = AUTO_ATTACK_CRITICAL_HIT_CHANCE;
+				info.first = 0.005;
+				info.last = 0.025;
+				return info;
+			case 283:
+				info.type = RUNE_CRITICAL_EXTRA_DAMAGE;
+				info.first = 0.02;
+				info.last = 0.15;
+				return info;
+			case 284:
+				info.type = AUTO_ATTACK_CRITICAL_EXTRA_DAMAGE;
+				info.first = 0.03;
+				info.last = 0.20;
+				return info;
+			case 285:
+				info.type = LIFE_GAIN_ON_HIT;
+				info.first = 2;
+				info.last = 12;
+				return info;
+			case 286:
+				info.type = MANA_GAIN_ON_KILL;
+				info.first = 4;
+				info.last = 24;
+				return info;
+			case 287:
+				info.type = LIFE_GAIN_ON_KILL;
+				info.first = 10;
+				info.last = 50;
+				return info;
+			case 291:
+				info.type = HIGHEST_SKILL_AUTO_ATTACK;
+				info.first = 0.02;
+				info.last = 0.10;
+				return info;
+			case 292: // ASSUMED(15.40): 291, 292 and 293 are auto-attack, spell damage and spell healing
+				info.type = HIGHEST_SKILL_SPELL_DAMAGE;
+				info.first = 0.01;
+				info.last = 0.08;
+				return info;
+			case 293:
+				info.type = HIGHEST_SKILL_SPELL_HEALING;
+				info.first = 0.02;
+				info.last = 0.10;
+				return info;
+			case 321:
+				info.type = ALPHA_STRIKE_EXTRA_DAMAGE;
+				info.first = 0.02;
+				info.last = 0.10;
+				return info;
+			case 322:
+				info.type = OMEGA_STRIKE_EXTRA_DAMAGE;
+				info.first = 0.005;
+				info.last = 0.025;
+				return info;
+			case 323:
+				info.type = ARMOR_PENETRATION;
+				info.first = 0.04;
+				info.last = 0.10;
+				return info;
+			default:
+				return std::nullopt;
+		}
+	}
+
+	[[nodiscard]] double_t shapedValueAtRank(const ShapedOptionInfo &info, uint8_t rank) {
+		rank = std::min<uint8_t>(rank, SHAPED_MAX_RANK);
+		const auto value = info.first + (info.last - info.first) * rank / SHAPED_MAX_RANK;
+		return std::round(value * 1e6) / 1e6; // avoids 0.030000000000000002
+	}
+
+	// vocations named by the weapon (items.xml vocation attribute), bit per Spell Augment vocation index; 0 when it says none
+	[[nodiscard]] uint8_t shapedVocationsFromText(const ItemType &itemType) {
+		const auto text = asLowerCaseString(itemType.vocationString);
+		uint8_t mask = 0;
+		constexpr std::string_view names[5] = { "knight", "paladin", "sorcerer", "druid", "monk" };
+		for (size_t i = 0; i < 5; ++i) {
+			if (text.find(names[i]) != std::string::npos) {
+				mask |= static_cast<uint8_t>(1U << i);
+			}
+		}
+		return mask;
+	}
+
+	// vocation of a Spell Augment spell (the spells of the table above)
+	[[nodiscard]] int8_t shapedVocationOfSpell(uint16_t spellId) {
+		for (size_t vocation = 0; vocation < 5; ++vocation) {
+			for (const auto id : SHAPED_AUGMENT_SPELLS[vocation]) {
+				if (id == spellId) {
+					return static_cast<int8_t>(vocation);
+				}
+			}
+		}
+		return -1;
+	}
+
+	[[nodiscard]] std::vector<ValueWrapper> serializeShapedPerks(const std::vector<ShapedPerk> &shaped) {
+		std::vector<ValueWrapper> array;
+		for (const auto &entry : shaped) {
+			(void)array.emplace_back(ValueWrapper {
+				{ "level", static_cast<IntType>(entry.level) },
+				{ "index", static_cast<IntType>(entry.index) },
+				{ "option", static_cast<IntType>(entry.option) },
+				{ "rank", static_cast<IntType>(entry.rank) },
+			});
+		}
+		return array;
+	}
+
+	[[nodiscard]] std::vector<ShapedPerk> deserializeShapedPerks(const ValueWrapper &val) {
+		std::vector<ShapedPerk> shaped;
+		for (const auto &item : val.get<ArrayType>()) {
+			auto map = item.get<MapType>();
+			auto getInt = [&](const std::string &key) -> int64_t {
+				if (auto it = map.find(key); it != map.end()) {
+					return it->second->get<IntType>();
+				}
+				return 0;
+			};
+			ShapedPerk entry;
+			entry.level = static_cast<uint8_t>(getInt("level"));
+			entry.index = static_cast<uint8_t>(getInt("index"));
+			entry.option = static_cast<uint16_t>(getInt("option"));
+			entry.rank = static_cast<uint8_t>(std::clamp<int64_t>(getInt("rank"), 0, SHAPED_MAX_RANK));
+			if (describeShapedOption(entry.option).has_value()) {
+				shaped.push_back(entry);
+			}
+		}
+		return shaped;
 	}
 }
 
@@ -139,7 +370,7 @@ static void registerPerks(const nlohmann::json &perksJson, ProficiencyLevel &pro
 		uint64_t shiftedValue = 0;
 		if (proficiencyPerk.type == SPECIALIZED_MAGIC_LEVEL) {
 			shiftedValue = perkJson["DamageType"].get<uint64_t>();
-		} else if (proficiencyPerk.type == ELEMENTAL_HIT_CHANCE || proficiencyPerk.type == ELEMENTAL_CRITICAL_EXTRA_DAMAGE || proficiencyPerk.type == ELEMENTAL_PIERCE) {
+		} else if (proficiencyPerk.type == ELEMENTAL_HIT_CHANCE || proficiencyPerk.type == ELEMENTAL_CRITICAL_EXTRA_DAMAGE || proficiencyPerk.type == ELEMENTAL_PIERCE || proficiencyPerk.type == HOMING_MISSILE) {
 			shiftedValue = perkJson["ElementId"].get<uint64_t>();
 		}
 
@@ -148,6 +379,15 @@ static void registerPerks(const nlohmann::json &perksJson, ProficiencyLevel &pro
 			proficiencyPerk.element = getCombatFromCipbiaElement(static_cast<Cipbia_Elementals_t>(unshiftedValue));
 		}
 
+		if (perkJson.contains("Multiplier")) {
+			proficiencyPerk.multiplier = perkJson["Multiplier"].get<double_t>();
+		}
+		if (perkJson.contains("Probability")) {
+			proficiencyPerk.probability = perkJson["Probability"].get<double_t>();
+		}
+		if (perkJson.contains("MissileId")) {
+			proficiencyPerk.missileId = perkJson["MissileId"].get<uint8_t>();
+		}
 		if (perkJson.contains("Range")) {
 			proficiencyPerk.range = perkJson["Range"].get<uint8_t>();
 		}
@@ -352,6 +592,9 @@ WeaponProficiencyData WeaponProficiency::deserialize(const ValueWrapper &val) {
 	if (auto perksIt = map.find("perks"); perksIt != map.end()) {
 		weaponData.perks = deserializePerks(perksIt->second->getVariant());
 	}
+	if (auto shapedIt = map.find("shaped"); shapedIt != map.end()) {
+		weaponData.shaped = deserializeShapedPerks(shapedIt->second->getVariant());
+	}
 
 	return weaponData;
 }
@@ -410,6 +653,7 @@ ValueWrapper WeaponProficiency::serialize(const WeaponProficiencyData &weaponDat
 		std::pair<const std::string, ValueWrapper> { "experience", ValueWrapper(static_cast<IntType>(weaponData.experience)) },
 		std::pair<const std::string, ValueWrapper> { "mastered", ValueWrapper(weaponData.mastered) },
 		std::pair<const std::string, ValueWrapper> { "perks", serializePerks(weaponData.perks) },
+		std::pair<const std::string, ValueWrapper> { "shaped", serializeShapedPerks(weaponData.shaped) },
 	};
 }
 
@@ -487,6 +731,9 @@ void WeaponProficiency::applyPerks(uint16_t weaponId, bool sendSkillUpdate /* = 
 			case CRITICAL_HIT_CHANCE:
 			case CRITICAL_EXTRA_DAMAGE:
 				applyCriticalBonus(selectedPerk);
+				break;
+			case HOMING_MISSILE:
+				addHomingMissile({ selectedPerk.element, selectedPerk.multiplier, selectedPerk.probability, selectedPerk.missileId });
 				break;
 			case WEAPON_PROFICIENCY_BESTIARY:
 				addBestiaryDamage(selectedPerk.bestiaryId, selectedPerk.value);
@@ -743,6 +990,15 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 	}
 
 	experience = scaleWeaponProficiencyExperienceGain(experience);
+
+	// Anniversary Calendar (Lua, data/modules/scripts/anniversary_calendar): a percentage on the gain until a time
+	const auto boostUntil = m_player.kv()->scoped("anniversary-calendar")->get("proficiency-boost-until");
+	if (boostUntil.has_value() && boostUntil.value().getNumber() > static_cast<double>(std::time(nullptr))) {
+		const auto boostPercent = m_player.kv()->scoped("anniversary-calendar")->get("proficiency-boost-percent");
+		if (boostPercent.has_value()) {
+			experience = static_cast<uint32_t>(std::llround(experience * (1.0 + boostPercent.value().getNumber() / 100.0)));
+		}
+	}
 	if (experience == 0) {
 		return;
 	}
@@ -907,7 +1163,7 @@ size_t WeaponProficiency::getUnlockedLevelCount(uint16_t weaponId) const {
 	return unlockedLevels;
 }
 
-std::vector<ProficiencyPerk> WeaponProficiency::collectValidSelectedPerks(uint16_t weaponId) const {
+std::vector<ProficiencyPerk> WeaponProficiency::collectValidSelectedPerks(uint16_t weaponId, bool applyShaped /* = true */) const {
 	if (!isValidWeaponId(weaponId)) {
 		return {};
 	}
@@ -946,6 +1202,20 @@ std::vector<ProficiencyPerk> WeaponProficiency::collectValidSelectedPerks(uint16
 			continue;
 		}
 
+		// 15.40 Perk Shaping: a modified slot has the effect of its option instead of the original perk
+		if (applyShaped) {
+			const auto shapedIt = std::ranges::find_if(playerProficiencyIt->second.shaped, [&](const ShapedPerk &entry) {
+				return entry.level == storedPerk.level && entry.index == storedPerk.index;
+			});
+			if (shapedIt != playerProficiencyIt->second.shaped.end()) {
+				if (auto shapedPerk = buildShapedPerk(shapedIt->option, shapedIt->rank, storedPerk.level, storedPerk.index)) {
+					validPerks.push_back(std::move(*shapedPerk));
+					usedLevels[level] = true;
+					continue;
+				}
+			}
+		}
+
 		validPerks.push_back(levelPerks[index]);
 		usedLevels[level] = true;
 	}
@@ -980,7 +1250,8 @@ void WeaponProficiency::normalizeStoredState(uint16_t weaponId) {
 		playerProficiencyIt->second.mastered = playerProficiencyIt->second.experience >= maxExperience;
 	}
 
-	playerProficiencyIt->second.perks = collectValidSelectedPerks(weaponId);
+	playerProficiencyIt->second.perks = collectValidSelectedPerks(weaponId, false);
+	dropUnselectedShapedPerks(weaponId);
 }
 
 void WeaponProficiency::addStat(WeaponProficiencyBonus_t type, double_t value) {
@@ -1349,6 +1620,58 @@ void WeaponProficiency::applySkillAutoAttackPercentage(CombatDamage &damage) con
 			damage.secondary.value -= std::ceil(bonusDamage);
 		}
 	}
+
+	// 15.40 (Rat Claws): a percentage of the highest combat skill
+	if (const auto highestPercentage = getStat(HIGHEST_SKILL_AUTO_ATTACK); highestPercentage > 0) {
+		uint16_t highestSkill = 0;
+		for (const auto skill : { SKILL_FIST, SKILL_CLUB, SKILL_SWORD, SKILL_AXE, SKILL_DISTANCE }) {
+			highestSkill = std::max<uint16_t>(highestSkill, m_player.getSkillLevel(skill));
+		}
+		const auto bonusDamage = highestSkill * highestPercentage;
+		if (damage.primary.type != COMBAT_NONE) {
+			damage.primary.value -= std::ceil(bonusDamage);
+		}
+		if (damage.secondary.type != COMBAT_NONE) {
+			damage.secondary.value -= std::ceil(bonusDamage);
+		}
+	}
+}
+
+void WeaponProficiency::addHomingMissile(const WeaponProficiencyHomingMissile &missile) {
+	if (missile.probability > 0 && missile.multiplier > 0) {
+		m_homingMissiles.push_back(missile);
+	}
+}
+
+void WeaponProficiency::resetHomingMissiles() {
+	m_homingMissiles.clear();
+}
+
+void WeaponProficiency::tryHomingMissile(const std::shared_ptr<Creature> &target) const {
+	if (m_homingMissiles.empty() || !target || target->isRemoved() || target->getHealth() <= 0 || target == m_player.getCreature()) {
+		return;
+	}
+
+	for (const auto &missile : m_homingMissiles) {
+		if (uniform_random(1, 10000) > static_cast<int32_t>(std::lround(missile.probability * 10000))) {
+			continue;
+		}
+
+		CombatParams params;
+		params.combatType = missile.element;
+		params.origin = ORIGIN_WEAPON_PROFICIENCY;
+		params.impactEffect = CONST_ME_NONE;
+
+		CombatDamage damage;
+		damage.origin = ORIGIN_WEAPON_PROFICIENCY;
+		damage.primary.type = missile.element;
+		damage.primary.value = -static_cast<int32_t>(std::lround(m_player.getLevel() * missile.multiplier));
+
+		if (missile.missileId != 0) {
+			g_game().addDistanceEffect(m_player.getPosition(), target->getPosition(), missile.missileId);
+		}
+		Combat::doCombatHealth(m_player.getCreature(), target, damage, params);
+	}
 }
 
 void WeaponProficiency::applySkillSpellPercentage(CombatDamage &damage, bool healing) const {
@@ -1375,6 +1698,21 @@ void WeaponProficiency::applySkillSpellPercentage(CombatDamage &damage, bool hea
 
 		const auto bonusDamage = std::ceil(m_player.getSkillLevel(skill) * skillPercentageValue);
 
+		if (damage.primary.type != COMBAT_NONE) {
+			damage.primary.value += (damage.primary.value < 0 ? -bonusDamage : bonusDamage);
+		}
+		if (damage.secondary.type != COMBAT_NONE) {
+			damage.secondary.value += (damage.secondary.value < 0 ? -bonusDamage : bonusDamage);
+		}
+	}
+
+	// 15.40 (Perk Shaping): a percentage of the highest combat skill. ASSUMED(15.40): magic level counts as a combat skill.
+	if (const auto highestPercentage = getStat(healing ? HIGHEST_SKILL_SPELL_HEALING : HIGHEST_SKILL_SPELL_DAMAGE); highestPercentage > 0) {
+		uint32_t highestSkill = m_player.getMagicLevel();
+		for (const auto skill : { SKILL_FIST, SKILL_CLUB, SKILL_SWORD, SKILL_AXE, SKILL_DISTANCE }) {
+			highestSkill = std::max<uint32_t>(highestSkill, m_player.getSkillLevel(skill));
+		}
+		const auto bonusDamage = std::ceil(highestSkill * highestPercentage);
 		if (damage.primary.type != COMBAT_NONE) {
 			damage.primary.value += (damage.primary.value < 0 ? -bonusDamage : bonusDamage);
 		}
@@ -1508,4 +1846,331 @@ void WeaponProficiency::clearAllStats() {
 	m_elementCritical.fill({});
 	m_spellsBonuses.clear();
 	resetPerfectShotBonus();
+	resetHomingMissiles();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 15.40 Perk Shaping
+// ---------------------------------------------------------------------------------------------------------------
+
+std::optional<ProficiencyPerk> WeaponProficiency::buildShapedPerk(uint16_t option, uint8_t rank, uint8_t level, uint8_t index) {
+	const auto info = describeShapedOption(option);
+	if (!info) {
+		return std::nullopt;
+	}
+
+	ProficiencyPerk perk;
+	perk.level = level;
+	perk.index = index;
+	perk.type = info->type;
+	perk.value = shapedValueAtRank(*info, rank);
+	perk.augmentType = info->augmentType;
+	perk.spellId = info->spellId;
+	perk.bestiaryId = info->bestiaryId;
+	perk.bestiaryName = std::string(info->bestiaryName);
+	return perk;
+}
+
+std::vector<uint16_t> WeaponProficiency::getShapedOptionIds() {
+	std::vector<uint16_t> ids;
+	for (uint16_t x = 1; x <= 323; ++x) {
+		if (describeShapedOption(x).has_value()) {
+			ids.push_back(x);
+		}
+	}
+	return ids;
+}
+
+const std::vector<ShapedPerk> &WeaponProficiency::getShapedPerks(uint16_t weaponId) const {
+	static const std::vector<ShapedPerk> none;
+	const auto it = proficiency.find(weaponId);
+	return it == proficiency.end() ? none : it->second.shaped;
+}
+
+const ShapedPerk* WeaponProficiency::findShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index) const {
+	const auto it = proficiency.find(weaponId);
+	if (it == proficiency.end()) {
+		return nullptr;
+	}
+	for (const auto &entry : it->second.shaped) {
+		if (entry.level == level && entry.index == index) {
+			return &entry;
+		}
+	}
+	return nullptr;
+}
+
+ShapedPerk* WeaponProficiency::findShapedPerkMutable(uint16_t weaponId, uint8_t level, uint8_t index) {
+	return const_cast<ShapedPerk*>(std::as_const(*this).findShapedPerk(weaponId, level, index));
+}
+
+uint8_t WeaponProficiency::getShapedWeaponVocations(uint16_t weaponId) const {
+	const auto &itemType = Item::items[weaponId];
+
+	// 1) the vocations the weapon names itself
+	if (const auto mask = shapedVocationsFromText(itemType); mask != 0) {
+		return mask;
+	}
+
+	// 2) the vocations of the Spell Augment spells in the weapon's own proficiency (343 of the 667 weapons name no vocation)
+	uint8_t mask = 0;
+	if (const auto it = proficiencies.find(itemType.proficiencyId); it != proficiencies.end()) {
+		for (const auto &level : it->second.level) {
+			for (const auto &perk : level.perks) {
+				if (perk.type == WeaponProficiencyBonus_t::SPELL_AUGMENT) {
+					if (const auto vocation = shapedVocationOfSpell(perk.spellId); vocation >= 0) {
+						mask |= static_cast<uint8_t>(1U << vocation);
+					}
+				}
+			}
+		}
+	}
+	if (mask != 0) {
+		return mask;
+	}
+
+	// 3) ASSUMED(15.40): by weapon type
+	switch (itemType.weaponType) {
+		case WEAPON_SWORD:
+		case WEAPON_AXE:
+		case WEAPON_CLUB:
+			return 1U << 0;
+		case WEAPON_DISTANCE:
+			return 1U << 1;
+		case WEAPON_WAND:
+			return (1U << 2) | (1U << 3);
+		case WEAPON_FIST:
+			return 1U << 4;
+		default:
+			return 0;
+	}
+}
+
+bool WeaponProficiency::canShapeSlot(uint16_t weaponId, uint8_t level, uint8_t index) const {
+	// official client text: "You can only adjust your perks while in a protection zone." (public rule of the 15.40 update)
+	if (m_player.getZoneType() != ZONE_PROTECTION) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You can only adjust your perks while in a protection zone.");
+		return false;
+	}
+
+	if (!isValidWeaponId(weaponId) || Item::items[weaponId].proficiencyId == 0) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "This weapon has no proficiency.");
+		return false;
+	}
+
+	const auto it = proficiency.find(weaponId);
+	if (it == proficiency.end() || level >= getUnlockedLevelCount(weaponId)) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "This proficiency level is not unlocked.");
+		return false;
+	}
+
+	// only the saved perk of a level can be modified
+	const auto selected = std::ranges::any_of(it->second.perks, [&](const ProficiencyPerk &perk) {
+		return perk.level == level && perk.index == index;
+	});
+	if (!selected) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "Select and save the perk before modifying it.");
+		return false;
+	}
+	return true;
+}
+
+bool WeaponProficiency::chargeDust(uint64_t amount) {
+	if (m_player.getForgeDusts() < amount) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "Not enough dust available.");
+		return false;
+	}
+	m_player.removeForgeDusts(amount);
+	return true;
+}
+
+void WeaponProficiency::reapplyAfterShaping(uint16_t weaponId) {
+	// the bonuses of the equipped weapon are recalculated with the new perk
+	if (m_player.getWeaponId(true) == weaponId) {
+		clearAllStats();
+		applyPerks(weaponId);
+	}
+	save(weaponId);
+}
+
+void WeaponProficiency::dropUnselectedShapedPerks(uint16_t weaponId) {
+	const auto it = proficiency.find(weaponId);
+	if (it == proficiency.end()) {
+		return;
+	}
+
+	// a modified slot only lives while its perk is the selected one of the level
+	std::erase_if(it->second.shaped, [&](const ShapedPerk &entry) {
+		const auto selected = std::ranges::any_of(it->second.perks, [&](const ProficiencyPerk &perk) {
+			return perk.level == entry.level && perk.index == entry.index;
+		});
+		if (!selected) {
+			m_reshapeOffers.erase(std::make_tuple(weaponId, entry.level, entry.index));
+		}
+		return !selected;
+	});
+}
+
+WeaponProficiency::ShapeResult WeaponProficiency::shapePerk(uint16_t weaponId, uint8_t level, uint8_t index) {
+	if (!canShapeSlot(weaponId, level, index)) {
+		return ShapeResult::Failed;
+	}
+	auto &data = proficiency.at(weaponId);
+	if (findShapedPerk(weaponId, level, index)) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "This perk was already modified.");
+		return ShapeResult::Failed;
+	}
+	if (data.shaped.size() >= SHAPED_MAX_PER_WEAPON) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You cannot modify more perks of this weapon.");
+		return ShapeResult::Failed;
+	}
+	// the second modification needs the weapon mastery
+	if (data.shaped.size() == 1 && !data.mastered) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You need the mastery of this weapon to modify a second perk.");
+		return ShapeResult::Failed;
+	}
+
+	// options that fit the weapon and are not used by the other modified perk
+	const auto vocations = getShapedWeaponVocations(weaponId);
+	std::vector<uint16_t> candidates;
+	for (const auto option : getShapedOptionIds()) {
+		const auto info = describeShapedOption(option);
+		if (info->vocationIndex >= 0 && (vocations & (1U << info->vocationIndex)) == 0) {
+			continue;
+		}
+		const auto used = std::ranges::any_of(data.shaped, [option](const ShapedPerk &entry) {
+			return entry.option == option;
+		});
+		if (!used) {
+			candidates.push_back(option);
+		}
+	}
+	if (candidates.empty()) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "There is no option available for this weapon.");
+		return ShapeResult::Failed;
+	}
+
+	if (!chargeDust(SHAPED_SHAPE_COST[data.shaped.size()])) {
+		return ShapeResult::Failed;
+	}
+
+	// ASSUMED(15.40): the first option is drawn by the server at rank 0 (Reshape offers a choice afterwards)
+	const auto option = candidates[static_cast<size_t>(uniform_random(0, static_cast<int32_t>(candidates.size()) - 1))];
+	data.shaped.push_back({ level, index, option, 0 });
+	reapplyAfterShaping(weaponId);
+	return ShapeResult::Ok;
+}
+
+WeaponProficiency::ShapeResult WeaponProficiency::refineShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index) {
+	auto* entry = findShapedPerkMutable(weaponId, level, index);
+	if (!entry || !canShapeSlot(weaponId, level, index)) {
+		return ShapeResult::Failed;
+	}
+	if (entry->rank >= SHAPED_MAX_RANK) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "Maximum rank has been reached.");
+		return ShapeResult::Failed;
+	}
+	if (!chargeDust(SHAPED_REFINE_COST[entry->rank])) {
+		return ShapeResult::Failed;
+	}
+
+	++entry->rank;
+	reapplyAfterShaping(weaponId);
+	return ShapeResult::Ok;
+}
+
+WeaponProficiency::ShapeResult WeaponProficiency::maximiseShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index) {
+	auto* entry = findShapedPerkMutable(weaponId, level, index);
+	if (!entry || !canShapeSlot(weaponId, level, index)) {
+		return ShapeResult::Failed;
+	}
+	if (entry->rank >= SHAPED_MAX_RANK) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "Maximum rank has been reached.");
+		return ShapeResult::Failed;
+	}
+	// removeItemOfType only removes when the whole amount is found
+	if (!m_player.removeItemOfType(SHAPED_LUNAR_ASCENSION_ORB, SHAPED_MAXIMISE_ORBS, -1, false)) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You need a Lunar Ascension Orb.");
+		return ShapeResult::Failed;
+	}
+
+	entry->rank = SHAPED_MAX_RANK;
+	reapplyAfterShaping(weaponId);
+	return ShapeResult::Ok;
+}
+
+WeaponProficiency::ShapeResult WeaponProficiency::reshapePerk(uint16_t weaponId, uint8_t level, uint8_t index, std::vector<ShapedPerkOffer> &offers) {
+	offers.clear();
+	const auto* entry = findShapedPerk(weaponId, level, index);
+	if (!entry || !canShapeSlot(weaponId, level, index)) {
+		return ShapeResult::Failed;
+	}
+
+	// options that fit the weapon, other than the current one and the one of the other modified perk
+	const auto &data = proficiency.at(weaponId);
+	const auto vocations = getShapedWeaponVocations(weaponId);
+	std::vector<uint16_t> candidates;
+	for (const auto option : getShapedOptionIds()) {
+		const auto info = describeShapedOption(option);
+		if (info->vocationIndex >= 0 && (vocations & (1U << info->vocationIndex)) == 0) {
+			continue;
+		}
+		const auto used = std::ranges::any_of(data.shaped, [option](const ShapedPerk &other) {
+			return other.option == option;
+		});
+		if (!used) {
+			candidates.push_back(option);
+		}
+	}
+	if (candidates.size() < SHAPED_OFFERS) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "There are not enough options available for this weapon.");
+		return ShapeResult::Failed;
+	}
+
+	if (!chargeDust(SHAPED_RESHAPE_COST)) {
+		return ShapeResult::Failed;
+	}
+
+	// 3 distinct options, each with the same rank as the current perk (official text of the Reshape dialog)
+	const auto rank = entry->rank;
+	for (uint8_t i = 0; i < SHAPED_OFFERS; ++i) {
+		const auto pick = static_cast<size_t>(uniform_random(0, static_cast<int32_t>(candidates.size()) - 1));
+		offers.push_back({ candidates[pick], rank });
+		candidates.erase(candidates.begin() + static_cast<std::ptrdiff_t>(pick));
+	}
+	m_reshapeOffers[std::make_tuple(weaponId, level, index)] = offers;
+	return ShapeResult::Ok;
+}
+
+WeaponProficiency::ShapeResult WeaponProficiency::selectReshapeOption(uint16_t weaponId, uint8_t level, uint8_t index, uint8_t option) {
+	auto* entry = findShapedPerkMutable(weaponId, level, index);
+	const auto offersIt = m_reshapeOffers.find(std::make_tuple(weaponId, level, index));
+	if (!entry || offersIt == m_reshapeOffers.end() || option >= offersIt->second.size() || !canShapeSlot(weaponId, level, index)) {
+		return ShapeResult::Failed;
+	}
+
+	entry->option = offersIt->second[option].option;
+	entry->rank = offersIt->second[option].rank;
+	m_reshapeOffers.erase(offersIt);
+	reapplyAfterShaping(weaponId);
+	return ShapeResult::Ok;
+}
+
+WeaponProficiency::ShapeResult WeaponProficiency::clearShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index) {
+	if (m_player.getZoneType() != ZONE_PROTECTION) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You can only adjust your perks while in a protection zone.");
+		return ShapeResult::Failed;
+	}
+	const auto it = proficiency.find(weaponId);
+	if (it == proficiency.end() || !findShapedPerk(weaponId, level, index)) {
+		return ShapeResult::Failed;
+	}
+
+	// free: the perk goes back to the original one and the refines are lost
+	std::erase_if(it->second.shaped, [&](const ShapedPerk &entry) {
+		return entry.level == level && entry.index == index;
+	});
+	m_reshapeOffers.erase(std::make_tuple(weaponId, level, index));
+	reapplyAfterShaping(weaponId);
+	return ShapeResult::Ok;
 }

@@ -89,6 +89,11 @@ public:
 	[[nodiscard]] uint32_t getSpellBonus(uint16_t spellId, WeaponProficiencySpellBoost_t boost) const;
 	void addSpellBonus(uint16_t spellId, const WeaponProficiencySpells::Bonus &bonus);
 
+	void addHomingMissile(const WeaponProficiencyHomingMissile &missile);
+	void resetHomingMissiles();
+	// Called after an offensive spell was cast: each homing missile perk may fire at the attacked creature
+	void tryHomingMissile(const std::shared_ptr<Creature> &target) const;
+
 	void setPerfectShotBonus(uint8_t range, double_t damage);
 	[[nodiscard]] const WeaponProficiencyPerfectShotBonus &getPerfectShotBonus() const;
 	void resetPerfectShotBonus();
@@ -120,14 +125,45 @@ public:
 
 	void clearAllStats();
 
+	// ---- 15.40 Perk Shaping (Shape / Refine / Maximise / Reshape / Clear) ----
+	// Result of an action: Ok, or the reason it was refused (the player gets a text message)
+	enum class ShapeResult : uint8_t {
+		Ok,
+		Failed,
+	};
+
+	[[nodiscard]] const std::vector<ShapedPerk> &getShapedPerks(uint16_t weaponId) const;
+	[[nodiscard]] const ShapedPerk* findShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index) const;
+	[[nodiscard]] ShapeResult shapePerk(uint16_t weaponId, uint8_t level, uint8_t index);
+	[[nodiscard]] ShapeResult refineShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index);
+	[[nodiscard]] ShapeResult maximiseShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index);
+	// Pays the Reshape price and returns the options to offer (3 distinct ones, at the rank of the current perk)
+	[[nodiscard]] ShapeResult reshapePerk(uint16_t weaponId, uint8_t level, uint8_t index, std::vector<ShapedPerkOffer> &offers);
+	[[nodiscard]] ShapeResult selectReshapeOption(uint16_t weaponId, uint8_t level, uint8_t index, uint8_t option);
+	[[nodiscard]] ShapeResult clearShapedPerk(uint16_t weaponId, uint8_t level, uint8_t index);
+	// Every option (X) that a weapon can receive: used by the tests and by the offers
+	[[nodiscard]] static std::vector<uint16_t> getShapedOptionIds();
+	// Builds the perk of option X at a rank; nullopt for an invalid X
+	[[nodiscard]] static std::optional<ProficiencyPerk> buildShapedPerk(uint16_t option, uint8_t rank, uint8_t level, uint8_t index);
+	// Forgets the modified slots whose perk is no longer the selected one of its level
+	void dropUnselectedShapedPerks(uint16_t weaponId);
+
 private:
+	[[nodiscard]] ShapedPerk* findShapedPerkMutable(uint16_t weaponId, uint8_t level, uint8_t index);
+	// True (and a message to the player when not) if the slot holds the selected, unlocked perk of a tracked weapon
+	[[nodiscard]] bool canShapeSlot(uint16_t weaponId, uint8_t level, uint8_t index) const;
+	// vocations (bit per Spell Augment vocation index) whose Spell Augment options fit the weapon
+	[[nodiscard]] uint8_t getShapedWeaponVocations(uint16_t weaponId) const;
+	[[nodiscard]] bool chargeDust(uint64_t amount);
+	void reapplyAfterShaping(uint16_t weaponId);
+
 	static constexpr uint8_t TRACKED_SKILL_COUNT = static_cast<uint8_t>(SKILL_MAGLEVEL) + 1;
 	void applyCriticalBonus(const ProficiencyPerk &perk);
 	void applySkillPercentageBonus(const ProficiencyPerk &perk);
 
 	[[nodiscard]] bool isValidWeaponId(uint16_t weaponId) const;
 	[[nodiscard]] size_t getUnlockedLevelCount(uint16_t weaponId) const;
-	[[nodiscard]] std::vector<ProficiencyPerk> collectValidSelectedPerks(uint16_t weaponId) const;
+	[[nodiscard]] std::vector<ProficiencyPerk> collectValidSelectedPerks(uint16_t weaponId, bool applyShaped = true) const;
 	void normalizeStoredState(uint16_t weaponId);
 
 	Player &m_player;
@@ -160,5 +196,10 @@ private:
 
 	WeaponProficiencyPerfectShotBonus m_perfectShot;
 
+	std::vector<WeaponProficiencyHomingMissile> m_homingMissiles;
+
 	std::unordered_map<uint8_t, double_t> m_bestiaryDamage;
+
+	// Reshape offers waiting for the player's choice (not saved): key = weapon, level and slot
+	std::map<std::tuple<uint16_t, uint8_t, uint8_t>, std::vector<ShapedPerkOffer>> m_reshapeOffers;
 };

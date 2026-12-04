@@ -48,6 +48,10 @@ enum class WeaponProficiencyBonus_t : uint8_t {
 	OMEGA_STRIKE_EXTRA_DAMAGE = 29, // extra damage against creatures below the low-health threshold
 	ARMOR_PENETRATION = 30, // physical armor penetration percentage
 	ELEMENTAL_PIERCE = 31, // elemental resistance penetration percentage
+	HOMING_MISSILE = 32, // 15.40 (Moonsilver): chance for an offensive spell to also fire a homing elemental missile
+	HIGHEST_SKILL_AUTO_ATTACK = 33, // 15.40 (Rat Claws): a percentage of the highest combat skill as extra damage on auto attacks
+	HIGHEST_SKILL_SPELL_DAMAGE = 34, // 15.40 (Perk Shaping): a percentage of the highest combat skill as extra damage for spells
+	HIGHEST_SKILL_SPELL_HEALING = 35, // 15.40 (Perk Shaping): a percentage of the highest combat skill as extra healing for spells
 };
 
 enum class SkillPercentage_t : uint8_t {
@@ -105,7 +109,17 @@ struct ProficiencyPerk {
 	uint8_t augmentType = 0;
 	skills_t skillId = SKILL_NONE;
 	CombatType_t element = COMBAT_NONE;
+	double_t multiplier = 0.0; // HOMING_MISSILE: damage as a multiple of the level
+	double_t probability = 0.0; // HOMING_MISSILE: chance for each offensive spell
+	uint8_t missileId = 0; // HOMING_MISSILE: distance effect
 	WeaponProficiencyBonus_t type = WeaponProficiencyBonus_t::ATTACK_DAMAGE;
+};
+
+struct WeaponProficiencyHomingMissile {
+	CombatType_t element = COMBAT_NONE;
+	double_t multiplier = 0.0;
+	double_t probability = 0.0;
+	uint8_t missileId = 0;
 };
 
 struct ProficiencyLevel {
@@ -122,10 +136,25 @@ struct Proficiency {
 	uint8_t maxLevel = 0;
 };
 
+// 15.40 Perk Shaping: a perk slot (level, index) whose effect was replaced by option X at a rank 0..10
+struct ShapedPerk {
+	uint8_t level = 0;
+	uint8_t index = 0;
+	uint16_t option = 0; // X of the official protocol
+	uint8_t rank = 0;
+};
+
+// one of the options offered by Reshape (0xBB)
+struct ShapedPerkOffer {
+	uint16_t option = 0;
+	uint8_t rank = 0;
+};
+
 struct WeaponProficiencyData {
 	uint32_t experience = 0;
 	std::vector<ProficiencyPerk> perks = {};
 	bool mastered = false;
+	std::vector<ShapedPerk> shaped = {};
 };
 
 struct WeaponProficiencyBonusStat {
