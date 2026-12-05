@@ -56,8 +56,11 @@ local REDEEM_ALL = 2
 
 local TEMPLE_TELEPORT_SCROLL = 25718
 local XP_BOOST_MINUTES = 30
--- Resource id of the Cosmetic Token balance (custom, only sent to OTClient)
+-- Resource id of the Cosmetic Token balance before 15.40 (custom, only sent to OTClient)
 local RESOURCE_COSMETIC_TOKENS = 22
+-- 15.40 (client.exe): the reward wall storage keeps three balances, 0x14, 0x15 and 0x59, and 0x59 is one of the
+-- ids the 0xEE reader takes as s32. ASSUMED(15.40): that this third balance is the Cosmetic Tokens one.
+local RESOURCE_COSMETIC_TOKENS_1540 = 0x59
 
 --[[ Account Status ]]
 --
@@ -93,6 +96,9 @@ DailyReward = {
 		[7] = { text = "Soul Points Regeneration" },
 	},
 
+	-- Chance (%) of double weapon proficiency XP by reward streak; the last one holds for longer streaks.
+	streakBonusChances = { 1, 2, 3, 4, 5, 6, 7 },
+
 	-- Amounts are free account / premium account.
 	rewards = {
 		-- day
@@ -121,7 +127,13 @@ end
 
 function Player.setCosmeticTokens(self, value)
 	self:kv():scoped("daily-reward"):set("cosmetic-tokens", math.max(0, value))
-	if isOtClient(self) then
+	if self:getClient().version >= 1540 then
+		local msg = NetworkMessage()
+		msg:addByte(0xEE)
+		msg:addByte(RESOURCE_COSMETIC_TOKENS_1540)
+		msg:addU32(math.min(self:getCosmeticTokens(), 0x7FFFFFFF))
+		msg:sendToPlayer(self)
+	elseif isOtClient(self) then
 		self:sendCollectionResource(RESOURCE_COSMETIC_TOKENS, self:getCosmeticTokens())
 	end
 end
@@ -335,6 +347,12 @@ function Player.sendOpenRewardWall(self, shrine)
 		return true
 	end
 
+	-- 15.40 (client.exe): the u16 that follows the streak state is not the joker balance (that one is the
+	-- resource 0x15) but the jokers needed to keep the streak. Missed days are paid at login (DailyReward.init),
+	-- so nothing is owed when the wall opens. ASSUMED(15.40): field identified by the dialog property names.
+	local official = self:getClient().version >= 1540
+	local stateJokers = official and 0 or self:getJokerTokens()
+
 	local msg = NetworkMessage()
 	msg:addByte(ServerPackets.OpenRewardWall) -- initial packet
 	msg:addByte(shrine) -- isPlayer taking bonus from reward shrine (1) - taking it from a instant bonus reward (0)
@@ -347,10 +365,10 @@ function Player.sendOpenRewardWall(self, shrine)
 	if DailyReward.isRewardTaken(self:getId()) then -- state (player already took reward? but just make sure noone wpe)
 		msg:addByte(1)
 		msg:addString("Sorry, you have already taken your daily reward or you are unable to collect it.", "Player.sendOpenRewardWall - Sorry, you have already taken your daily reward or you are unable to collect it.") -- Unknown message
-		if self:getJokerTokens() > 0 or self:getClient().version >= 1540 then
-			-- 15.40: after the state 1 the u16 of the tokens always comes (even 0)
+		if self:getJokerTokens() > 0 or official then
+			-- 15.40: after the state 1 the u16 always comes (even 0)
 			msg:addByte(1)
-			msg:addU16(self:getJokerTokens())
+			msg:addU16(stateJokers)
 		else
 			msg:addByte(0)
 		end
@@ -358,7 +376,7 @@ function Player.sendOpenRewardWall(self, shrine)
 		msg:addByte(0)
 		msg:addByte(2)
 		msg:addU32(GetDailyRewardLastServerSave() + DailyReward.serverTimeThreshold) --timeLeft to pickUp reward without loosing streak
-		msg:addU16(self:getJokerTokens())
+		msg:addU16(stateJokers)
 	end
 	msg:addU16(self:getStreakLevel()) -- day strike
 	msg:sendToPlayer(self)
@@ -545,16 +563,20 @@ function Player.sendDailyReward(self)
 		self:readDailyReward(msg, currentDay, DAILY_REWARD_STATUS_FREE) -- Free rewards
 		self:readDailyReward(msg, currentDay, DAILY_REWARD_STATUS_PREMIUM) -- Premium rewards
 	end
-	-- Resting area bonuses
 	local maxBonus = 7
-	msg:addByte(maxBonus - 1)
 	if self:getClient().version >= 1540 then
-		-- 15.40: the bonuses are only identified (u32), the texts are not sent
-		for i = 2, maxBonus do
-			msg:addU32(i)
+		-- 15.40 (client.exe, TDailyRewardStorage): the list is the Reward Streak Bonus table, read by the client as
+		-- list[min(streak, n) - 1], and the u16 is the current reward streak (same field as the last u16 of 0xE2).
+		-- The chance of double weapon proficiency XP is 1% per streak day, up to 7% (weapon_proficiency.cpp).
+		-- ASSUMED(15.40): the value of each level; the official text only states the 7% cap.
+		msg:addByte(#DailyReward.streakBonusChances)
+		for _, chance in ipairs(DailyReward.streakBonusChances) do
+			msg:addU32(chance)
 		end
-		msg:addU16(1)
+		msg:addU16(math.min(self:getStreakLevel(), 0xFFFF))
 	else
+		-- Resting area bonuses
+		msg:addByte(maxBonus - 1)
 		for i = 2, maxBonus do
 			msg:addString(DailyReward.strikeBonuses[i].text, "Player.sendDailyReward - DailyReward.strikeBonuses[i].text")
 			msg:addByte(i)
