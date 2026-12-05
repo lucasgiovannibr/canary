@@ -467,6 +467,11 @@ namespace {
 		msg.addDouble(skillEquipment.imbuement);
 		msg.addDouble(wheelCritical);
 		msg.addDouble(concoctionCritical);
+		if (skill == SKILL_CRITICAL_HIT_CHANCE) {
+			// Official 15.40 reader (client.exe 140665ab0): the chance group has 7 doubles, the damage group 6.
+			// ASSUMED(15.40): meaning and place of the seventh value; sent last and always zero.
+			msg.addDouble(0.0);
+		}
 	}
 
 	[[nodiscard]] bool isCipsoft860Profile(const ProtocolProfile* profile) {
@@ -5467,6 +5472,9 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	msg.addDouble(onslaughtEquipment);
 	msg.addDouble(onslaughtTotal - onslaughtEquipment);
 	msg.addDouble(0.0); // NOTHING
+	// 15.40: fifth value of the group, the Reward of the Month bonus (not implemented here).
+	// ASSUMED(15.40): its place inside the group; sent last.
+	msg.addDouble(0.0);
 
 	msg.addDouble(player->getCleavePercent() / 100.);
 
@@ -5712,6 +5720,7 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR) - getForgeSkillStat(CONST_SLOT_ARMOR, false));
 	msg.addDouble(0.00);
 	msg.addDouble(player->wheel().getStat(WheelStat_t::DODGE));
+	msg.addDouble(0.0); // 15.40: Reward of the Month bonus, ASSUMED(15.40) place (last of the group)
 
 	msg.add<uint32_t>(player->getMagicShieldCapacityFlat() * (1 + player->getMagicShieldCapacityPercent()));
 	msg.add<uint16_t>(static_cast<uint16_t>(player->getMagicShieldCapacityFlat())); // Direct bonus
@@ -5770,15 +5779,20 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD) - getForgeSkillStat(CONST_SLOT_HEAD, false));
 	msg.addDouble(player->wheel().getBonusData().momentum);
 	msg.addDouble(0.00);
+	// 15.40: every forge group has one more value, the Reward of the Month bonus (not implemented here).
+	// ASSUMED(15.40): its place inside each group; sent last.
+	msg.addDouble(0.0);
 
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) - getForgeSkillStat(CONST_SLOT_LEGS, false));
 	msg.addDouble(0.09);
+	msg.addDouble(0.0);
 
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
 	msg.addDouble(0.00);
+	msg.addDouble(0.0);
 
 	uint8_t haveBlesses = 0;
 	for (auto bless : magic_enum::enum_values<Blessings>()) {
