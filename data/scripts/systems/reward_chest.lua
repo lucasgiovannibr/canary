@@ -10,6 +10,12 @@ function bossDeath.onDeath(creature, corpse, killer, mostDamageKiller, lastHitUn
 	local monsterType = creature:getType()
 	-- Make sure it is a boss
 	if monsterType and monsterType:isRewardBoss() then
+		-- Boss Difficulty System: dificuldade 0 (aprendizado) nao da loot, nem no bau de recompensa
+		local difficultyLevel = BossDifficulty and BossDifficulty.levelOfMonster and BossDifficulty.levelOfMonster(creature:getId())
+		if difficultyLevel == 0 then
+			_G.GlobalBosses[creature:getId()] = nil
+			return true
+		end
 		if not corpse or not corpse.isContainer or not corpse:isContainer() then
 			if corpse.getId then
 				logger.debug("[bossDeath.onDeath] Boss {} has a corpse (id: {}, name: {}), but it is not a container.", creature:getName(), corpse:getId(), corpse:getName())
@@ -81,6 +87,12 @@ function bossDeath.onDeath(creature, corpse, killer, mostDamageKiller, lastHitUn
 				lootFactor = lootFactor / participants ^ (1 / 3)
 				-- Increase the loot multiplicatively by how many times the player surpassed the expected score
 				lootFactor = lootFactor * (1 + lootFactor) ^ (con.score / expectedScore)
+				-- Boss Difficulty System: "% more loot" do nivel e pity das pecas Moonsilver
+				local itemFactors
+				if difficultyLevel then
+					lootFactor = lootFactor * BossDifficulty.lootFactor(difficultyLevel)
+					itemFactors = BossDifficulty.pityItemFactors(player, monsterType:raceId())
+				end
 				-- Bosstiary Loot Bonus
 				local rolls = 1
 				local isBoostedBoss = creature:getName():lower() == (Game.getBoostedBoss()):lower()
@@ -103,9 +115,12 @@ function bossDeath.onDeath(creature, corpse, killer, mostDamageKiller, lastHitUn
 				end
 
 				local playerLoot = creature:generateGemAtelierLoot()
-				playerLoot = monsterType:getBossReward(lootFactor, _ == 1, false, playerLoot, player)
+				playerLoot = monsterType:getBossReward(lootFactor, _ == 1, false, playerLoot, player, itemFactors)
 				for _ = 2, rolls do
-					playerLoot = monsterType:getBossReward(lootFactor, false, true, playerLoot, player)
+					playerLoot = monsterType:getBossReward(lootFactor, false, true, playerLoot, player, itemFactors)
+				end
+				if difficultyLevel then
+					BossDifficulty.applyPityResult(player, monsterType:raceId(), BossDifficulty.lootHasPityItem(monsterType:raceId(), playerLoot))
 				end
 
 				-- Add droped items to reward container

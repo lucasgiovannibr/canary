@@ -6698,7 +6698,9 @@ bool Player::onKilledMonster(const std::shared_ptr<Monster> &monster) {
 		g_callbacks().executeCallback(EventCallback_t::playerOnKill, getPlayer(), monster);
 		addHuntingTaskKill(mType);
 		addBestiaryKill(mType);
-		addBosstiaryKill(mType);
+		if (monster->hasBosstiaryProgress()) {
+			addBosstiaryKill(mType);
+		}
 	}
 	return false;
 }

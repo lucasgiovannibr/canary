@@ -20,6 +20,8 @@
 ---@field private encounter Encounter
 ---@field private timeoutEvent Event
 ---@field private disableCooldown boolean
+---@field private difficulty boolean
+---@field private fight table|nil
 BossLever = {}
 
 --[[
@@ -79,6 +81,7 @@ setmetatable(BossLever, {
 			area = config.specPos,
 			monsters = config.monsters or {},
 			disableCooldown = config.disableCooldown,
+			difficulty = config.difficulty,
 			_position = nil,
 			_uid = nil,
 			_aid = nil,
@@ -149,8 +152,9 @@ function BossLever:setLastEncounterTime(time)
 end
 
 ---@param player Player
+---@param confirmedLevel number|nil dificuldade escolhida na janela (Boss Difficulty System)
 ---@return boolean
-function BossLever:onUse(player)
+function BossLever:onUse(player, confirmedLevel)
 	local monsterName = MonsterType(self.name):getName()
 	local isParticipant = false
 	for _, v in ipairs(self.playerPositions) do
@@ -175,6 +179,9 @@ function BossLever:onUse(player)
 
 	self.lever = Lever()
 	local lever = self.lever
+	-- With the difficulty window the lever only opens it: a player on cooldown does not block it (the window shows who it is and
+	-- disables Start Fight); the rule is checked again when the leader confirms.
+	local windowOnly = false
 	lever:setPositions(self.playerPositions)
 	lever:setCondition(function(creature)
 		if not creature or not creature:isPlayer() then
@@ -190,7 +197,7 @@ function BossLever:onUse(player)
 		end
 
 		local infoPositions = lever:getInfoPositions()
-		if creature:getGroup():getId() < GROUP_TYPE_GOD and isAccountNormal and self:lastEncounterTime(creature) > os.time() then
+		if not windowOnly and creature:getGroup():getId() < GROUP_TYPE_GOD and isAccountNormal and self:lastEncounterTime(creature) > os.time() then
 			for _, posInfo in pairs(infoPositions) do
 				local currentPlayer = posInfo.creature
 				if currentPlayer then
@@ -225,8 +232,25 @@ function BossLever:onUse(player)
 		end)
 		return false
 	end
+	windowOnly = self.difficulty == true and confirmedLevel == nil and BossDifficulty.openWindow ~= nil and BossDifficulty.windowsSupported(lever:getPlayers())
 	if lever:checkConditions() then
+		local difficultyLevel = nil
+		if self.difficulty then
+			local raceId = MonsterType(self.name):raceId()
+			local groupPlayers = lever:getPlayers()
+			-- Com o OTClient 15.40 a alavanca so abre a janela; a luta comeca quando o lider confirma nela.
+			if confirmedLevel == nil and BossDifficulty.openWindow and BossDifficulty.windowsSupported(groupPlayers) then
+				BossDifficulty.openWindow(self, player, groupPlayers)
+				return true
+			end
+			local level, cap = BossDifficulty.resolveLevel(player, self.name, groupPlayers, raceId)
+			if confirmedLevel ~= nil then
+				level = BossDifficulty.clampToCap(confirmedLevel, cap)
+			end
+			difficultyLevel = level
+		end
 		zone:removeMonsters()
+		self.bossMonster = nil
 		if self.createBoss then
 			if not self.createBoss() then
 				return true
@@ -238,6 +262,7 @@ function BossLever:onUse(player)
 				return true
 			end
 			monster:registerEvent("BossLeverOnDeath")
+			self.bossMonster = monster
 		end
 		for _, monster in pairs(self.monsters) do
 			if monster.delay then
@@ -246,19 +271,43 @@ function BossLever:onUse(player)
 				Game.createMonster(monster.name, monster.pos, true, true)
 			end
 		end
+		local fightPlayers = lever:getPlayers()
 		lever:teleportPlayers()
-		lever:setCooldownAllPlayers(self.name, os.time() + self.timeToFightAgain)
+		if difficultyLevel ~= nil then
+			if not self.bossMonster then
+				for _, candidate in ipairs(zone:getMonsters()) do
+					if candidate:getName():lower() == self.name then
+						self.bossMonster = candidate
+						break
+					end
+				end
+			end
+			if self.bossMonster then
+				self.fight = BossDifficulty.beginFight(self.bossMonster, fightPlayers, difficultyLevel, zone)
+			end
+			BossDifficulty.clearSelection(player, self.name)
+		end
+		if difficultyLevel == 0 and not BossDifficulty.LEARNING_USES_COOLDOWN then
+			-- Aprendizado sem tempo de espera (ASSUMED, desligado por padrao).
+		else
+			lever:setCooldownAllPlayers(self.name, os.time() + self.timeToFightAgain)
+		end
 		if self.encounter then
 			local encounter = Encounter(self.encounter)
 			encounter:reset()
 			encounter:start()
 		end
-		self:setLastEncounterTime(os.time() + self.timeToFightAgain)
+		if not (difficultyLevel == 0 and not BossDifficulty.LEARNING_USES_COOLDOWN) then
+			self:setLastEncounterTime(os.time() + self.timeToFightAgain)
+		end
 		if self.timeoutEvent then
 			stopEvent(self.timeoutEvent)
 			self.timeoutEvent = nil
 		end
 		self.timeoutEvent = addEvent(function(zn)
+			if self.bossMonster and self.difficulty then
+				BossDifficulty.cancel(self.bossMonster:getId())
+			end
 			zn:refresh()
 			zn:removePlayers()
 		end, self.timeToDefeat * 1000, zone)
@@ -304,7 +353,8 @@ function BossLever:register()
 
 	local action = Action()
 	action.onUse = function(player)
-		self:onUse(player)
+		-- the result matters: a nil answer makes the server send "You cannot use this object."
+		return self:onUse(player) ~= false
 	end
 	if self._position then
 		action:position(self._position)

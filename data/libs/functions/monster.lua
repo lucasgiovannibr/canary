@@ -204,7 +204,8 @@ do
 		return table.contains(equipmentTypes, t)
 	end
 
-	function MonsterType.getBossReward(self, lootFactor, topScore, equipmentOnly, lootTable, player)
+	---@param itemFactors table<number, number>|nil fator de chance por itemId (Boss Difficulty System, pity)
+	function MonsterType.getBossReward(self, lootFactor, topScore, equipmentOnly, lootTable, player, itemFactors)
 		if configManager.getNumber(configKeys.RATE_LOOT) <= 0 then
 			return lootTable or {}
 		end
@@ -212,6 +213,7 @@ do
 		return self:generateLootRoll({
 			factor = lootFactor,
 			gut = false,
+			itemFactors = itemFactors,
 			filter = function(itemType, unique)
 				if unique and not topScore then
 					return false

@@ -18,6 +18,10 @@ function onBossDeath.onDeath(creature)
 		return true
 	end
 
+	if bossLever.difficulty then
+		BossDifficulty.onBossDeath(creature)
+	end
+
 	if bossLever.timeoutEvent then
 		stopEvent(bossLever.timeoutEvent)
 		bossLever.timeoutEvent = nil

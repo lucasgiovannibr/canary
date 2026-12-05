@@ -79,6 +79,8 @@ private:
 	static int luaMonsterSoulPit(lua_State* L);
 
 	static int luaMonsterIsDead(lua_State* L);
+	static int luaMonsterSetBosstiaryProgress(lua_State* L);
+	static int luaMonsterHasBosstiaryProgress(lua_State* L);
 	static int luaMonsterImmune(lua_State* L);
 	static int luaMonsterCriticalChance(lua_State* L);
 	static int luaMonsterCriticalDamage(lua_State* L);

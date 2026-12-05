@@ -155,6 +155,13 @@ public:
 	bool canPushItems() const;
 	bool canPushCreatures() const;
 	bool isRewardBoss() const;
+	// Boss Difficulty System: dificuldade 0 (aprendizado) nao da progresso na Bosstiary.
+	bool hasBosstiaryProgress() const {
+		return m_bosstiaryProgress;
+	}
+	void setBosstiaryProgress(bool value) {
+		m_bosstiaryProgress = value;
+	}
 	bool isHostile() const;
 	bool isFamiliar() const;
 	bool canSeeInvisibility() const override;
@@ -467,6 +474,7 @@ private:
 
 	bool m_isDead = false;
 	bool m_isImmune = false;
+	bool m_bosstiaryProgress = true;
 
 	void onCreatureEnter(const std::shared_ptr<Creature> &creature);
 	void onCreatureLeave(const std::shared_ptr<Creature> &creature);

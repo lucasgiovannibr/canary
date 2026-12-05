@@ -81,6 +81,9 @@ void MonsterFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Monster", "addAttackSpell", MonsterFunctions::luaMonsterAddAttackSpell);
 	Lua::registerMethod(L, "Monster", "addDefenseSpell", MonsterFunctions::luaMonsterAddDefenseSpell);
 
+	Lua::registerMethod(L, "Monster", "setBosstiaryProgress", MonsterFunctions::luaMonsterSetBosstiaryProgress);
+	Lua::registerMethod(L, "Monster", "hasBosstiaryProgress", MonsterFunctions::luaMonsterHasBosstiaryProgress);
+
 	CharmFunctions::init(L);
 	LootFunctions::init(L);
 	MonsterSpellFunctions::init(L);
@@ -769,6 +772,33 @@ int MonsterFunctions::luaMonsterGetDefense(lua_State* L) {
 	}
 
 	lua_pushnumber(L, monster->getDefense());
+	return 1;
+}
+
+int MonsterFunctions::luaMonsterSetBosstiaryProgress(lua_State* L) {
+	// monster:setBosstiaryProgress(enabled) -- Boss Difficulty System (15.30): dificuldade 0 sem progresso na Bosstiary
+	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
+	if (!monster) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_MONSTER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	monster->setBosstiaryProgress(Lua::getBoolean(L, 2, true));
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int MonsterFunctions::luaMonsterHasBosstiaryProgress(lua_State* L) {
+	// monster:hasBosstiaryProgress()
+	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
+	if (!monster) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_MONSTER_NOT_FOUND));
+		lua_pushnil(L);
+		return 1;
+	}
+
+	Lua::pushBoolean(L, monster->hasBosstiaryProgress());
 	return 1;
 }
 

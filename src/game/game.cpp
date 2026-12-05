@@ -701,6 +701,15 @@ Game::Game() {
 		Title(91, OTHERS, "Planegazer", "Followed the trail of the Planestrider to the end.", true), // Derrotar o boss Planestrider
 		Title(92, OTHERS, "Time Traveller", "Anywhere in time or space.", true), // Derrotar o boss Lord Retro
 		Title(93, OTHERS, "Truly Boss", "Reach 15,000 boss points.", true),
+
+		// Boss Difficulty System (15.30, Make Believe). Concedidos pelo Lua na vitoria (libs/systems/boss_difficulty.lua).
+		// ASSUMED(15.30): ids e descricoes (nao publicados; P9 do guia 24 do OTClient).
+		Title(94, OTHERS, "Lamp Breaker", "Defeated Mimar Haffar.", true),
+		Title(95, OTHERS, "Djinn Dominator", "Defeated Mimar Haffar on difficulty 20 or higher.", true),
+		Title(96, OTHERS, "Pit Fighter", "Defeated Maior Domus.", true),
+		Title(97, OTHERS, "Armor Breaker", "Defeated Maior Domus on difficulty 20 or higher.", true),
+		Title(98, OTHERS, "Light Reaver", "Defeated Phosphorus.", true),
+		Title(99, OTHERS, "Eclipse Bringer", "Defeated Phosphorus on difficulty 20 or higher.", true),
 	};
 
 	m_highscoreCategoriesNames = {
@@ -721,6 +730,7 @@ Game::Game() {
 		{ static_cast<uint8_t>(SHIELDING), "Shielding" },
 		{ static_cast<uint8_t>(HighscoreCategories_t::SWORD_FIGHTING), "Sword Fighting" },
 		{ static_cast<uint8_t>(WEEKLY_TASKS), "Weekly Tasks completed" },
+		{ static_cast<uint8_t>(PHOSPHORUS_RECORD), "Phosphorus Record" },
 	};
 
 	m_highscoreCategories = {
@@ -734,7 +744,8 @@ Game::Game() {
 		HighscoreCategory("Fishing", static_cast<uint8_t>(HighscoreCategories_t::FISHING)),
 		HighscoreCategory("Magic Level", static_cast<uint8_t>(HighscoreCategories_t::MAGIC_LEVEL)),
 		HighscoreCategory("Bounty Points earned", static_cast<uint8_t>(HighscoreCategories_t::BOUNTY_POINTS_EARNED)),
-		HighscoreCategory("Weekly Tasks completed", static_cast<uint8_t>(HighscoreCategories_t::WEEKLY_TASKS))
+		HighscoreCategory("Weekly Tasks completed", static_cast<uint8_t>(HighscoreCategories_t::WEEKLY_TASKS)),
+		HighscoreCategory("Phosphorus Record", static_cast<uint8_t>(HighscoreCategories_t::PHOSPHORUS_RECORD))
 	};
 
 	m_summaryCategories = {
@@ -10338,6 +10349,8 @@ std::string Game::getSkillNameById(uint8_t &skill) {
 			return "bounty_points_earned";
 		case HighscoreCategories_t::WEEKLY_TASKS:
 			return "weekly_tasks_completed";
+		case HighscoreCategories_t::PHOSPHORUS_RECORD:
+			return "phosphorus_record";
 		default:
 			skill = static_cast<uint8_t>(HighscoreCategories_t::EXPERIENCE);
 			return "experience";

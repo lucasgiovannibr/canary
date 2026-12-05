@@ -106,6 +106,8 @@ enum class HighscoreCategories_t : uint8_t {
 	BOSS_POINTS = 14,
 	BOUNTY_POINTS_EARNED = 15,
 	WEEKLY_TASKS = 16,
+	// Boss Difficulty System (15.30): categoria 18 do tibia.com, maior dificuldade de uma vitoria contra Phosphorus.
+	PHOSPHORUS_RECORD = 18,
 };
 
 enum HighscoreType_t : uint8_t {

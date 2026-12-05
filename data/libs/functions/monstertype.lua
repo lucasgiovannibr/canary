@@ -1,5 +1,5 @@
 -- return a dictionary of itemId => { count, gut }
----@param config { factor: number, gut: boolean, filter?: fun(itemType: ItemType, unique: boolean): boolean }
+---@param config { factor: number, gut: boolean, filter?: fun(itemType: ItemType, unique: boolean): boolean, itemFactors?: table<number, number> }
 ---@return LootItems
 function MonsterType:generateLootRoll(config, resultTable, player)
 	if configManager.getNumber(configKeys.RATE_LOOT) <= 0 then
@@ -38,6 +38,10 @@ function MonsterType:generateLootRoll(config, resultTable, player)
 
 		local dynamicFactor = factor * (math.random(95, 105) / 100)
 		local adjustedChance = chance * dynamicFactor
+		-- Boss Difficulty System: fator por item (pity das pecas Moonsilver)
+		if config.itemFactors and config.itemFactors[item.itemId] then
+			adjustedChance = adjustedChance * config.itemFactors[item.itemId]
+		end
 
 		local originalChance = chance
 		if config.gut and iType:getType() == ITEM_TYPE_CREATUREPRODUCT then
