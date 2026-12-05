@@ -86106,8 +86106,27 @@ Granted by TibiaGoals.com"/>
 	<item id="54267" article="a" name="moonsilver crystals">
 		<attribute key="weight" value="300"/>
 	</item>
+	<item id="54268" article="a" name="figurine of Mimar Haffar">
+		<attribute key="primarytype" value="creature products"/>
+		<attribute key="weight" value="65"/>
+	</item>
+	<item id="54269" article="a" name="figurine of Maior Domus">
+		<attribute key="primarytype" value="creature products"/>
+		<attribute key="weight" value="80"/>
+	</item>
+	<item id="54270" article="a" name="figurine of Phosphorus">
+		<attribute key="primarytype" value="creature products"/>
+		<attribute key="weight" value="100"/>
+	</item>
 	<item id="54480" article="an" name="auric moon sigil">
 		<attribute key="primarytype" value="valuables"/>
 		<attribute key="weight" value="180"/>
+	</item>
+	<item id="54640" article="a" name="scraps of a radiant attire">
+		<attribute key="weight" value="30"/>
+	</item>
+	<item id="54651" article="a" name="cloud in a bottle">
+		<attribute key="primarytype" value="taming items"/>
+		<attribute key="weight" value="45"/>
 	</item>
 </items>

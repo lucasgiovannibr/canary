@@ -35,20 +35,29 @@ BD.windowOf = {} -- [playerId] = janela
 ----------------------------------------------------------------------------------------------------
 
 ---@param name string
----@param info table { mechanics = {[level] = string[]}, items = { {level=, text=} } (na ordem da janela), titles = {[level] = string}, extra = function(level): string[] }
+---@param info table { mechanics = {[level] = string[]}, items = { {level=, text=, itemId=} } (na ordem da janela), titles = {[level] = string}, extra = function(level): string[], levelItems = { {itemId=, level=, factor=function(level): number} } }
 function BD.registerBossInfo(name, info)
 	BD.bossInfo[name:lower()] = info
 end
 
 local RAS = "'Radiant attire scraps' added to loot pool."
 local CIB = "'Cloud in a Bottle' added to loot pool."
+local RAS_ID = 54640 -- scraps of a radiant attire
+local CIB_ID = 54651 -- cloud in a bottle
+local SIGIL_ID = 54480 -- auric moon sigil
+
+-- Chance do sigil pelo texto da janela: 1,25% no nivel 25 e +0,05% por nivel. ASSUMED(15.30): chance absoluta (o loot da
+-- Phosphorus tem o sigil com 1,25%, entao o fator e a razao entre as duas). Abaixo do 25 o sigil nao cai (post citado no Fandom).
+local function sigilPercent(level)
+	return 1.25 + 0.05 * (level - 25)
+end
 
 BD.registerBossInfo("Mimar Haffar", {
 	mechanics = {
 		[10] = { "Players may randomly switch positions.", "Some minions gain increased movement speed." },
 		[25] = { "Barriers break more frequently.", "Custodians explode on death." },
 	},
-	items = { { level = 10, text = CIB }, { level = 5, text = RAS } },
+	items = { { level = 10, text = CIB, itemId = CIB_ID }, { level = 5, text = RAS, itemId = RAS_ID } },
 	titles = { [1] = "Lamp Breaker", [20] = "Djinn Dominator" },
 })
 
@@ -57,7 +66,7 @@ BD.registerBossInfo("Maior Domus", {
 		[10] = { "Guardians spawn around soul plates.", "Two curses at once, explosion radius increased.", "Entering soul plates inflicts rooting." },
 		[25] = { "Guardians gain a death effect.", "Entering charged soul plates deals percentage-based damage." },
 	},
-	items = { { level = 10, text = CIB }, { level = 7, text = RAS } },
+	items = { { level = 10, text = CIB, itemId = CIB_ID }, { level = 7, text = RAS, itemId = RAS_ID } },
 	titles = { [1] = "Pit Fighter", [20] = "Armor Breaker" },
 })
 
@@ -71,15 +80,58 @@ BD.registerBossInfo("Phosphorus", {
 		},
 		[25] = { "Stage 3: Area damage spells affect the boss room.", "Stage 3: More draining fields appear in the boss room." },
 	},
-	items = { { level = 10, text = CIB }, { level = 5, text = RAS } },
+	items = { { level = 10, text = CIB, itemId = CIB_ID }, { level = 5, text = RAS, itemId = RAS_ID } },
 	titles = { [1] = "Light Reaver", [20] = "Eclipse Bringer" },
 	extra = function(level)
 		if level >= 25 then
-			return { string.format("Probability to drop 'auric moon sigil' increased by %s%%.", tostring(1.25 + 0.05 * (level - 25))) }
+			return { string.format("Probability to drop 'auric moon sigil' increased by %s%%.", tostring(sigilPercent(level))) }
 		end
 		return {}
 	end,
+	levelItems = {
+		{ itemId = SIGIL_ID, level = 25, factor = function(level)
+			return sigilPercent(level) / 1.25
+		end },
+	},
 })
+
+-- Pecas do pity (fase 7). Mimar Haffar, Maior Domus e Phosphorus pela tabela de loot do Fandom (lida em 2026-12-05);
+-- ASSUMED(15.30): Moonsilver Nimbus Hat na Mimar Haffar e as armas Moonsilver sem fonte de drop na Phosphorus.
+-- ASSUMED(15.40): as botas "corrupted moonsilver" no Banner's Nemesis, com pity so ate o 1o drop.
+BD.registerPityItems(2812, { 53229, 53232, 53231 }) -- Mimar Haffar
+BD.registerPityItems(2815, { 53233, 53230 }) -- Maior Domus
+BD.registerPityItems(2826, { 53209, 53207, 53221, 53219, 53225, 53211, 53213, 53215, 53217, 53223, 53227 }) -- Phosphorus
+BD.registerPityItems(2902, { 55131, 55132, 55228, 55229, 55230 }, true) -- Banner's Nemesis
+
+--- Fatores de chance por item no bau (7.2): item da janela abaixo do nivel = 0 (ainda fora do "loot pool"), item com
+--- chance por nivel (sigil) = fator do nivel, e o pity das pecas Moonsilver multiplicado por cima.
+---@param player Player
+---@param raceId number
+---@param bossName string
+---@param level number
+---@return table|nil itemId -> fator
+function BD.lootItemFactors(player, raceId, bossName, level)
+	local factors = {}
+	local any = false
+	for itemId, factor in pairs(BD.pityItemFactors(player, raceId) or {}) do
+		factors[itemId] = factor
+		any = true
+	end
+	local info = BD.bossInfo[bossName:lower()]
+	if info then
+		for _, entry in ipairs(info.items or {}) do
+			if entry.itemId and level < entry.level then
+				factors[entry.itemId] = 0
+				any = true
+			end
+		end
+		for _, entry in ipairs(info.levelItems or {}) do
+			factors[entry.itemId] = level < entry.level and 0 or (factors[entry.itemId] or 1) * entry.factor(level)
+			any = true
+		end
+	end
+	return any and factors or nil
+end
 
 --- O personagem ja tem o titulo? (F9) Os titulos destes bosses ainda nao existem no Canary (Fase 5), entao por enquanto a
 --- linha aparece sempre. ASSUMED(15.30): a linha some quando o personagem ja tem o titulo (print do nivel 4 sem a linha,

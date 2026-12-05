@@ -12,6 +12,11 @@ function bossDeath.onDeath(creature, corpse, killer, mostDamageKiller, lastHitUn
 	if monsterType and monsterType:isRewardBoss() then
 		-- Boss Difficulty System: dificuldade 0 (aprendizado) nao da loot, nem no bau de recompensa
 		local difficultyLevel = BossDifficulty and BossDifficulty.levelOfMonster and BossDifficulty.levelOfMonster(creature:getId())
+		-- Boss do sistema morto fora da janela (sem sala, invocado pelo GM): conta como nivel 1 (sem modificadores),
+		-- para os itens por nivel (Radiant attire scraps, Cloud in a Bottle, auric moon sigil) seguirem fora do loot.
+		if not difficultyLevel and BossDifficulty and BossDifficulty.bossInfo and BossDifficulty.bossInfo[creature:getName():lower()] then
+			difficultyLevel = 1
+		end
 		if difficultyLevel == 0 then
 			_G.GlobalBosses[creature:getId()] = nil
 			return true
@@ -91,7 +96,7 @@ function bossDeath.onDeath(creature, corpse, killer, mostDamageKiller, lastHitUn
 				local itemFactors
 				if difficultyLevel then
 					lootFactor = lootFactor * BossDifficulty.lootFactor(difficultyLevel)
-					itemFactors = BossDifficulty.pityItemFactors(player, monsterType:raceId())
+					itemFactors = BossDifficulty.lootItemFactors(player, monsterType:raceId(), monsterType:name(), difficultyLevel)
 				end
 				-- Bosstiary Loot Bonus
 				local rolls = 1
