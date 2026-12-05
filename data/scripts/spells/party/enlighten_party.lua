@@ -10,7 +10,7 @@ condition:setParameter(CONDITION_PARAM_TICKS, 5 * 60 * 1000)
 condition:setParameter(CONDITION_PARAM_MANAGAIN, 50)
 condition:setParameter(CONDITION_PARAM_MANATICKS, 3000)
 
-local baseMana = 120
+local baseMana = 75
 
 local spell = Spell("instant")
 

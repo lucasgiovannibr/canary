@@ -40,7 +40,7 @@ function spell.onCastSpell(creature, var)
 end
 
 spell:group("attack")
-spell:id(303)
+spell:id(318)
 spell:name("Forked Thorns")
 spell:words("exevo fur tera")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_OR_RUNE)

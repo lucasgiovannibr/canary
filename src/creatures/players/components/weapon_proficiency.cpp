@@ -118,15 +118,13 @@ namespace {
 		{ AugmentType::LIFE_LEECH, 0.01, 0.12 },
 	};
 
-	// Spell ids of this server (data/scripts/spells). The official ids 316, 310, 301, 302, 303, 317 and 318
-	// are Shield Slam 300, Death Echo 301, Thousand Fist Blows 302, Ethereal/Divine Barrage 298/299 and
-	// Forked Glacier/Thorns 304/303 here. ASSUMED(15.40): the order of the pairs Barrage and Forked.
+	// Official spell ids (spells.json of client.exe 15.40), the same ids data/scripts/spells registers.
 	constexpr uint16_t SHAPED_AUGMENT_SPELLS[5][6] = {
-		{ 80, 105, 106, 59, 300, 261 }, // Knight
-		{ 124, 298, 299, 258, 57, 122 }, // Paladin
-		{ 13, 24, 240, 260, 301, 23 }, // Sorcerer
-		{ 43, 120, 263, 262, 304, 303 }, // Druid
-		{ 289, 288, 294, 287, 302, 290 }, // Monk
+		{ 80, 105, 106, 59, 316, 261 }, // Knight
+		{ 124, 302, 303, 258, 57, 122 }, // Paladin
+		{ 13, 24, 240, 260, 310, 23 }, // Sorcerer
+		{ 43, 120, 263, 262, 317, 318 }, // Druid
+		{ 289, 288, 294, 287, 301, 290 }, // Monk
 	};
 	constexpr uint16_t SHAPED_GREATER_FLURRY_OF_BLOWS = 289; // rank 10 base damage is 5%
 

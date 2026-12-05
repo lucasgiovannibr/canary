@@ -57,14 +57,9 @@ end
 -- Returns false (with the message) when it could not be cast, otherwise true and whether the stance is now active (the
 -- spells of the stances that are buffs add their condition when it is).
 function StanceGroup.toggle(player, name, cooldown)
+	-- The cooldown shared by the stances is the secondary group of the spells (group 11, SPELLGROUP_STANCE of the
+	-- official spells.json; the auras are in the crippling group), checked and sent to the client by the server.
 	local playerId = player:getId()
-	local now = systemTime()
-	local last = StanceGroup.lastCast[playerId]
-	if last and now - last.time < last.cooldown then
-		player:sendCancelMessage("You are exhausted.")
-		player:getPosition():sendMagicEffect(CONST_ME_POFF)
-		return false
-	end
 
 	local stances = _G.ActiveStances[playerId] or {}
 	_G.ActiveStances[playerId] = stances
@@ -83,7 +78,6 @@ function StanceGroup.toggle(player, name, cooldown)
 	else
 		deactivate(player, stances, name)
 	end
-	StanceGroup.lastCast[playerId] = { time = now, cooldown = cooldown }
 	player:sendTextMessage(MESSAGE_LOOK, name .. (activating and " activated." or " deactivated."))
 	return true, activating
 end

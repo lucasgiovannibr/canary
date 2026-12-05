@@ -21,7 +21,7 @@ function spell.onCastSpell(creature, var)
 end
 
 spell:group("attack")
-spell:id(305)
+spell:id(300)
 spell:name("Lesser Mystic Repulse")
 spell:words("exori infir amp pug")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_OR_RUNE)

@@ -768,9 +768,10 @@ enum SpellGroup_t : uint8_t {
 	SPELLGROUP_CRIPPLING = 6,
 	SPELLGROUP_FOCUS = 7,
 	SPELLGROUP_ULTIMATESTRIKES = 8,
-	SPELLGROUP_BURSTS_OF_NATURE = 9,
-	SPELLGROUP_GREAT_BEAMS = 10,
-	SPELLGROUP_VIRTUE = 11,
+	// 9, 10 and 11 as in the official client 15.40 (map of the group names of spells.json in client.exe)
+	SPELLGROUP_GREAT_BEAMS = 9,
+	SPELLGROUP_BURSTS_OF_NATURE = 10,
+	SPELLGROUP_VIRTUE = 11, // SPELLGROUP_STANCE in the official client: virtues and stances
 };
 
 enum ChannelEvent_t : uint8_t {

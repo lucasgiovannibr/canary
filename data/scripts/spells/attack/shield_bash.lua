@@ -48,7 +48,7 @@ function spell.onCastSpell(creature, var)
 end
 
 spell:group("attack")
-spell:id(306)
+spell:id(315)
 spell:name("Shield Bash")
 spell:words("exori ico scu")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_OR_RUNE)

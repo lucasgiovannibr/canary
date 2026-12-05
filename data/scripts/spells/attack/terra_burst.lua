@@ -25,11 +25,11 @@ function spell.onCastSpell(creature, var)
 end
 
 spell:group("attack", "burstsofnature")
-spell:id(263)
+spell:id(262)
 spell:name("Terra Burst")
 spell:words("exevo ulus tera")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_WRATH_OF_NATURE)
-spell:level(300)
+spell:level(0) -- official spells.json: no level, the Wheel of Destiny unlocks it (needLearn)
 spell:mana(230)
 spell:isPremium(true)
 spell:isSelfTarget(true)

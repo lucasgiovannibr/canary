@@ -13,8 +13,8 @@ local function validAimedPosition(origin, position)
 end
 
 -- Returns the position aimed for the spell of that words, or the position of the caster when there is none.
--- 15.40: the aim comes with the TALK (player:getSpellAim): 1 crosshair and 2 cursor carry a position and 3 aims at
--- the feet of the target. Older clients still send it by the extended opcode below.
+-- 15.40: the aim comes with the TALK (player:getSpellAim): 1 crosshair and 2 cursor carry a position, 3 aims at
+-- the target (the caster without one) and 4 at the caster. Older clients still send it by the extended opcode below.
 function SpellAim.consume(player, words)
 	if player.getSpellAim then
 		local option, position = player:getSpellAim()
@@ -26,6 +26,10 @@ function SpellAim.consume(player, words)
 			local target = player:getTarget()
 			SpellAim.positions[player:getId()] = nil
 			return target and target:getPosition() or origin
+		elseif option == 4 then
+			-- "Cast on yourself"
+			SpellAim.positions[player:getId()] = nil
+			return origin
 		end
 	end
 
@@ -35,6 +39,51 @@ function SpellAim.consume(player, words)
 		return aim.position
 	end
 	return player:getPosition()
+end
+
+-- Position of an area spell that is cast with the Target Options of the 15.40 client (crossHairTarget in the official
+-- spells.json): returns the position, or nil and a return value when the aim cannot be used.
+-- Options of the TALK (ESpellCastOptionalTargetType of the official client): 1 crosshair and 2 cursor carry the position,
+-- 3 is the target (the caster without one), 4 is the caster. With no option (0: chat, older clients without an aim by
+-- opcode) the spell behaves as 3.
+-- The aimed position is refused beyond the range of the spell or behind a wall, and without a target the spell is cast
+-- around the caster (observed by the user in the official game, 2026-12-05; the official data files have no range).
+function SpellAim.areaPosition(player, words, range)
+	local origin = player:getPosition()
+	local option, position = 0, nil
+	if player.getSpellAim then
+		option, position = player:getSpellAim()
+	end
+
+	local stored = SpellAim.positions[player:getId()]
+	SpellAim.positions[player:getId()] = nil
+	if option == 0 and stored and stored.words == words and systemTime() - stored.time <= MAX_AGE then
+		-- clients before 15.40: the position came by extended opcode
+		option, position = 1, stored.position
+	end
+
+	local function reachable(destination)
+		return destination.z == origin.z and origin:getDistance(destination) <= range and Tile(destination) ~= nil and origin:isSightClear(destination)
+	end
+
+	if option == 1 or option == 2 then
+		if not position or not reachable(position) then
+			return nil, RETURNVALUE_DESTINATIONOUTOFREACH
+		end
+		return position
+	elseif option == 4 then
+		return origin
+	end
+
+	local target = player:getTarget()
+	if not target then
+		return origin
+	end
+	local targetPosition = target:getPosition()
+	if not reachable(targetPosition) then
+		return nil, RETURNVALUE_DESTINATIONOUTOFREACH
+	end
+	return targetPosition
 end
 
 local spellAim = CreatureEvent("SpellAim")

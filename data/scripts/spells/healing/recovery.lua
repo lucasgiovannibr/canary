@@ -25,6 +25,7 @@ spell:cooldown(1 * 60 * 1000)
 spell:groupCooldown(1 * 1000)
 spell:level(50)
 spell:mana(75)
+spell:isPremium(true)
 spell:isSelfTarget(true)
 spell:isAggressive(false)
 

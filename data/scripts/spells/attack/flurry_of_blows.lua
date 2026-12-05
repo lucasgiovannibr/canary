@@ -14,7 +14,7 @@ combatExpanded:setParameter(COMBAT_PARAM_BLOCKARMOR, 1)
 combatExpanded:setParameter(COMBAT_PARAM_USECHARGES, 1)
 combatExpanded:setArea(createCombatArea(AREA_FLURRY_OF_BLOWS_EXPANDED))
 
-function onGetFormulaValues(player, skill, attack, factor)
+local function formulaFunction(player, skill, attack, factor)
 	local damageHealing = player:calculateFlatDamageHealing()
 
 	local damage = SPELL_BASE_POWER * (skill / 100) * (attack / 10) + damageHealing
@@ -25,8 +25,17 @@ function onGetFormulaValues(player, skill, attack, factor)
 	return min, max
 end
 
+-- one global function per combat: setCallback takes the global away, so a name can be used only once
+function onGetFormulaValues(player, skill, attack, factor)
+	return formulaFunction(player, skill, attack, factor)
+end
+
+function onGetFormulaValuesExpanded(player, skill, attack, factor)
+	return formulaFunction(player, skill, attack, factor)
+end
+
 combat:setCallback(CALLBACK_PARAM_SKILLVALUE, "onGetFormulaValues")
-combatExpanded:setCallback(CALLBACK_PARAM_SKILLVALUE, "onGetFormulaValues")
+combatExpanded:setCallback(CALLBACK_PARAM_SKILLVALUE, "onGetFormulaValuesExpanded")
 
 local spell = Spell("instant")
 

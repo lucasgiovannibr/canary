@@ -58,7 +58,7 @@ function spell.onCastSpell(creature, var)
 end
 
 spell:group("attack")
-spell:id(301)
+spell:id(310)
 spell:name("Death Echo")
 spell:words("exevo mort ora")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_OR_RUNE)

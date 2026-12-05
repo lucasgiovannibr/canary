@@ -12,6 +12,7 @@ spell:words("utevo gran res tio")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_SUMMON_DRUID_FAMILIAR)
 spell:level(200)
 spell:mana(1500)
+spell:isPremium(true)
 spell:cooldown(0) -- calculated in CreateFamiliarSpell
 spell:groupCooldown(2 * 1000)
 

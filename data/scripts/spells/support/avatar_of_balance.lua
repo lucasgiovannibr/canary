@@ -29,7 +29,7 @@ spell:group("support")
 spell:id(283)
 spell:name("Avatar of Balance")
 spell:words("uteta res tio")
-spell:level(300)
+spell:level(0) -- official spells.json: no level, the Wheel of Destiny unlocks it (needLearn)
 spell:mana(1200)
 spell:isPremium(true)
 spell:cooldown(2 * 60 * 60 * 1000) -- Default cooldown = 2 hours

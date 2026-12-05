@@ -40,7 +40,7 @@ function spell.onCastSpell(creature, var)
 end
 
 spell:group("attack")
-spell:id(304)
+spell:id(317)
 spell:name("Forked Glacier")
 spell:words("exevo fur frigo")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_OR_RUNE)
