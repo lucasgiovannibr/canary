@@ -25,6 +25,11 @@ public:
 
 	template <typename F>
 	void detach_task(F &&f) {
+		// After shutdown() the pool is gone (e.g. the console window was closed while a save was queued): run inline instead of dereferencing null.
+		if (!pool) {
+			std::forward<F>(f)();
+			return;
+		}
 		pool->detach_task(std::forward<F>(f));
 	}
 
@@ -39,11 +44,14 @@ public:
 	}
 
 	void wait_for_tasks() {
-		pool->wait();
+		if (pool) {
+			pool->wait();
+		}
 	}
 
-	auto get_thread_count() const noexcept {
-		return pool->get_thread_count();
+	// 0 after shutdown(): callers such as SaveManager::saveAll then take the single-thread path (it crashed on a null pool when the console was closed).
+	std::size_t get_thread_count() const noexcept {
+		return pool ? static_cast<std::size_t>(pool->get_thread_count()) : 0;
 	}
 
 	static void setCurrentThreadName(std::string_view name) noexcept;
