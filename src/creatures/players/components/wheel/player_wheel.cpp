@@ -1330,7 +1330,11 @@ void PlayerWheel::destroyGem(uint16_t index) {
 	sendOpenWheelWindow(m_player.getID());
 }
 
-// Reshape rerolls one mod of a gem, in the temple, for premium players. One click, no confirmation.
+// Reshape of one mod of a gem, in a protection zone, for premium players.
+// ASSUMED(15.40): two steps, as the official Reshape dialog ("Current Mod" / "New Mod", "Keep" / "Replace") suggests.
+// Action 2 charges, rolls the new mod and answers with 0xC5 type 1 (the gem as it would become); the gem only
+// changes when the client sends action 5 ("Replace"). "Keep" sends nothing and the offer is dropped by the next one.
+// There is no packet capture of this flow yet.
 void PlayerWheel::reshapeGem(uint16_t index, uint8_t modSlot) {
 	struct ReshapeCost {
 		uint64_t gold;
@@ -1375,18 +1379,24 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modSlot) {
 		return;
 	}
 
+	PendingGemReshape pending;
+	pending.gemUuid = gem.uuid;
+	pending.modSlot = modSlot;
+	pending.basicModifier = modSlot == 0 ? gem.basicModifier1 : gem.basicModifier2;
+	pending.supremeModifier = gem.supremeModifier;
+
 	if (modSlot == 0) {
 		auto modifier = gem.basicModifier1;
 		while (modifier == gem.basicModifier1 || modifier == gem.basicModifier2) {
 			modifier = wheelGemBasicSlot1Allowed[uniform_random(0, wheelGemBasicSlot1Allowed.size() - 1)];
 		}
-		gem.basicModifier1 = modifier;
+		pending.basicModifier = modifier;
 	} else if (modSlot == 1) {
 		auto modifier = gem.basicModifier2;
 		while (modifier == gem.basicModifier1 || modifier == gem.basicModifier2) {
 			modifier = wheelGemBasicSlot2Allowed[uniform_random(0, wheelGemBasicSlot2Allowed.size() - 1)];
 		}
-		gem.basicModifier2 = modifier;
+		pending.basicModifier = modifier;
 	} else {
 		const auto supremeModifiers = m_player.getVocation()->getSupremeGemModifiers();
 		if (supremeModifiers.size() > 1) {
@@ -1394,8 +1404,58 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modSlot) {
 			while (modifier == gem.supremeModifier) {
 				modifier = supremeModifiers[uniform_random(0, supremeModifiers.size() - 1)];
 			}
-			gem.supremeModifier = modifier;
+			pending.supremeModifier = modifier;
 		}
+	}
+
+	m_pendingGemReshape = pending;
+
+	// the gem as it would be with the new mod; the stored gem is not touched yet
+	PlayerWheelGem offer = gem;
+	if (modSlot == 0) {
+		offer.basicModifier1 = pending.basicModifier;
+	} else if (modSlot == 1) {
+		offer.basicModifier2 = pending.basicModifier;
+	} else {
+		offer.supremeModifier = pending.supremeModifier;
+	}
+
+	g_logger().debug("[{}] Player {} rolled a reshape offer for mod {} of gem {}", __FUNCTION__, m_player.getName(), modSlot, gem.toString());
+
+	if (m_player.client) {
+		const auto totalLesserFragment = m_player.getItemTypeCount(ITEM_LESSER_FRAGMENT) + m_player.getStashItemCount(ITEM_LESSER_FRAGMENT);
+		const auto totalGreaterFragment = m_player.getItemTypeCount(ITEM_GREATER_FRAGMENT) + m_player.getStashItemCount(ITEM_GREATER_FRAGMENT);
+		m_player.client->sendResourceBalance(RESOURCE_LESSER_FRAGMENT, totalLesserFragment);
+		m_player.client->sendResourceBalance(RESOURCE_GREATER_FRAGMENT, totalGreaterFragment);
+		m_player.client->sendGemAtelierReshapedGem(
+			static_cast<uint8_t>(offer.quality), static_cast<uint8_t>(offer.basicModifier1),
+			static_cast<uint8_t>(offer.basicModifier2), static_cast<uint8_t>(offer.supremeModifier)
+		);
+	}
+	sendOpenWheelWindow(m_player.getID());
+}
+
+// "Replace" of the Reshape dialog: applies the offer rolled by reshapeGem. Nothing is charged here.
+void PlayerWheel::confirmReshapeGem(uint16_t index, uint8_t modSlot) {
+	const PendingGemReshape pending = m_pendingGemReshape;
+	m_pendingGemReshape = {};
+
+	auto &gem = getGem(index);
+	if (!gem || pending.gemUuid.empty() || pending.gemUuid != gem.uuid || pending.modSlot != modSlot) {
+		g_logger().debug("[{}] Player {} confirmed a reshape without a matching offer (gem {}, mod {})", __FUNCTION__, m_player.getName(), index, modSlot);
+		return;
+	}
+
+	if (modSlot > static_cast<uint8_t>(gem.quality)) {
+		return;
+	}
+
+	if (modSlot == 0) {
+		gem.basicModifier1 = pending.basicModifier;
+	} else if (modSlot == 1) {
+		gem.basicModifier2 = pending.basicModifier;
+	} else {
+		gem.supremeModifier = pending.supremeModifier;
 	}
 
 	g_logger().debug("[{}] Player {} reshaped mod {} of gem {}", __FUNCTION__, m_player.getName(), modSlot, gem.toString());

@@ -20,7 +20,8 @@ enum class WheelGemAction_t : uint8_t {
 	Reveal,
 	Reshape,
 	ToggleLock,
-	ImproveGrade
+	ImproveGrade,
+	ConfirmReshape // ASSUMED(15.40): 0xE7 action 5, "Replace" of the Reshape dialog
 };
 
 enum class WheelImproveGemGrade_t : uint8_t {

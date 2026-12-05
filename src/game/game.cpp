@@ -11787,7 +11787,9 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 			break;
 		case WheelGemAction_t::Reshape:
 			pos = msg.getByte();
+			// older protocols have no Reshape dialog: the offer is accepted at once, as before
 			player->wheel().reshapeGem(param, pos);
+			player->wheel().confirmReshapeGem(param, pos);
 			break;
 		case WheelGemAction_t::ToggleLock:
 			player->wheel().toggleGemLock(param);

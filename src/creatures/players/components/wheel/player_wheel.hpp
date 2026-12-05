@@ -476,6 +476,7 @@ public:
 	void revealGem(WheelGemQuality_t quality);
 	void destroyGem(uint16_t index);
 	void reshapeGem(uint16_t index, uint8_t modSlot);
+	void confirmReshapeGem(uint16_t index, uint8_t modSlot);
 	void toggleGemLock(uint16_t index);
 	void setActiveGem(size_t vessel, uint16_t index);
 	void removeActiveGem(size_t vessel);
@@ -533,4 +534,13 @@ private:
 	std::array<PlayerWheelGem, WHEEL_VESSEL_COUNT> m_activeGems;
 	std::vector<PlayerWheelGem> m_revealedGems;
 	std::vector<PlayerWheelGem> m_destroyedGems;
+
+	// Reshape offer waiting for the player's answer (Keep or Replace). Only in memory: it is lost on logout.
+	struct PendingGemReshape {
+		std::string gemUuid;
+		uint8_t modSlot = 0;
+		WheelGemBasicModifier_t basicModifier = {};
+		WheelGemSupremeModifier_t supremeModifier = {};
+	};
+	PendingGemReshape m_pendingGemReshape;
 };

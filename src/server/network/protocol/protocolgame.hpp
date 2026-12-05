@@ -581,6 +581,7 @@ private:
 	void parseOpenWheel(NetworkMessage &msg);
 	void sendOpenWheelWindow(uint32_t ownerId);
 	void sendGemAtelierGemRevealed(uint16_t gemIndex);
+	void sendGemAtelierReshapedGem(uint8_t quality, uint8_t basicModifier1, uint8_t basicModifier2, uint8_t supremeModifier);
 	void parseSaveWheel(NetworkMessage &msg);
 	void parseWheelGemAction(NetworkMessage &msg);
 

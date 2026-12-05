@@ -11737,6 +11737,13 @@ void ProtocolGame::parseWheelGemAction(NetworkMessage &msg) {
 				player->wheel().improveGemGrade(fragmentType, position);
 				break;
 			}
+			case WheelGemAction_t::ConfirmReshape: {
+				// ASSUMED(15.40): same payload as Reshape (gem index and mod slot), confirmed in the client.exe
+				const auto gemIndex = msg.get<uint16_t>();
+				const auto modSlot = msg.getByte(true);
+				player->wheel().confirmReshapeGem(gemIndex, modSlot);
+				break;
+			}
 			default:
 				g_logger().error("[{}] player {} is trying to do invalid action {} on wheel", __FUNCTION__, player->getName(), fmt::underlying(action));
 				break;
@@ -11768,6 +11775,27 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 	msg.addByte(0xC5);
 	msg.addByte(0); // 15.40: response type 0 = gem revealed (type 1 would carry quality and mods of a gem)
 	msg.add<uint16_t>(gemIndex);
+	writeToOutputBuffer(msg);
+}
+
+// 0xC5 type 1: a gem (quality and mods), layout confirmed in the client.exe 15.40.
+// ASSUMED(15.40): it carries the gem as it would become after the Reshape (the "New Mod" of the dialog).
+void ProtocolGame::sendGemAtelierReshapedGem(uint8_t quality, uint8_t basicModifier1, uint8_t basicModifier2, uint8_t supremeModifier) {
+	if (!player || oldProtocol || !hasProtocolFeature(protocolProfile, ProtocolFeature::CurrentPayload)) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0xC5);
+	msg.addByte(1);
+	msg.addByte(quality);
+	msg.addByte(basicModifier1);
+	if (quality >= 1) {
+		msg.addByte(basicModifier2);
+	}
+	if (quality >= 2) {
+		msg.addByte(supremeModifier);
+	}
 	writeToOutputBuffer(msg);
 }
 
