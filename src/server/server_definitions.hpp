@@ -52,6 +52,7 @@ enum SessionEndInformations : uint8_t {
 	SESSION_END_UNK2,
 	SESSION_END_FORCECLOSE,
 	SESSION_END_UNK3,
+	SESSION_END_CHARACTER_TRADE, // 4: the character was put up for auction
 };
 
 enum Resource_t : uint8_t {

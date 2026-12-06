@@ -546,8 +546,7 @@ local function sendUpdatedStoreBalances(playerId)
 	local oldProtocol = player:getClient().version < 1200
 	if not oldProtocol then
 		-- How many are reserved for a Character Auction
-		-- We currently do not have this system implemented, so we will send 0
-		msg:addU32(0)
+		msg:addU32(player:getReservedCoins() or 0)
 	end
 
 	msg:sendToPlayer(player)

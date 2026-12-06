@@ -233,6 +233,7 @@ class PlayerFunctions {
 	static int luaPlayerRemoveTibiaCoins(lua_State* L);
 
 	static int luaPlayerGetTransferableCoins(lua_State* L);
+	static int luaPlayerGetReservedCoins(lua_State* L);
 	static int luaPlayerAddTransferableCoins(lua_State* L);
 	static int luaPlayerRemoveTransferableCoins(lua_State* L);
 	static int luaPlayerRemoveTransferableAndTibiaCoins(lua_State* L);

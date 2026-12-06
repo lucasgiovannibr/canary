@@ -14,6 +14,7 @@
 #include "creatures/monsters/monsters.hpp"
 #include "creatures/npcs/npc.hpp"
 #include "creatures/players/player.hpp"
+#include "game/character_auction/character_auction.hpp"
 #include "game/functions/game_reload.hpp"
 #include "game/game.hpp"
 #include "game/scheduling/dispatcher.hpp"
@@ -56,6 +57,9 @@ void GameFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Game", "getGameState", GameFunctions::luaGameGetGameState);
 	Lua::registerMethod(L, "Game", "setGameState", GameFunctions::luaGameSetGameState);
+
+	Lua::registerMethod(L, "Game", "processCharacterAuctions", GameFunctions::luaGameProcessCharacterAuctions);
+	Lua::registerMethod(L, "Game", "cancelCharacterAuction", GameFunctions::luaGameCancelCharacterAuction);
 
 	Lua::registerMethod(L, "Game", "getWorldType", GameFunctions::luaGameGetWorldType);
 	Lua::registerMethod(L, "Game", "setWorldType", GameFunctions::luaGameSetWorldType);
@@ -385,6 +389,45 @@ int GameFunctions::luaGameGetHouses(lua_State* L) {
 		lua_rawseti(L, -2, ++index);
 	}
 	return 1;
+}
+
+int GameFunctions::luaGameProcessCharacterAuctions(lua_State* L) {
+	// Game.processCharacterAuctions()
+	// Returns a table with what the run did, or nil when the Character Auction is disabled.
+	if (!g_characterAuction().isEnabled()) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	const auto result = g_characterAuction().processAuctions();
+	lua_createtable(L, 0, 6);
+	Lua::setField(L, "started", result.started);
+	Lua::setField(L, "closedWithoutBid", result.closedWithoutBid);
+	Lua::setField(L, "sold", result.sold);
+	Lua::setField(L, "awaitingPayment", result.awaitingPayment);
+	Lua::setField(L, "annulled", result.annulled);
+	Lua::setField(L, "failed", result.failed);
+	return 1;
+}
+
+int GameFunctions::luaGameCancelCharacterAuction(lua_State* L) {
+	// Game.cancelCharacterAuction(auctionId)
+	// Returns true and whether the fee was given back, or false and the reason.
+	const auto auctionId = Lua::getNumber<uint32_t>(L, 1, 0);
+	if (auctionId == 0) {
+		Lua::pushBoolean(L, false);
+		Lua::pushString(L, "The auction id is missing.");
+		return 2;
+	}
+
+	const auto result = g_characterAuction().cancelAuction(auctionId);
+	Lua::pushBoolean(L, result.cancelled);
+	if (result.cancelled) {
+		Lua::pushBoolean(L, result.feeRefunded);
+	} else {
+		Lua::pushString(L, result.error);
+	}
+	return 2;
 }
 
 int GameFunctions::luaGameGetGameState(lua_State* L) {

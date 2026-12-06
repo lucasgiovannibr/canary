@@ -1298,6 +1298,14 @@
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
+        "name": "cancelCharacterAuction",
+        "params": [
+          "auctionId: number"
+        ],
+        "return": "boolean|string",
+        "source": "src/lua/functions/core/game/game_functions.cpp"
+      },
+      {
         "name": "createBestiaryCharm",
         "params": [
           "id: number"
@@ -1736,6 +1744,14 @@
           "monsterId: number"
         ],
         "return": "number",
+        "source": "src/lua/functions/core/game/game_functions.cpp"
+      },
+      {
+        "name": "processCharacterAuctions",
+        "params": [
+          "...: any"
+        ],
+        "return": "table|nil",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
@@ -3445,6 +3461,12 @@
         "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
       },
       {
+        "name": "hasBosstiaryProgress",
+        "params": [],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
+      },
+      {
         "name": "hazard",
         "params": [
           "hazard?: boolean"
@@ -3584,6 +3606,14 @@
           "creature: Creature"
         ],
         "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
+      },
+      {
+        "name": "setBosstiaryProgress",
+        "params": [
+          "enabled: boolean"
+        ],
+        "return": "boolean",
         "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
       },
       {
@@ -6591,6 +6621,12 @@
       },
       {
         "name": "getPvpMode",
+        "params": [],
+        "return": "number|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "getReservedCoins",
         "params": [],
         "return": "number|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"

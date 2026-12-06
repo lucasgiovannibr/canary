@@ -874,6 +874,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
+#### `Game.cancelCharacterAuction(auctionId: number)`
+
+- Returns: `boolean|string`
+- Source: `src/lua/functions/core/game/game_functions.cpp`
+
 #### `Game.createBestiaryCharm(id: number)`
 
 - Returns: `nil|Charm`
@@ -1129,6 +1134,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Game.makeFiendishMonster(monsterId: number)`
 
 - Returns: `number`
+- Source: `src/lua/functions/core/game/game_functions.cpp`
+
+#### `Game.processCharacterAuctions(...: any)`
+
+- Returns: `table|nil`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
 #### `Game.registerAchievement(id: number, name: string, description: string, secret: boolean, grade: number, points: number)`
@@ -2362,6 +2372,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `nil|MonsterType`
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
 
+#### `Monster:hasBosstiaryProgress()`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
+
 #### `Monster:hazard(hazard?: boolean)`
 
 - Returns: `boolean|nil`
@@ -2455,6 +2470,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Monster:selectTarget(creature: Creature)`
 
 - Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
+
+#### `Monster:setBosstiaryProgress(enabled: boolean)`
+
+- Returns: `boolean`
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
 
 #### `Monster:setForgeStack(stack: number)`
@@ -4436,6 +4456,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:getPvpMode()`
+
+- Returns: `number|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:getReservedCoins()`
 
 - Returns: `number|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`

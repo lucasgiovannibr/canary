@@ -39,6 +39,9 @@ private:
 	static int luaGameGetGameState(lua_State* L);
 	static int luaGameSetGameState(lua_State* L);
 
+	static int luaGameProcessCharacterAuctions(lua_State* L);
+	static int luaGameCancelCharacterAuction(lua_State* L);
+
 	static int luaGameGetWorldType(lua_State* L);
 	static int luaGameSetWorldType(lua_State* L);
 

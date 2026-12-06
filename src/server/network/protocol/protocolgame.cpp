@@ -32,6 +32,7 @@
 #include "creatures/players/components/player_forge_history.hpp"
 #include "creatures/players/components/pvp/expert_pvp.hpp"
 #include "enums/player_icons.hpp"
+#include "game/character_auction/character_auction.hpp"
 #include "game/game.hpp"
 #include "game/modal_window/modal_window.hpp"
 #include "game/scheduling/dispatcher.hpp"
@@ -209,6 +210,10 @@ namespace {
 
 	[[nodiscard]] bool itemTypeHasSubtype(uint16_t itemId) {
 		return Item::items.hasItemType(itemId) && Item::items[itemId].hasSubType();
+	}
+
+	[[nodiscard]] bool itemHasUpgradeClassification(uint16_t itemId) {
+		return Item::items.hasItemType(itemId) && Item::items[itemId].upgradeClassification > 0;
 	}
 
 	[[nodiscard]] std::string getMarketDetailImbuementEffect(uint16_t itemId) {
@@ -1001,6 +1006,12 @@ void ProtocolGame::login(const std::string &name, uint32_t accountId, OperatingS
 
 		if (IOBan::isPlayerNamelocked(player->getGUID())) {
 			disconnectClient("Your character has been namelocked.");
+			return;
+		}
+
+		// Wording of a print of the official client (2021, window "Sorry"); ASSUMED(15.40): unchanged in 15.40.
+		if (g_characterAuction().isPlayerOnAuction(player->getGUID())) {
+			disconnectClient("You cannot log in with an auctioned character!");
 			return;
 		}
 
@@ -3372,32 +3383,92 @@ void ProtocolGame::parseContainerAction(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseCharacterTradeConfigurationAction(NetworkMessage &msg) {
-	const auto action = msg.getByte(true);
-	if (action == 2 || action == 3) {
-		msg.get<uint32_t>();
-		msg.get<uint32_t>();
+	// Packet 0x76 of the 15.40 client: u8 action; actions 2 and 3 carry the chosen configuration.
+	const auto action = msg.getByte();
+	CharacterAuctionRequest request;
+	if (action == static_cast<uint8_t>(CharacterAuctionAction::CheckConfiguration) || action == static_cast<uint8_t>(CharacterAuctionAction::ConfirmConfiguration)) {
+		request.minimumBid = msg.get<uint32_t>();
+		request.endTimestamp = msg.get<uint32_t>();
 
-		const auto sourceItemCount = msg.getByte(true);
-		for (uint8_t index = 0; index < sourceItemCount; ++index) {
-			const auto itemId = msg.get<uint16_t>();
-			if (itemTypeHasSubtype(itemId)) {
-				msg.getByte(true);
+		// The tier byte only follows items with an upgrade classification, as in the other item packets.
+		const auto readItems = [&msg](std::vector<std::pair<uint16_t, uint8_t>> &list) {
+			const auto count = msg.getByte();
+			list.reserve(count);
+			for (uint8_t index = 0; index < count; ++index) {
+				const auto itemId = msg.get<uint16_t>();
+				uint8_t tier = 0;
+				if (itemHasUpgradeClassification(itemId)) {
+					tier = msg.getByte();
+				}
+				list.emplace_back(itemId, tier);
 			}
-		}
+		};
+		readItems(request.items);
+		readItems(request.storeItems);
 
-		const auto targetItemCount = msg.getByte(true);
-		for (uint8_t index = 0; index < targetItemCount; ++index) {
-			const auto itemId = msg.get<uint16_t>();
-			if (itemTypeHasSubtype(itemId)) {
-				msg.getByte(true);
-			}
-		}
-
-		const auto storeItemCount = msg.getByte(true);
-		for (uint8_t index = 0; index < storeItemCount; ++index) {
-			msg.get<uint16_t>();
+		const auto highlightCount = msg.getByte();
+		request.highlights.reserve(highlightCount);
+		for (uint8_t index = 0; index < highlightCount; ++index) {
+			request.highlights.push_back(msg.get<uint16_t>());
 		}
 	}
+
+	if (!player || oldProtocol || player->isRemoved() || action > static_cast<uint8_t>(CharacterAuctionAction::ConfirmConfiguration)) {
+		return;
+	}
+
+	// Each action reads the whole character, so a repeated request is ignored for a moment.
+	const auto now = OTSYS_TIME();
+	if (now < m_characterTradeCooldownTime[action]) {
+		return;
+	}
+	m_characterTradeCooldownTime[action] = now + 500;
+
+	auto &auction = g_characterAuction();
+	switch (static_cast<CharacterAuctionAction>(action)) {
+		case CharacterAuctionAction::RequestConditions:
+			sendCharacterTradeData(CharacterAuctionWire::encodeBaseData(auction.getBaseData(player)));
+			break;
+
+		case CharacterAuctionAction::RequestItemsAndHighlights:
+			sendCharacterTradeData(CharacterAuctionWire::encodeItems(CharacterAuctionDataType::Items, auction.collectItems(player), itemHasUpgradeClassification));
+			sendCharacterTradeData(CharacterAuctionWire::encodeItems(CharacterAuctionDataType::StoreItems, auction.collectStoreItems(player), itemHasUpgradeClassification));
+			sendCharacterTradeData(CharacterAuctionWire::encodeHighlights(auction.collectHighlights(player)));
+			break;
+
+		case CharacterAuctionAction::CheckConfiguration:
+			sendCharacterTradeData(CharacterAuctionWire::encodeSummary(auction.getSettings().fee, auction.checkConfiguration(player, request)));
+			break;
+
+		case CharacterAuctionAction::ConfirmConfiguration: {
+			const auto result = auction.createAuction(player, request);
+			if (!result.created) {
+				sendCharacterTradeData(CharacterAuctionWire::encodeSummary(auction.getSettings().fee, result.errors));
+				break;
+			}
+
+			// ASSUMED(15.40): on success the server ends the session with the reason "character trade" (4).
+			// The character is saved and leaves the game: it cannot be used while it is on auction.
+			(void)g_creatureEvents().playerLogout(player);
+			acceptPackets = false;
+			clearReusableSessionHints();
+			sendSessionEndInformation(SESSION_END_CHARACTER_TRADE);
+			g_game().removeCreature(player, true);
+			break;
+		}
+	}
+}
+
+void ProtocolGame::sendCharacterTradeData(const std::vector<uint8_t> &payload) {
+	if (!player || oldProtocol || payload.empty()) {
+		return;
+	}
+
+	// Packet 0x80 (CHARACTER_TRADE_CONFIGURATION); the payload starts with the data type.
+	NetworkMessage msg;
+	msg.addByte(0x80);
+	msg.addBytes(reinterpret_cast<const char*>(payload.data()), payload.size());
+	writeToOutputBuffer(msg);
 }
 
 void ProtocolGame::parseJoinAggression(NetworkMessage &msg) {
@@ -6983,7 +7054,7 @@ void ProtocolGame::sendCoinBalance() {
 	msg.add<uint32_t>(player->coinTransferableBalance); // Transferable Coins
 
 	if (!oldProtocol) {
-		msg.add<uint32_t>(player->coinBalance); // Reserved Auction Coins
+		msg.add<uint32_t>(player->coinReservedBalance); // Coins reserved by Character Auctions
 	}
 
 	writeToOutputBuffer(msg);
@@ -7003,6 +7074,7 @@ void ProtocolGame::updateCoinBalance() {
 
 				threadPlayer->coinBalance = coins;
 				threadPlayer->coinTransferableBalance = transferCoins;
+				threadPlayer->coinReservedBalance = g_characterAuction().getReservedCoins(threadPlayer->getAccountId());
 				threadPlayer->sendCoinBalance();
 			}
 		},

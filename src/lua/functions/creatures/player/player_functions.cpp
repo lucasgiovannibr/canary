@@ -19,6 +19,7 @@
 #include "creatures/players/player.hpp"
 #include "creatures/players/vocations/vocation.hpp"
 #include "server/network/protocol/protocolgame.hpp"
+#include "game/character_auction/character_auction.hpp"
 #include "game/game.hpp"
 #include "game/scheduling/save_manager.hpp"
 #include "io/iobestiary.hpp"
@@ -326,6 +327,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "removeTibiaCoins", PlayerFunctions::luaPlayerRemoveTibiaCoins);
 
 	Lua::registerMethod(L, "Player", "getTransferableCoins", PlayerFunctions::luaPlayerGetTransferableCoins);
+	Lua::registerMethod(L, "Player", "getReservedCoins", PlayerFunctions::luaPlayerGetReservedCoins);
 	Lua::registerMethod(L, "Player", "addTransferableCoins", PlayerFunctions::luaPlayerAddTransferableCoins);
 	Lua::registerMethod(L, "Player", "removeTransferableCoins", PlayerFunctions::luaPlayerRemoveTransferableCoins);
 	Lua::registerMethod(L, "Player", "removeTransferableAndTibiaCoins", PlayerFunctions::luaPlayerRemoveTransferableAndTibiaCoins);
@@ -3291,6 +3293,19 @@ int PlayerFunctions::luaPlayerGetTransferableCoins(lua_State* L) {
 		lua_pushnumber(L, coins);
 	}
 
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetReservedCoins(lua_State* L) {
+	// player:getReservedCoins()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player || !player->getAccount()) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_pushnumber(L, g_characterAuction().getReservedCoins(player->getAccountId()));
 	return 1;
 }
 

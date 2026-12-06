@@ -17,8 +17,10 @@
 #include "creatures/players/stash_definitions.hpp"
 
 #ifndef USE_PRECOMPILED_HEADERS
+	#include <array>
 	#include <optional>
 	#include <string>
+	#include <vector>
 #endif
 
 enum class PlayerIcon : uint8_t;
@@ -205,6 +207,7 @@ private:
 	void parseStartOfflineTraining(NetworkMessage &msg);
 	void parseContainerAction(NetworkMessage &msg);
 	void parseCharacterTradeConfigurationAction(NetworkMessage &msg);
+	void sendCharacterTradeData(const std::vector<uint8_t> &payload);
 	void parseJoinAggression(NetworkMessage &msg);
 	void parseEditGuildMessage(NetworkMessage &msg);
 	void parseGetTextForReport(NetworkMessage &msg);
@@ -648,6 +651,7 @@ private:
 	bool m_isLivestreamBroadcaster = false;
 	bool m_isLivestreamViewer = false;
 	int64_t m_livestreamMessageCooldownTime = 0;
+	std::array<int64_t, 4> m_characterTradeCooldownTime = {};
 	uint32_t m_livestreamMessageCount = 0;
 
 	// ProtocolGame instances are per-connection and handled on the connection thread,

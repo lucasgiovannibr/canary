@@ -17,6 +17,7 @@
 #include "creatures/players/storages/storages.hpp"
 #include "database/databasemanager.hpp"
 #include "declarations.hpp"
+#include "game/character_auction/character_auction.hpp"
 #include "game/game.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "game/scheduling/events_scheduler.hpp"
@@ -498,6 +499,12 @@ void CanaryServer::initializeDatabase() {
 	}
 
 	DatabaseManager::updateDatabase();
+
+	// Before anything is loaded: auctions that ended while the server was off are settled and the sold
+	// characters change account before any of their data (hirelings, marriages) reaches memory.
+	if (g_characterAuction().isEnabled()) {
+		g_characterAuction().processAuctions();
+	}
 
 	if (g_configManager().getBoolean(OPTIMIZE_DATABASE)
 	    && !DatabaseManager::optimizeTables()) {

@@ -169,6 +169,7 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, WARN_UNSAFE_SCRIPTS, "warnUnsafeScripts", true);
 	loadBoolConfig(L, XP_DISPLAY_MODE, "experienceDisplayRates", true);
 	loadBoolConfig(L, CYCLOPEDIA_HOUSE_AUCTION, "toggleCyclopediaHouseAuction", true);
+	loadBoolConfig(L, CHARACTER_AUCTION_ENABLED, "characterAuctionEnabled", true);
 	loadBoolConfig(L, LEAVE_PARTY_ON_DEATH, "leavePartyOnDeath", false);
 
 	loadFloatConfig(L, BESTIARY_RATE_CHARM_SHOP_PRICE, "bestiaryRateCharmShopPrice", 1.0);
@@ -287,6 +288,12 @@ bool ConfigManager::load() {
 	loadIntConfig(L, HAZARD_PODS_TIME_TO_DAMAGE, "hazardPodsTimeToDamage", 2000);
 	loadIntConfig(L, HAZARD_PODS_TIME_TO_SPAWN, "hazardPodsTimeToSpawn", 4000);
 	loadIntConfig(L, HAZARD_SPAWN_PLUNDER_MULTIPLIER, "hazardSpawnPlunderMultiplier", 25);
+	loadIntConfig(L, CHARACTER_AUCTION_COMMISSION_PERCENT, "characterAuctionCommissionPercent", 12);
+	loadIntConfig(L, CHARACTER_AUCTION_FEE, "characterAuctionFee", 50);
+	loadIntConfig(L, CHARACTER_AUCTION_MAX_DAYS, "characterAuctionMaxDays", 28);
+	loadIntConfig(L, CHARACTER_AUCTION_MIN_BID, "characterAuctionMinBid", 57);
+	loadIntConfig(L, CHARACTER_AUCTION_MIN_DAYS, "characterAuctionMinDays", 1);
+	loadIntConfig(L, CHARACTER_AUCTION_MIN_LEVEL, "characterAuctionMinLevel", 8);
 	loadIntConfig(L, DAYS_TO_CLOSE_BID, "daysToCloseBid", 7);
 	loadIntConfig(L, HOUSE_BUY_LEVEL, "houseBuyLevel", 0);
 	loadIntConfig(L, HOUSE_LOSE_AFTER_INACTIVITY, "houseLoseAfterInactivity", 0);

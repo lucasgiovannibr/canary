@@ -74,6 +74,9 @@
     <ClInclude Include="..\src\game\functions\game_reload.hpp" />
     <ClInclude Include="..\src\game\game.hpp" />
     <ClInclude Include="..\src\game\bank\bank.hpp" />
+    <ClInclude Include="..\src\game\character_auction\character_auction.hpp" />
+    <ClInclude Include="..\src\game\character_auction\character_auction_rules.hpp" />
+    <ClInclude Include="..\src\game\character_auction\character_auction_wire.hpp" />
     <ClInclude Include="..\src\game\zones\zone.hpp" />
     <ClInclude Include="..\src\game\game_definitions.hpp" />
     <ClInclude Include="..\src\game\movement\position.hpp" />
@@ -315,6 +318,10 @@
     <ClCompile Include="..\src\game\functions\game_reload.cpp" />
     <ClCompile Include="..\src\game\game.cpp" />
     <ClCompile Include="..\src\game\bank\bank.cpp" />
+    <ClCompile Include="..\src\game\character_auction\character_auction.cpp" />
+    <ClCompile Include="..\src\game\character_auction\character_auction_cycle.cpp" />
+    <ClCompile Include="..\src\game\character_auction\character_auction_rules.cpp" />
+    <ClCompile Include="..\src\game\character_auction\character_auction_wire.cpp" />
     <ClCompile Include="..\src\game\scheduling\task.cpp" />
     <ClCompile Include="..\src\game\scheduling\save_manager.cpp" />
     <ClCompile Include="..\src\game\zones\zone.cpp" />

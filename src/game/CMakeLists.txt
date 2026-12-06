@@ -3,6 +3,10 @@ target_sources(
     PRIVATE functions/game_reload.cpp
             game.cpp
             bank/bank.cpp
+            character_auction/character_auction.cpp
+            character_auction/character_auction_cycle.cpp
+            character_auction/character_auction_rules.cpp
+            character_auction/character_auction_wire.cpp
             movement/position.cpp
             movement/teleport.cpp
             scheduling/events_scheduler.cpp

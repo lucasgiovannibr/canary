@@ -1837,6 +1837,7 @@ private:
 	int32_t m_deathTime = 0;
 	uint32_t coinBalance = 0;
 	uint32_t coinTransferableBalance = 0;
+	uint32_t coinReservedBalance = 0;
 	uint16_t xpBoostTime = 0;
 	uint8_t randomMount = 0;
 
@@ -1979,6 +1980,7 @@ private:
 	friend class PlayerCyclopedia;
 	friend class PlayerTitle;
 	friend class PlayerVIP;
+	friend class CharacterAuction;
 	friend class PlayerAttachedEffects;
 	friend class PlayerStorage;
 	friend class PlayerForgeHistory;

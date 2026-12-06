@@ -713,6 +713,10 @@ Game = {}
 ---@return boolean
 function Game.addInfluencedMonster(monster, stack) end
 
+---@param auctionId number
+---@return boolean|string
+function Game.cancelCharacterAuction(auctionId) end
+
 ---@param id number
 ---@return nil|Charm
 function Game.createBestiaryCharm(id) end
@@ -947,6 +951,10 @@ function Game.loadMapChunk(path, position, remove) end
 ---@param monsterId number
 ---@return number
 function Game.makeFiendishMonster(monsterId) end
+
+---@param ... any
+---@return table|nil
+function Game.processCharacterAuctions(...) end
 
 ---@param id number
 ---@param name string
@@ -1850,6 +1858,9 @@ function Monster:getTimeToChangeFiendish() end
 ---@return nil|MonsterType
 function Monster:getType() end
 
+---@return boolean|nil
+function Monster:hasBosstiaryProgress() end
+
 ---@param hazard? boolean
 ---@return boolean|nil
 function Monster:hazard(hazard) end
@@ -1920,6 +1931,10 @@ function Monster:searchTarget(searchType) end
 ---@param creature Creature
 ---@return boolean|nil
 function Monster:selectTarget(creature) end
+
+---@param enabled boolean
+---@return boolean
+function Monster:setBosstiaryProgress(enabled) end
 
 ---@param stack number
 ---@return boolean
@@ -3497,6 +3512,9 @@ function Player:getPronoun() end
 
 ---@return number|nil
 function Player:getPvpMode() end
+
+---@return number|nil
+function Player:getReservedCoins() end
 
 ---@param rewardId number
 ---@param autoCreate? boolean
