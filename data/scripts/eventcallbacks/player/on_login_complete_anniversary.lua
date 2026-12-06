@@ -1,4 +1,5 @@
--- Sends the Anniversary Calendar to OTClient 15.40 at login, and opens it once a day
+-- Sends the Anniversary Calendar to OTClient 15.40 at login and opens it at every login while there is a reward
+-- to claim; once everything available is claimed it stays closed until the next day unlocks
 local callback = EventCallback("AnniversaryCalendarPlayerOnLoginComplete")
 
 function callback.playerOnLoginComplete(player)
@@ -6,13 +7,7 @@ function callback.playerOnLoginComplete(player)
 	if not calendar then
 		return
 	end
-	local today = os.date("%Y-%m-%d")
-	local kv = player:kv():scoped("anniversary-calendar")
-	local open = kv:get("last-open") ~= today
-	if open then
-		kv:set("last-open", today)
-	end
-	calendar.send(player, open)
+	calendar.send(player, calendar.hasClaimable(player))
 end
 
 callback:register()

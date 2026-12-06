@@ -5466,15 +5466,16 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	addCyclopediaSkills(player, msg, SKILL_LIFE_LEECH_AMOUNT, skilsEquipment[SKILL_LIFE_LEECH_AMOUNT]);
 	addCyclopediaSkills(player, msg, SKILL_MANA_LEECH_AMOUNT, skilsEquipment[SKILL_MANA_LEECH_AMOUNT]);
 
-	const double onslaughtTotal = getForgeSkillStat(CONST_SLOT_LEFT);
+	const double onslaughtForge = getForgeSkillStat(CONST_SLOT_LEFT);
 	const double onslaughtEquipment = getForgeSkillStat(CONST_SLOT_LEFT, false);
-	msg.addDouble(onslaughtTotal); // Onslaught Total
+	const double onslaughtReward = player->getRewardMonthBonus("onslaught") / 100.;
+	msg.addDouble(onslaughtForge + onslaughtReward); // Onslaught Total
 	msg.addDouble(onslaughtEquipment);
-	msg.addDouble(onslaughtTotal - onslaughtEquipment);
+	msg.addDouble(onslaughtForge - onslaughtEquipment);
 	msg.addDouble(0.0); // NOTHING
-	// 15.40: fifth value of the group, the Reward of the Month bonus (not implemented here).
+	// 15.40: fifth value of the group, the Reward of the Month bonus (Anniversary Calendar).
 	// ASSUMED(15.40): its place inside the group; sent last.
-	msg.addDouble(0.0);
+	msg.addDouble(onslaughtReward);
 
 	msg.addDouble(player->getCleavePercent() / 100.);
 
@@ -5714,13 +5715,14 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_DEFENCESTATS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	const double dodgeTotal = getForgeSkillStat(CONST_SLOT_ARMOR) + player->wheel().getStat(WheelStat_t::DODGE);
+	const double dodgeReward = player->getRewardMonthBonus("ruse") / 100.;
+	const double dodgeTotal = getForgeSkillStat(CONST_SLOT_ARMOR) + player->wheel().getStat(WheelStat_t::DODGE) + dodgeReward;
 	msg.addDouble(dodgeTotal);
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR) - getForgeSkillStat(CONST_SLOT_ARMOR, false));
 	msg.addDouble(0.00);
 	msg.addDouble(player->wheel().getStat(WheelStat_t::DODGE));
-	msg.addDouble(0.0); // 15.40: Reward of the Month bonus, ASSUMED(15.40) place (last of the group)
+	msg.addDouble(dodgeReward); // 15.40: Reward of the Month bonus, ASSUMED(15.40) place (last of the group)
 
 	msg.add<uint32_t>(player->getMagicShieldCapacityFlat() * (1 + player->getMagicShieldCapacityPercent()));
 	msg.add<uint16_t>(static_cast<uint16_t>(player->getMagicShieldCapacityFlat())); // Direct bonus
@@ -5773,26 +5775,29 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_MISCSTATS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	const double momentumTotal = getForgeSkillStat(CONST_SLOT_HEAD) + player->wheel().getBonusData().momentum;
+	const double momentumReward = player->getRewardMonthBonus("momentum") / 100.;
+	const double transcendenceReward = player->getRewardMonthBonus("transcendence") / 100.;
+	const double amplificationReward = player->getRewardMonthBonus("amplification") / 100.;
+	const double momentumTotal = getForgeSkillStat(CONST_SLOT_HEAD) + player->wheel().getBonusData().momentum + momentumReward;
 	msg.addDouble(momentumTotal);
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD) - getForgeSkillStat(CONST_SLOT_HEAD, false));
 	msg.addDouble(player->wheel().getBonusData().momentum);
 	msg.addDouble(0.00);
-	// 15.40: every forge group has one more value, the Reward of the Month bonus (not implemented here).
+	// 15.40: every forge group has one more value, the Reward of the Month bonus (Anniversary Calendar).
 	// ASSUMED(15.40): its place inside each group; sent last.
-	msg.addDouble(0.0);
+	msg.addDouble(momentumReward);
 
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS));
+	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) + transcendenceReward);
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) - getForgeSkillStat(CONST_SLOT_LEGS, false));
 	msg.addDouble(0.09);
-	msg.addDouble(0.0);
+	msg.addDouble(transcendenceReward);
 
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
+	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false) + amplificationReward);
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
 	msg.addDouble(0.00);
-	msg.addDouble(0.0);
+	msg.addDouble(amplificationReward);
 
 	uint8_t haveBlesses = 0;
 	for (auto bless : magic_enum::enum_values<Blessings>()) {
@@ -11234,11 +11239,9 @@ double ProtocolGame::getForgeSkillStat(Slots_t slot, bool applyAmplification /*=
 		}
 	}
 
-	if (applyAmplification) {
-		const auto &boots = player->getInventoryItem(CONST_SLOT_FEET);
-		if (slot != CONST_SLOT_FEET && boots) {
-			skill *= 1 + (boots->getAmplificationChance() / 100);
-		}
+	if (applyAmplification && slot != CONST_SLOT_FEET) {
+		// boots plus the Anniversary Calendar bonus
+		skill *= 1 + (player->getAmplificationPercent() / 100);
 	}
 
 	return skill / 100;

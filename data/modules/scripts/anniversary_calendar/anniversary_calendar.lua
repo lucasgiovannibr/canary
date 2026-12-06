@@ -1,21 +1,52 @@
--- Anniversary Calendar (Winter Update 2026), only for OTClient 15.40: one reward per day from December 1 to January 7, a
--- bonus of +1% XP for each reward claimed and the Anniversary Mount for 30 claims.
+-- Anniversary Calendar (Winter Update 2026; "Reward of the Month" inside the official client), only for OTClient 15.40:
+-- one reward per day from December 1 to January 7, +1% XP for each reward claimed (up to 30) and the Anniversary Mount
+-- for 30 claims.
 --
 -- Packet 0x5A (server -> client), the layout of the official 15.40 client (client.exe, functions 140676940 and 140567270):
 --   bool open (1 shows the window), u8 claims, u8 required claims, u8 days,
 --   per day: u8 n, n x { s32 amount, u8 unit character ('%' shows a percentage, 'x' a multiplier), string tooltip text,
 --            u8 reward type }, u8 state (0 locked, 1 available, 2 claimed, 3 expired: ASSUMED(15.40)), bool (the client
---            asks a confirmation before claiming when it is 1: we send 0), bool isToday (ASSUMED(15.40)), bool hasTimer,
+--            asks a confirmation before claiming when it is 1), bool isToday (ASSUMED(15.40)), bool hasTimer,
 --            [u32 seconds: for a locked day the time until it unlocks, for an available one the time left to claim it]
 -- The date of each day is not sent: the client has the titles "December 01" to "January 09" and uses the index.
--- The reward type numbers (our KIND table) are ASSUMED(15.40): the official table of 14 types was not decoded.
+-- A percentage goes in tenths (the client divides the amount by 10.0): 35 = 3.5%, 1000 = 100%.
+-- The reward type numbers are the official ones (enum table of client.exe, 15.40).
 -- Packet 0x5E (client -> server): u8 index of the day (0 = first day).
 AnniversaryCalendar = AnniversaryCalendar or {}
 
 local SERVER_PACKET = 0x5A
 local CLIENT_PACKET = 0x5E
 
-local KIND = { cosmeticTokens = 1, proficiencyXp = 2, huntingPoints = 3, transcendence = 4, presents = 5, preyWildcards = 6 }
+local KIND = {
+	bountyPoints = 0,
+	cosmeticTokens = 1,
+	preyWildcards = 2,
+	proficiencyXp = 3,
+	huntingPoints = 4,
+	presents = 5,
+	bonusLoot = 6,
+	bestiaryProgress = 7,
+	bountyTaskXp = 8,
+	transcendence = 9,
+	onslaught = 10,
+	ruse = 11,
+	momentum = 12,
+	amplification = 13,
+}
+
+-- Temporary bonuses: the KV key of each one (player KV "anniversary-calendar", "buff-<key>" = percentage). The C++ reads
+-- the forge ones, the bestiary and the proficiency (Player::getRewardMonthBonus); the loot and the bounty XP are read here.
+local BUFF_KEY = {
+	[KIND.proficiencyXp] = "proficiency-xp",
+	[KIND.bonusLoot] = "loot",
+	[KIND.bestiaryProgress] = "bestiary",
+	[KIND.bountyTaskXp] = "bounty-xp",
+	[KIND.transcendence] = "transcendence",
+	[KIND.onslaught] = "onslaught",
+	[KIND.ruse] = "ruse",
+	[KIND.momentum] = "momentum",
+	[KIND.amplification] = "amplification",
+}
 
 AnniversaryCalendar.config = {
 	startYear = 2026,
@@ -23,35 +54,124 @@ AnniversaryCalendar.config = {
 	startDay = 1,
 	days = 38, -- December 1 to January 7
 	requiredClaims = 30,
-	claimWindow = 2 * 86400, -- each reward can be claimed for two days after it unlocks
+	claimWindow = 2 * 86400, -- the reward of the day and the one of the day before
 	xpPercentPerClaim = 1,
-	proficiencyBoostSeconds = 2 * 3600,
+	maxXpPercent = 30,
+	xpEnd = { year = 2027, month = 1, day = 15 }, -- the XP bonus ends at the server save of this day
+	buffSeconds = 2 * 3600, -- counted only while the character has the battle sign
+	buffTick = 5,
 	presentItemId = 3599, -- candy cane
 }
 
--- The first six days follow the screenshots of the official client; the rest repeats the same kinds (our own list)
-local PATTERN = {
-	{ kind = KIND.cosmeticTokens, amount = 5, text = "Cosmetic Reward Tokens" },
-	{ kind = KIND.proficiencyXp, amount = 100, text = "Weapon Proficiency XP for 2h" },
-	{ kind = KIND.huntingPoints, amount = 1000, text = "Hunting Task Points" },
-	{ kind = KIND.transcendence, amount = 1, text = "Transcendence for 2h" },
-	{ kind = KIND.cosmeticTokens, amount = 5, text = "Cosmetic Reward Tokens" },
-	{ kind = KIND.presents, amount = 2, text = "Presents from Santa Claus" },
+local function tokens()
+	return { { kind = KIND.cosmeticTokens, amount = 5, text = "Cosmetic Reward Tokens" } }
+end
+local function wildcards()
+	return { { kind = KIND.preyWildcards, amount = 3, text = "Prey Wildcards" } }
+end
+local function huntingPoints()
+	return { { kind = KIND.huntingPoints, amount = 1000, text = "Hunting Task Points" } }
+end
+local function bountyPoints()
+	return { { kind = KIND.bountyPoints, amount = 200, text = "Bounty Points" } }
+end
+local function buff(kind, percent, text)
+	return { { kind = kind, amount = percent, text = text .. " for 2h" } }
+end
+local function loot()
+	return buff(KIND.bonusLoot, 50, "Bonus Loot")
+end
+local function bestiary()
+	return buff(KIND.bestiaryProgress, 50, "Extra Bestiary Progress Chance")
+end
+local function proficiency()
+	return buff(KIND.proficiencyXp, 100, "Weapon Proficiency XP")
+end
+local function bountyXp()
+	return buff(KIND.bountyTaskXp, 100, "Bounty Task XP")
+end
+local function forgeCombo()
+	return {
+		{ kind = KIND.onslaught, amount = 1.5, text = "Onslaught" },
+		{ kind = KIND.ruse, amount = 1.5, text = "Ruse" },
+		{ kind = KIND.momentum, amount = 6, text = "Momentum" },
+		{ kind = KIND.transcendence, amount = 0.4, text = "Transcendence" },
+		{ kind = KIND.amplification, amount = 9, text = "Amplification for 2h" },
+	}
+end
+local function finale()
+	local list = {
+		{ kind = KIND.bonusLoot, amount = 50, text = "Bonus Loot" },
+		{ kind = KIND.bountyTaskXp, amount = 100, text = "Bounty Task XP" },
+		{ kind = KIND.proficiencyXp, amount = 100, text = "Weapon Proficiency XP" },
+		{ kind = KIND.bestiaryProgress, amount = 50, text = "Extra Bestiary Progress Chance" },
+	}
+	for _, entry in ipairs(forgeCombo()) do
+		list[#list + 1] = entry
+	end
+	return list
+end
+
+-- Days 1 to 6 follow the screenshots of the official client. ASSUMED(15.40): days 7 to 38 and every value come from a
+-- single fan page (tibia.gg, read on 2026-12-05); the official news and the wikis could not be read.
+local DAYS = {
+	tokens(), -- December 01
+	proficiency(),
+	huntingPoints(),
+	buff(KIND.transcendence, 1, "Transcendence"),
+	tokens(),
+	{ { kind = KIND.presents, amount = 2, text = "Presents from Santa Claus" } },
+	loot(),
+	wildcards(),
+	buff(KIND.onslaught, 4, "Onslaught"),
+	tokens(), -- December 10
+	bestiary(),
+	tokens(),
+	bountyPoints(),
+	forgeCombo(),
+	tokens(),
+	buff(KIND.momentum, 13, "Momentum"),
+	wildcards(),
+	bountyXp(),
+	tokens(),
+	buff(KIND.amplification, 25, "Amplification"), -- December 20
+	bountyPoints(),
+	loot(),
+	wildcards(),
+	proficiency(),
+	huntingPoints(),
+	forgeCombo(),
+	tokens(),
+	buff(KIND.ruse, 3.5, "Ruse"),
+	tokens(),
+	loot(), -- December 30
+	wildcards(),
+	bountyXp(), -- January 01
+	huntingPoints(),
+	forgeCombo(),
+	bountyPoints(),
+	bestiary(),
+	tokens(),
+	finale(), -- January 07
 }
 
-local function reward(day)
-	return PATTERN[((day - 1) % #PATTERN) + 1]
+local function rewards(day)
+	return DAYS[day] or {}
+end
+
+-- every day starts at the server save
+local function saveOffset()
+	local hour, minute = tostring(configManager.getString(configKeys.GLOBAL_SERVER_SAVE_TIME) or ""):match("^(%d+):(%d+)")
+	return (tonumber(hour) or 0) * 3600 + (tonumber(minute) or 0) * 60
 end
 
 local function startTime()
 	local config = AnniversaryCalendar.config
-	return os.time({ year = config.startYear, month = config.startMonth, day = config.startDay, hour = 0, min = 0, sec = 0 })
+	return os.time({ year = config.startYear, month = config.startMonth, day = config.startDay, hour = 0, min = 0, sec = 0 }) + saveOffset()
 end
 
--- Unit character sent with each amount: '%' for percentages, 'x' (the client writes "5 x text") for counts
 local UNIT_PERCENT = string.byte("%")
 local UNIT_COUNT = string.byte("x")
-local PERCENT_KINDS = { [KIND.proficiencyXp] = true, [KIND.transcendence] = true }
 
 local function scoped(player)
 	return player:kv():scoped("anniversary-calendar")
@@ -74,6 +194,15 @@ local function countClaims(claimed)
 	return total
 end
 
+local function isTemporary(list)
+	for _, entry in ipairs(list) do
+		if BUFF_KEY[entry.kind] then
+			return true
+		end
+	end
+	return false
+end
+
 -- 0 locked, 1 available, 2 claimed, 3 expired; the second value is the seconds for the timer
 local function dayState(index, now, claimed)
 	if claimed[tostring(index)] then
@@ -90,11 +219,52 @@ local function dayState(index, now, claimed)
 	return 1, expire - now
 end
 
+-- true while the player has a reward that can be claimed now (today's or yesterday's)
+function AnniversaryCalendar.hasClaimable(player)
+	if not isOtClient(player) then
+		return false
+	end
+	local now = os.time()
+	local claimed = claimedDays(player)
+	for index = 0, AnniversaryCalendar.config.days - 1 do
+		if dayState(index, now, claimed) == 1 then
+			return true
+		end
+	end
+	return false
+end
+
 function AnniversaryCalendar.getXpPercent(player)
 	if not isOtClient(player) then
 		return 0
 	end
-	return countClaims(claimedDays(player)) * AnniversaryCalendar.config.xpPercentPerClaim
+	local config = AnniversaryCalendar.config
+	local finish = config.xpEnd
+	if os.time() >= os.time({ year = finish.year, month = finish.month, day = finish.day, hour = 0, min = 0, sec = 0 }) + saveOffset() then
+		return 0
+	end
+	return math.min(config.maxXpPercent, countClaims(claimedDays(player)) * config.xpPercentPerClaim)
+end
+
+-- Seconds left of the temporary bonus (0 = none)
+function AnniversaryCalendar.getBuffSeconds(player)
+	return math.max(0, tonumber(scoped(player):get("buff-seconds")) or 0)
+end
+
+-- Percentage of one temporary bonus ("loot", "bounty-xp", ...), 0 without an active bonus
+function AnniversaryCalendar.getBuffPercent(player, key)
+	if AnniversaryCalendar.getBuffSeconds(player) <= 0 then
+		return 0
+	end
+	return math.max(0, tonumber(scoped(player):get("buff-" .. key)) or 0)
+end
+
+local function clearBuff(player)
+	local kv = scoped(player)
+	for _, key in pairs(BUFF_KEY) do
+		kv:remove("buff-" .. key)
+	end
+	kv:remove("buff-seconds")
 end
 
 function AnniversaryCalendar.send(player, open)
@@ -104,6 +274,7 @@ function AnniversaryCalendar.send(player, open)
 	local config = AnniversaryCalendar.config
 	local now = os.time()
 	local claimed = claimedDays(player)
+	local buffActive = AnniversaryCalendar.getBuffSeconds(player) > 0
 	local msg = NetworkMessage()
 	msg:addByte(SERVER_PACKET)
 	msg:addByte(open and 1 or 0)
@@ -112,12 +283,15 @@ function AnniversaryCalendar.send(player, open)
 	msg:addByte(config.days)
 	local lockedShown = false
 	for index = 0, config.days - 1 do
-		local entry = reward(index + 1)
-		msg:addByte(1)
-		msg:addU32(entry.amount)
-		msg:addByte(PERCENT_KINDS[entry.kind] and UNIT_PERCENT or UNIT_COUNT)
-		msg:addString(entry.text)
-		msg:addByte(entry.kind)
+		local list = rewards(index + 1)
+		msg:addByte(#list)
+		for _, entry in ipairs(list) do
+			local percent = BUFF_KEY[entry.kind] ~= nil
+			msg:addU32(percent and math.floor(entry.amount * 10 + 0.5) or entry.amount)
+			msg:addByte(percent and UNIT_PERCENT or UNIT_COUNT)
+			msg:addString(entry.text)
+			msg:addByte(entry.kind)
+		end
 		local state, seconds = dayState(index, now, claimed)
 		if state == 0 then
 			-- as in the official client: only the next locked day shows the countdown
@@ -127,7 +301,8 @@ function AnniversaryCalendar.send(player, open)
 			lockedShown = true
 		end
 		msg:addByte(state)
-		msg:addByte(0) -- no confirmation before claiming
+		-- confirmation before claiming: a new temporary bonus replaces the one that is running
+		msg:addByte((state == 1 and buffActive and isTemporary(list)) and 1 or 0)
 		msg:addByte(state == 1 and 1 or 0) -- today's reward: the one that can be claimed now
 		msg:addByte(seconds and 1 or 0)
 		if seconds then
@@ -137,26 +312,42 @@ function AnniversaryCalendar.send(player, open)
 	msg:sendToPlayer(player)
 end
 
-local function grant(player, entry)
+local function grant(player, list)
 	local config = AnniversaryCalendar.config
-	if entry.kind == KIND.cosmeticTokens then
-		player:setCosmeticTokens(player:getCosmeticTokens() + entry.amount)
-	elseif entry.kind == KIND.huntingPoints then
-		player:addTaskHuntingPoints(entry.amount)
-	elseif entry.kind == KIND.proficiencyXp then
-		-- read by the weapon proficiency (weapon_proficiency.cpp): the gain is multiplied while it lasts
-		scoped(player):set("proficiency-boost-until", os.time() + config.proficiencyBoostSeconds)
-		scoped(player):set("proficiency-boost-percent", entry.amount)
-	elseif entry.kind == KIND.transcendence then
-		-- the effect of Transcendence does not exist in this server: only the timer is kept
-		scoped(player):set("transcendence-until", os.time() + config.proficiencyBoostSeconds)
-	elseif entry.kind == KIND.preyWildcards then
-		player:addPreyCards(entry.amount)
-	elseif entry.kind == KIND.presents then
-		local inbox = player:getStoreInbox()
-		local item = inbox and inbox:addItem(config.presentItemId, entry.amount)
-		if not item then
-			return false
+	-- what can fail goes first, so nothing is delivered twice on a new try
+	for _, entry in ipairs(list) do
+		if entry.kind == KIND.presents then
+			local inbox = player:getStoreInbox()
+			local item = inbox and inbox:addItem(config.presentItemId, entry.amount)
+			if not item then
+				return false
+			end
+		end
+	end
+	if isTemporary(list) then
+		-- ASSUMED(15.40): one temporary bonus at a time; the new one replaces the old one (the client asks first)
+		clearBuff(player)
+		local kv = scoped(player)
+		for _, entry in ipairs(list) do
+			local key = BUFF_KEY[entry.kind]
+			if key then
+				kv:set("buff-" .. key, entry.amount)
+			end
+		end
+		kv:set("buff-seconds", config.buffSeconds)
+	end
+	for _, entry in ipairs(list) do
+		if entry.kind == KIND.cosmeticTokens then
+			player:setCosmeticTokens(player:getCosmeticTokens() + entry.amount)
+		elseif entry.kind == KIND.huntingPoints then
+			player:addTaskHuntingPoints(entry.amount)
+		elseif entry.kind == KIND.preyWildcards then
+			player:addPreyCards(entry.amount)
+		elseif entry.kind == KIND.bountyPoints then
+			local taskboard = rawget(_G, "Taskboard")
+			if taskboard and taskboard.admin and taskboard.admin.adjustBountyPoints then
+				taskboard.admin.adjustBountyPoints(player, entry.amount)
+			end
 		end
 	end
 	return true
@@ -173,7 +364,7 @@ function AnniversaryCalendar.claim(player, index)
 		player:sendCancelMessage("This reward cannot be claimed now.")
 		return false
 	end
-	if not grant(player, reward(index + 1)) then
+	if not grant(player, rewards(index + 1)) then
 		player:sendCancelMessage("Something went wrong and we could not deliver your reward.")
 		return false
 	end
@@ -185,6 +376,23 @@ function AnniversaryCalendar.claim(player, index)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You are now eligible for the Anniversary Mount.")
 	end
 	return true
+end
+
+-- The time of the temporary bonus only runs with the battle sign
+function AnniversaryCalendar.tick(seconds)
+	for _, player in ipairs(Game.getPlayers()) do
+		local left = AnniversaryCalendar.getBuffSeconds(player)
+		if left > 0 and player:hasCondition(CONDITION_INFIGHT) then
+			left = left - seconds
+			if left <= 0 then
+				clearBuff(player)
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your Anniversary Calendar bonus has ended.")
+				AnniversaryCalendar.send(player, false)
+			else
+				scoped(player):set("buff-seconds", left)
+			end
+		end
+	end
 end
 
 function onRecvbyte(player, msg, byte)

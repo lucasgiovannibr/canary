@@ -864,7 +864,16 @@ return function(api)
 		if not task or task.state ~= api.taskState.completed then
 			return false
 		end
-		addExperience(player, state, task.experience)
+		-- Anniversary Calendar: temporary Bounty Task XP bonus
+		local bountyExperience = task.experience
+		local calendar = rawget(_G, "AnniversaryCalendar")
+		if calendar and type(calendar.getBuffPercent) == "function" then
+			local ok, percent = pcall(calendar.getBuffPercent, player, "bounty-xp")
+			if ok and (tonumber(percent) or 0) > 0 then
+				bountyExperience = math.floor(bountyExperience * (1 + percent / 100))
+			end
+		end
+		addExperience(player, state, bountyExperience)
 		addHighscore(player, "bounty_points_earned", task.bountyPoints)
 		state.general.bountyPoints = math.max(0, (state.general.bountyPoints or 0) + task.bountyPoints)
 		state.bounty.dailyRerolls = math.min(api.getRerollLimit(state), (state.bounty.dailyRerolls or 0) + 1)

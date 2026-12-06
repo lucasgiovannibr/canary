@@ -524,6 +524,18 @@ function Player:calculateLootFactor(monster)
 		end
 	end
 
+	-- Anniversary Calendar: temporary Bonus Loot
+	local calendar = rawget(_G, "AnniversaryCalendar")
+	if calendar and type(calendar.getBuffPercent) == "function" then
+		local ok, percent = pcall(calendar.getBuffPercent, self, "loot")
+		local calendarBonus = ok and (tonumber(percent) or 0) / 100 or 0
+		if calendarBonus > 0 then
+			factor = factor * (1 + calendarBonus)
+			local bonusText = string.format("anniversary calendar bonus %d%%", math.floor(calendarBonus * 100 + 0.5))
+			suffix = suffix == "" and bonusText or suffix .. ", " .. bonusText
+		end
+	end
+
 	return {
 		factor = factor,
 		msgSuffix = suffix,

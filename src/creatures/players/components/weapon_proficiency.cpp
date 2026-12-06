@@ -989,13 +989,10 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 
 	experience = scaleWeaponProficiencyExperienceGain(experience);
 
-	// Anniversary Calendar (Lua, data/modules/scripts/anniversary_calendar): a percentage on the gain until a time
-	const auto boostUntil = m_player.kv()->scoped("anniversary-calendar")->get("proficiency-boost-until");
-	if (boostUntil.has_value() && boostUntil.value().getNumber() > static_cast<double>(std::time(nullptr))) {
-		const auto boostPercent = m_player.kv()->scoped("anniversary-calendar")->get("proficiency-boost-percent");
-		if (boostPercent.has_value()) {
-			experience = static_cast<uint32_t>(std::llround(experience * (1.0 + boostPercent.value().getNumber() / 100.0)));
-		}
+	// Anniversary Calendar (Lua, data/modules/scripts/anniversary_calendar): a percentage on the gain while the
+	// temporary bonus runs
+	if (const double boostPercent = m_player.getRewardMonthBonus("proficiency-xp"); boostPercent > 0) {
+		experience = static_cast<uint32_t>(std::llround(experience * (1.0 + boostPercent / 100.0)));
 	}
 	if (experience == 0) {
 		return;

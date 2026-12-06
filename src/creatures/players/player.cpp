@@ -6660,6 +6660,11 @@ void Player::addBestiaryKill(const std::shared_ptr<MonsterType> &mType) {
 	if (isConcoctionActive(Concoction_t::BestiaryBetterment)) {
 		kills *= 2;
 	}
+	// Anniversary Calendar, Extra Bestiary Progress Chance. ASSUMED(15.40): the percentage is the chance of the kill
+	// counting twice.
+	if (const double extraChance = getRewardMonthBonus("bestiary"); extraChance > 0 && uniform_random(1, 100) <= extraChance) {
+		kills *= 2;
+	}
 	g_iobestiary().addBestiaryKill(getPlayer(), mType, kills);
 }
 
@@ -11110,22 +11115,18 @@ bool Player::isDead() const {
 
 void Player::triggerMomentum() {
 	const auto &item = getInventoryItem(CONST_SLOT_HEAD);
-	if (!item) {
+	const bool tiered = item && item->getTier();
+	const double rewardMomentum = getRewardMonthBonus("momentum");
+	if (!tiered && rewardMomentum <= 0) {
 		return;
 	}
 
-	if (!item->getTier()) {
-		return;
+	double_t chance = 0;
+	if (tiered) {
+		chance = item->getMomentumChance() * (1 + getAmplificationPercent() / 100);
 	}
 
-	double_t chance = item->getMomentumChance();
-	const auto &playerBoots = getInventoryItem(CONST_SLOT_FEET);
-	if (playerBoots && playerBoots->getTier()) {
-		double_t amplificationChange = playerBoots->getAmplificationChance() / 100;
-		chance *= 1 + amplificationChange;
-	}
-
-	chance += m_wheelPlayer.getBonusData().momentum;
+	chance += m_wheelPlayer.getBonusData().momentum + rewardMomentum;
 	double_t randomChance = uniform_random(0, 10000) / 100.;
 	if (getZoneType() != ZONE_PROTECTION && hasCondition(CONDITION_INFIGHT) && ((OTSYS_TIME() / 1000) % 2) == 0 && chance > 0 && randomChance < chance) {
 		bool triggered = false;
@@ -11197,20 +11198,17 @@ void Player::triggerTranscendence() {
 	}
 
 	const auto &item = getInventoryItem(CONST_SLOT_LEGS);
-	if (item == nullptr) {
+	const bool tiered = item != nullptr && item->getTier();
+	const double rewardTranscendence = getRewardMonthBonus("transcendence");
+	if (!tiered && rewardTranscendence <= 0) {
 		return;
 	}
 
-	if (!item->getTier()) {
-		return;
+	double_t chance = 0;
+	if (tiered) {
+		chance = item->getTranscendenceChance() * (1 + getAmplificationPercent() / 100);
 	}
-
-	double_t chance = item->getTranscendenceChance();
-	const auto &playerBoots = getInventoryItem(CONST_SLOT_FEET);
-	if (playerBoots && playerBoots->getTier()) {
-		double_t amplificationChange = playerBoots->getAmplificationChance() / 100;
-		chance *= 1 + amplificationChange;
-	}
+	chance += rewardTranscendence;
 
 	const double_t randomChance = uniform_random(0, 10000) / 100.;
 	if (getZoneType() != ZONE_PROTECTION && checkLastAggressiveActionWithin(2000) && ((OTSYS_TIME() / 1000) % 2) == 0 && chance > 0 && randomChance < chance) {
@@ -12995,22 +12993,49 @@ bool Player::hasPermittedConditionInPZ() const {
 	return hasPermittedCondition;
 }
 
+double Player::getRewardMonthBonus(const std::string &key) const {
+	// the KV is read at most every 2 seconds: this is asked on every attack and every hit taken
+	const int64_t now = OTSYS_TIME();
+	if (m_rewardMonthCacheTime == 0 || now - m_rewardMonthCacheTime > 2000) {
+		m_rewardMonthCacheTime = now;
+		m_rewardMonthCache.clear();
+		const auto scope = kv()->scoped("anniversary-calendar");
+		const auto seconds = scope->get("buff-seconds");
+		if (seconds.has_value() && seconds.value().getNumber() > 0) {
+			for (const char* name : { "onslaught", "ruse", "momentum", "transcendence", "amplification", "bestiary", "proficiency-xp" }) {
+				const auto value = scope->get(fmt::format("buff-{}", name));
+				if (value.has_value() && value.value().getNumber() > 0) {
+					m_rewardMonthCache.emplace(name, value.value().getNumber());
+				}
+			}
+		}
+	}
+	const auto it = m_rewardMonthCache.find(key);
+	return it != m_rewardMonthCache.end() ? it->second : 0.0;
+}
+
+double Player::getAmplificationPercent() const {
+	double percent = getRewardMonthBonus("amplification");
+	const auto &playerBoots = getInventoryItem(CONST_SLOT_FEET);
+	if (playerBoots && playerBoots->getTier() > 0) {
+		percent += playerBoots->getAmplificationChance();
+	}
+	return percent;
+}
+
 uint16_t Player::getDodgeChance() const {
 	const auto &playerArmor = getInventoryItem(CONST_SLOT_ARMOR);
 	const auto wheelDodge = m_wheelPlayer.getStat(WheelStat_t::DODGE);
+	// ASSUMED(15.40): the calendar bonus is added as it is (not amplified) and does not need a tiered item
+	const auto rewardDodge = static_cast<uint16_t>(getRewardMonthBonus("ruse") * 100);
 	if (!playerArmor || playerArmor->getTier() == 0) {
-		return wheelDodge;
+		return wheelDodge + rewardDodge;
 	}
 
 	auto chance = static_cast<uint16_t>(playerArmor->getDodgeChance() * 100);
-	const auto &playerBoots = getInventoryItem(CONST_SLOT_FEET);
-	if (playerBoots && playerBoots->getTier() > 0) {
-		double amplificationChance = playerBoots->getAmplificationChance() / 100.0;
-		double_t amplValue = chance * amplificationChance;
-		chance += static_cast<uint16_t>(amplValue);
-	}
+	chance += static_cast<uint16_t>(chance * (getAmplificationPercent() / 100.0));
 
-	chance += wheelDodge;
+	chance += wheelDodge + rewardDodge;
 
 	return chance;
 }

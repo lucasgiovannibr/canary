@@ -313,6 +313,12 @@ public:
 	void dismount();
 
 	uint16_t getDodgeChance() const;
+	// Anniversary Calendar ("Reward of the Month" of the 15.40 client): percentage of the running temporary bonus
+	// ("onslaught", "ruse", "momentum", "transcendence", "amplification", "bestiary", "proficiency-xp"), 0 without one.
+	// The Lua of the calendar keeps it in the player KV (data/modules/scripts/anniversary_calendar).
+	double getRewardMonthBonus(const std::string &key) const;
+	// Amplification in percent: tiered boots plus the calendar bonus
+	double getAmplificationPercent() const;
 
 	uint8_t isRandomMounted() const;
 	void setRandomMount(uint8_t isMountRandomized);
@@ -1755,6 +1761,8 @@ private:
 	int64_t lastFailedFollow = 0;
 	int64_t skullTicks = 0;
 	mutable int64_t m_lastKillTimeCache = 0;
+	mutable int64_t m_rewardMonthCacheTime = 0;
+	mutable std::unordered_map<std::string, double> m_rewardMonthCache;
 	mutable bool m_lastKillTimeCached = false;
 	int64_t lastWalkthroughAttempt = 0;
 	int64_t lastToggleMount = 0;
