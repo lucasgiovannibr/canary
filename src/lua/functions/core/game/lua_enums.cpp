@@ -274,6 +274,8 @@ void LuaEnums::initReportTypeEnums(lua_State* L) {
 	registerEnum(L, REPORT_TYPE_NAME);
 	registerEnum(L, REPORT_TYPE_STATEMENT);
 	registerEnum(L, REPORT_TYPE_BOT);
+	registerEnum(L, REPORT_TYPE_HIRELING);
+	registerEnum(L, REPORT_TYPE_TEXT);
 }
 
 void LuaEnums::initCallbackParamEnums(lua_State* L) {

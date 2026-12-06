@@ -174,7 +174,9 @@ enum MapMark_t {
 enum RuleViolationType_t : uint8_t {
 	REPORT_TYPE_NAME = 0,
 	REPORT_TYPE_STATEMENT = 1,
-	REPORT_TYPE_BOT = 2
+	REPORT_TYPE_BOT = 2,
+	REPORT_TYPE_HIRELING = 3,
+	REPORT_TYPE_TEXT = 4
 };
 
 enum RuleViolationReasons_t : uint8_t {

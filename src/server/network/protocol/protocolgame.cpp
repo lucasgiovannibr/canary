@@ -3365,9 +3365,34 @@ void ProtocolGame::parseEditGuildMessage(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseGetTextForReport(NetworkMessage &msg) {
-	msg.getPosition();
-	msg.get<uint16_t>();
-	msg.getByte(true);
+	// 0x9D "Report Text": the address of the item, as in look
+	const Position pos = msg.getPosition();
+	const auto itemId = msg.get<uint16_t>();
+	const uint8_t stackpos = msg.getByte(true);
+
+	const std::shared_ptr<Thing> &thing = g_game().internalGetThing(player, pos, stackpos, itemId, STACKPOS_LOOK);
+	const auto &item = thing ? thing->getItem() : nullptr;
+	if (!item || !player->canSee(item->getPosition())) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		return;
+	}
+
+	// only a text written by a player can be reported
+	const std::string &text = item->getAttribute<std::string>(ItemAttribute_t::TEXT);
+	const std::string &writer = item->getAttribute<std::string>(ItemAttribute_t::WRITER);
+	if (text.empty() || writer.empty()) {
+		player->sendCancelMessage("There is no text written by a player to report.");
+		return;
+	}
+
+	// 0x81: u32 id, string text, string writer (order read by the 15.40 client).
+	// There is no table of written texts here: the date it was written goes as the id
+	NetworkMessage answer;
+	answer.addByte(0x81);
+	answer.add<uint32_t>(static_cast<uint32_t>(item->getAttribute<time_t>(ItemAttribute_t::DATE)));
+	answer.addString(text);
+	answer.addString(writer);
+	writeToOutputBuffer(answer);
 }
 
 void ProtocolGame::parseClientDetails(NetworkMessage &msg) {
@@ -3519,11 +3544,12 @@ void ProtocolGame::parseRuleViolationReport(NetworkMessage &msg) {
 	const std::string &targetName = msg.getString();
 	const std::string &comment = msg.getString();
 	std::string translation;
-	if (reportType == REPORT_TYPE_NAME) {
+	// 15.40: the translation comes with every type but bot; statement, hireling and text end with an id
+	if (reportType != REPORT_TYPE_BOT) {
 		translation = msg.getString();
-	} else if (reportType == REPORT_TYPE_STATEMENT) {
-		translation = msg.getString();
-		msg.get<uint32_t>(); // statement id, used to get whatever player have said, we don't log that.
+	}
+	if (reportType == REPORT_TYPE_STATEMENT || reportType == REPORT_TYPE_HIRELING || reportType == REPORT_TYPE_TEXT) {
+		msg.get<uint32_t>(); // id of the statement, hireling or text; nothing is logged under it here
 	}
 
 	g_game().playerReportRuleViolationReport(player->getID(), targetName, reportType, reportReason, comment, translation);
