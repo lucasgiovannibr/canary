@@ -470,7 +470,9 @@ local function hasPendingReport(playerGuid, targetName, reportType)
 	return false
 end
 
-function Player:onReportRuleViolation(targetName, reportType, reportReason, comment, translation)
+-- reportedText: what the target said (statement) or wrote (text), found by the server under the id of the
+-- report; empty when the server no longer has it
+function Player:onReportRuleViolation(targetName, reportType, reportReason, comment, translation, reportedText)
 	local name = self:getName()
 	if hasPendingReport(self:getGuid(), targetName, reportType) then
 		self:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your report is being processed.")
@@ -489,6 +491,10 @@ function Player:onReportRuleViolation(targetName, reportType, reportReason, comm
 	io.write("Target: " .. targetName .. "\n")
 	io.write("Type: " .. reportType .. "\n")
 	io.write("Reason: " .. reportReason .. "\n")
+	if reportType == REPORT_TYPE_STATEMENT or reportType == REPORT_TYPE_TEXT then
+		local label = reportType == REPORT_TYPE_STATEMENT and "Statement: " or "Text: "
+		io.write(label .. ((reportedText and reportedText ~= "") and reportedText or "(not found on the server)") .. "\n")
+	end
 	io.write("Comment: " .. comment .. "\n")
 	if reportType ~= REPORT_TYPE_BOT then
 		io.write("Translation: " .. translation .. "\n")

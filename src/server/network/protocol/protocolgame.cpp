@@ -77,6 +77,50 @@
 // This "getIteration" function will allow us to get the total number of iterations that run within a specific map
 // Very useful to send the total amount in certain bytes in the ProtocolGame class
 namespace {
+	// What players said or wrote, kept by id so that a rule violation report (0xF2) can quote it from the
+	// server instead of trusting the client. The id goes to the client in 0xAA (statement) and 0x81 (text)
+	// and comes back at the end of the report. Only strings are kept, and only the newest ones.
+	struct ReportedWords {
+		uint32_t id;
+		std::string author;
+		std::string words;
+	};
+	constexpr size_t MAX_REPORTED_WORDS = 20000;
+	std::mutex reportedWordsMutex;
+	std::deque<ReportedWords> reportedWords;
+	uint32_t lastReportedWordsId = 0;
+
+	// author empty: the id is only consumed (npc, monster, anonymous channel message)
+	uint32_t rememberReportedWords(const std::string &author, const std::string &words) {
+		std::scoped_lock lock(reportedWordsMutex);
+		if (++lastReportedWordsId == 0) {
+			++lastReportedWordsId;
+		}
+		if (!author.empty()) {
+			reportedWords.push_back({ lastReportedWordsId, author, words });
+			if (reportedWords.size() > MAX_REPORTED_WORDS) {
+				reportedWords.pop_front();
+			}
+		}
+		return lastReportedWordsId;
+	}
+
+	// empty when the id is unknown or belongs to somebody else
+	std::string findReportedWords(uint32_t id, const std::string &author) {
+		std::scoped_lock lock(reportedWordsMutex);
+		for (auto it = reportedWords.rbegin(); it != reportedWords.rend(); ++it) {
+			if (it->id == id) {
+				return it->author == author ? it->words : std::string();
+			}
+		}
+		return {};
+	}
+
+	uint32_t rememberStatement(const std::shared_ptr<Creature> &creature, const std::string &text) {
+		const auto &speaker = creature ? creature->getPlayer() : nullptr;
+		return rememberReportedWords(speaker ? speaker->getName() : std::string(), text);
+	}
+
 	constexpr uint64_t PARTY_ANALYZER_THROTTLE_MS = 1000;
 	constexpr size_t UPDATE_CONTAINER_PAYLOAD_SIZE = 1;
 	constexpr uint8_t CREATURE_MARK_TIMED_SQUARE_TYPE = 0x01;
@@ -3386,10 +3430,10 @@ void ProtocolGame::parseGetTextForReport(NetworkMessage &msg) {
 	}
 
 	// 0x81: u32 id, string text, string writer (order read by the 15.40 client).
-	// There is no table of written texts here: the date it was written goes as the id
+	// The text is kept under the id, so the report that comes back with it quotes what the server saw
 	NetworkMessage answer;
 	answer.addByte(0x81);
-	answer.add<uint32_t>(static_cast<uint32_t>(item->getAttribute<time_t>(ItemAttribute_t::DATE)));
+	answer.add<uint32_t>(rememberReportedWords(writer, text));
 	answer.addString(text);
 	answer.addString(writer);
 	writeToOutputBuffer(answer);
@@ -3548,11 +3592,26 @@ void ProtocolGame::parseRuleViolationReport(NetworkMessage &msg) {
 	if (reportType != REPORT_TYPE_BOT) {
 		translation = msg.getString();
 	}
+	// what was said or written, found by the id: never taken from the client
+	std::string reportedText;
 	if (reportType == REPORT_TYPE_STATEMENT || reportType == REPORT_TYPE_HIRELING || reportType == REPORT_TYPE_TEXT) {
-		msg.get<uint32_t>(); // id of the statement, hireling or text; nothing is logged under it here
+		const auto id = msg.get<uint32_t>(); // id of the statement (0xAA), of the hireling or of the text (0x96 or 0x81)
+		if (reportType == REPORT_TYPE_STATEMENT) {
+			reportedText = findReportedWords(id, targetName);
+		} else if (reportType == REPORT_TYPE_TEXT) {
+			// "Report Text" of the text window: the id is the one of the window the player still has open
+			uint32_t windowTextId = 0;
+			uint16_t maxWriteLen = 0;
+			const auto &writeItem = player->getWriteItem(windowTextId, maxWriteLen);
+			if (writeItem && windowTextId == id && writeItem->getAttribute<std::string>(ItemAttribute_t::WRITER) == targetName) {
+				reportedText = writeItem->getAttribute<std::string>(ItemAttribute_t::TEXT);
+			} else {
+				reportedText = findReportedWords(id, targetName);
+			}
+		}
 	}
 
-	g_game().playerReportRuleViolationReport(player->getID(), targetName, reportType, reportReason, comment, translation);
+	g_game().playerReportRuleViolationReport(player->getID(), targetName, reportType, reportReason, comment, translation, reportedText);
 }
 
 void ProtocolGame::parseBestiarySendRaces() {
@@ -8110,8 +8169,7 @@ void ProtocolGame::sendCreatureSay(const std::shared_ptr<Creature> &creature, Sp
 	NetworkMessage msg;
 	msg.addByte(0xAA);
 
-	static uint32_t statementId = 0;
-	msg.add<uint32_t>(++statementId);
+	msg.add<uint32_t>(rememberStatement(creature, text));
 
 	msg.addString(creature->getName());
 
@@ -8152,8 +8210,8 @@ void ProtocolGame::sendToChannel(const std::shared_ptr<Creature> &creature, Spea
 	NetworkMessage msg;
 	msg.addByte(0xAA);
 
-	static uint32_t statementId = 0;
-	msg.add<uint32_t>(++statementId);
+	const uint32_t statementId = rememberStatement(creature, text);
+	msg.add<uint32_t>(statementId);
 	if (!creature) {
 		msg.add<uint32_t>(0x00);
 		if (!oldProtocol && statementId != 0) {
@@ -8199,8 +8257,8 @@ void ProtocolGame::sendToChannel(const std::shared_ptr<Creature> &creature, Spea
 void ProtocolGame::sendPrivateMessage(const std::shared_ptr<Player> &speaker, SpeakClasses type, const std::string &text) {
 	NetworkMessage msg;
 	msg.addByte(0xAA);
-	static uint32_t statementId = 0;
-	msg.add<uint32_t>(++statementId);
+	const uint32_t statementId = rememberStatement(speaker, text);
+	msg.add<uint32_t>(statementId);
 	if (speaker) {
 		msg.addString(speaker->getName());
 		if (!oldProtocol && statementId != 0) {

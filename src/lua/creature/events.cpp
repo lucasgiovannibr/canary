@@ -759,8 +759,8 @@ bool Events::eventPlayerOnMoveCreature(const std::shared_ptr<Player> &player, co
 	return scriptInterface.callFunction(4);
 }
 
-void Events::eventPlayerOnReportRuleViolation(const std::shared_ptr<Player> &player, const std::string &targetName, uint8_t reportType, uint8_t reportReason, const std::string &comment, const std::string &translation) {
-	// Player:onReportRuleViolation(targetName, reportType, reportReason, comment, translation)
+void Events::eventPlayerOnReportRuleViolation(const std::shared_ptr<Player> &player, const std::string &targetName, uint8_t reportType, uint8_t reportReason, const std::string &comment, const std::string &translation, const std::string &reportedText) {
+	// Player:onReportRuleViolation(targetName, reportType, reportReason, comment, translation, reportedText)
 	if (info.playerOnReportRuleViolation == -1) {
 		return;
 	}
@@ -789,8 +789,9 @@ void Events::eventPlayerOnReportRuleViolation(const std::shared_ptr<Player> &pla
 
 	LuaScriptInterface::pushString(L, comment);
 	LuaScriptInterface::pushString(L, translation);
+	LuaScriptInterface::pushString(L, reportedText);
 
-	scriptInterface.callVoidFunction(6);
+	scriptInterface.callVoidFunction(7);
 }
 
 bool Events::eventPlayerOnReportBug(const std::shared_ptr<Player> &player, const std::string &message, const Position &position, uint8_t category) {
