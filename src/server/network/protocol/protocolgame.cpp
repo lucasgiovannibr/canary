@@ -2091,7 +2091,9 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 		case 0xF1:
 			parseQuestLine(msg);
 			break;
-		// case 0xF2: parseRuleViolationReport(msg); break;
+		case 0xF2:
+			parseRuleViolationReport(msg);
+			break;
 		case 0xF3:
 			parseGetObjectInfo(msg);
 			break;
