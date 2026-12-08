@@ -2,6 +2,7 @@ target_sources(
     ${CORE_TARGET_NAME}
     PRIVATE functions/game_reload.cpp
             game.cpp
+            world_rules.cpp
             bank/bank.cpp
             character_auction/character_auction.cpp
             character_auction/character_auction_cycle.cpp

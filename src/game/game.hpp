@@ -137,6 +137,12 @@ public:
 		return worldType;
 	}
 
+	// Sets the official world type and the legacy WorldType_t that matches it.
+	void setPvpWorldType(PvpWorldType_t type);
+	PvpWorldType_t getPvpWorldType() const {
+		return pvpWorldType;
+	}
+
 	const std::map<uint32_t, std::unique_ptr<TeamFinder>> &getTeamFinderList() const {
 		return teamFinderMap;
 	}
@@ -436,6 +442,7 @@ public:
 	void playerSay(uint32_t playerId, uint16_t channelId, SpeakClasses type, const std::string &receiver, const std::string &text);
 	void playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t outfit, bool setMount, uint8_t isMountRandomized = 0);
 	void playerChangeOutfit(uint32_t playerId, Outfit_t outfit, bool setMount, uint8_t isMountRandomized = 0);
+	void playerJoinAggression(uint32_t playerId, uint32_t allyId);
 	void playerInviteToParty(uint32_t playerId, uint32_t invitedId);
 	void playerJoinParty(uint32_t playerId, uint32_t leaderId);
 	void playerRevokePartyInvitation(uint32_t playerId, uint32_t invitedId);
@@ -934,6 +941,7 @@ private:
 
 	GameState_t gameState = GAME_STATE_NORMAL;
 	WorldType_t worldType = WORLD_TYPE_PVP;
+	PvpWorldType_t pvpWorldType = PVP_WORLD_RETRO_OPEN;
 
 	LightState_t lightState = LIGHT_STATE_DAY;
 	LightState_t currentLightState = lightState;

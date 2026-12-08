@@ -1613,13 +1613,18 @@ struct Skill {
 	double percent = 0;
 };
 
+// Weight of an unjustified kill in thousandths: 1000 = one full kill. Open PvP shares the kill among the attackers
+// (tibia.com manual 5.3); the other world types always use 1000.
+constexpr uint16_t FULL_KILL_WEIGHT = 1000;
+
 struct Kill {
 	uint32_t target;
 	time_t time;
 	bool unavenged;
+	uint16_t weight;
 
-	Kill(uint32_t _target, time_t _time, bool _unavenged) :
-		target(_target), time(_time), unavenged(_unavenged) { }
+	Kill(uint32_t _target, time_t _time, bool _unavenged, uint16_t _weight = FULL_KILL_WEIGHT) :
+		target(_target), time(_time), unavenged(_unavenged), weight(_weight) { }
 };
 
 struct IntervalInfo {
@@ -1748,6 +1753,8 @@ struct CombatDamage {
 	int32_t lifeLeech = 0;
 	int32_t lifeLeechChance = 0;
 	int32_t healingLink = 0;
+	// Dano extra do Prey: entra no golpe, mas não no Life/Mana Leech (TibiaWiki "Formulae").
+	int32_t leechExcludedDamage = 0;
 
 	std::string instantSpellName;
 	std::string runeSpellName;

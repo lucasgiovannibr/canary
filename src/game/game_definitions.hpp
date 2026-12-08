@@ -25,6 +25,16 @@ enum WorldType_t {
 	WORLD_TYPE_PVP_ENFORCED = 3,
 };
 
+// The five official world types (tibia.com manual 5.3 and TibiaWiki "Game_Worlds").
+// Each one also maps to the legacy WorldType_t above, kept for Lua scripts and other systems.
+enum PvpWorldType_t : uint8_t {
+	PVP_WORLD_OPEN = 0,
+	PVP_WORLD_OPTIONAL = 1,
+	PVP_WORLD_HARDCORE = 2,
+	PVP_WORLD_RETRO_OPEN = 3,
+	PVP_WORLD_RETRO_HARDCORE = 4,
+};
+
 enum GameState_t {
 	GAME_STATE_STARTUP,
 	GAME_STATE_INIT,

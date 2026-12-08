@@ -8,26 +8,61 @@
  */
 
 #include "creatures/players/components/pvp/expert_pvp.hpp"
+#include "game/world_rules.hpp"
 #include "utils/utils_definitions.hpp"
 
 #include <gtest/gtest.h>
 
-TEST(ExpertPvpWorldTypeTest, EnablesExpertOnlyForExpertPvpWorldType) {
-	EXPECT_TRUE(ExpertPvp::isExpertPvpWorldTypeName("expert-pvp"));
-	EXPECT_TRUE(ExpertPvp::isExpertPvpWorldTypeName("EXPERT-PVP"));
-	EXPECT_FALSE(ExpertPvp::isExpertPvpWorldTypeName("retro-pvp"));
-	EXPECT_FALSE(ExpertPvp::isExpertPvpWorldTypeName("pvp"));
-	EXPECT_FALSE(ExpertPvp::isExpertPvpWorldTypeName("no-pvp"));
-	EXPECT_FALSE(ExpertPvp::isExpertPvpWorldTypeName("pvp-enforced"));
+TEST(WorldRulesTest, ParsesOfficialNamesAndOldAliases) {
+	EXPECT_EQ(PVP_WORLD_OPTIONAL, WorldRules::parseName("optional-pvp"));
+	EXPECT_EQ(PVP_WORLD_OPTIONAL, WorldRules::parseName("no-pvp"));
+	EXPECT_EQ(PVP_WORLD_OPEN, WorldRules::parseName("open-pvp"));
+	EXPECT_EQ(PVP_WORLD_OPEN, WorldRules::parseName("EXPERT-PVP"));
+	EXPECT_EQ(PVP_WORLD_RETRO_OPEN, WorldRules::parseName("retro-open-pvp"));
+	EXPECT_EQ(PVP_WORLD_RETRO_OPEN, WorldRules::parseName("retro-pvp"));
+	EXPECT_EQ(PVP_WORLD_RETRO_OPEN, WorldRules::parseName("pvp"));
+	EXPECT_EQ(PVP_WORLD_HARDCORE, WorldRules::parseName("hardcore-pvp"));
+	EXPECT_EQ(PVP_WORLD_HARDCORE, WorldRules::parseName("pvp-enforced"));
+	EXPECT_EQ(PVP_WORLD_RETRO_HARDCORE, WorldRules::parseName("retro-hardcore-pvp"));
+	EXPECT_FALSE(WorldRules::parseName("enforced").has_value());
 }
 
-TEST(ExpertPvpWorldTypeTest, TreatsLegacyPvpAsRetroCompatibilityAlias) {
-	EXPECT_TRUE(ExpertPvp::isRetroPvpWorldTypeName("retro-pvp"));
-	EXPECT_TRUE(ExpertPvp::isRetroPvpWorldTypeName("RETRO-PVP"));
-	EXPECT_TRUE(ExpertPvp::isRetroPvpWorldTypeName("pvp"));
-	EXPECT_FALSE(ExpertPvp::isRetroPvpWorldTypeName("expert-pvp"));
-	EXPECT_FALSE(ExpertPvp::isRetroPvpWorldTypeName("no-pvp"));
-	EXPECT_FALSE(ExpertPvp::isRetroPvpWorldTypeName("pvp-enforced"));
+TEST(WorldRulesTest, MapsToLegacyWorldTypeAndSiteValue) {
+	EXPECT_EQ(WORLD_TYPE_NO_PVP, WorldRules::legacyWorldType(PVP_WORLD_OPTIONAL));
+	EXPECT_EQ(WORLD_TYPE_PVP, WorldRules::legacyWorldType(PVP_WORLD_OPEN));
+	EXPECT_EQ(WORLD_TYPE_PVP, WorldRules::legacyWorldType(PVP_WORLD_RETRO_OPEN));
+	EXPECT_EQ(WORLD_TYPE_PVP_ENFORCED, WorldRules::legacyWorldType(PVP_WORLD_HARDCORE));
+	EXPECT_EQ(WORLD_TYPE_PVP_ENFORCED, WorldRules::legacyWorldType(PVP_WORLD_RETRO_HARDCORE));
+	// pvptype of the login JSON: 0 Open, 1 Optional, 2 Hardcore, 3 Retro Open, 4 Retro Hardcore.
+	EXPECT_EQ(0, PVP_WORLD_OPEN);
+	EXPECT_EQ(1, PVP_WORLD_OPTIONAL);
+	EXPECT_EQ(2, PVP_WORLD_HARDCORE);
+	EXPECT_EQ(3, PVP_WORLD_RETRO_OPEN);
+	EXPECT_EQ(4, PVP_WORLD_RETRO_HARDCORE);
+}
+
+TEST(WorldRulesTest, RulesPerWorldType) {
+	EXPECT_TRUE(WorldRules::isExpertModeAvailable(PVP_WORLD_OPEN));
+	EXPECT_FALSE(WorldRules::isExpertModeAvailable(PVP_WORLD_RETRO_OPEN));
+	EXPECT_FALSE(WorldRules::isExpertModeAvailable(PVP_WORLD_HARDCORE));
+	EXPECT_EQ(PVP_MODE_RED_FIST, WorldRules::fixedPvpMode(PVP_WORLD_HARDCORE));
+	EXPECT_EQ(PVP_MODE_RED_FIST, WorldRules::fixedPvpMode(PVP_WORLD_RETRO_HARDCORE));
+	EXPECT_EQ(PVP_MODE_DOVE, WorldRules::fixedPvpMode(PVP_WORLD_RETRO_OPEN));
+	EXPECT_TRUE(WorldRules::hasGreenPartySkull(PVP_WORLD_RETRO_OPEN));
+	EXPECT_FALSE(WorldRules::hasGreenPartySkull(PVP_WORLD_OPEN));
+	EXPECT_TRUE(WorldRules::pzBlockOnAnyAttack(PVP_WORLD_RETRO_OPEN));
+	EXPECT_TRUE(WorldRules::pzBlockOnAnyAttack(PVP_WORLD_HARDCORE));
+	EXPECT_TRUE(WorldRules::pzBlockOnAnyAttack(PVP_WORLD_RETRO_HARDCORE));
+	EXPECT_FALSE(WorldRules::pzBlockOnAnyAttack(PVP_WORLD_OPEN));
+	EXPECT_FALSE(WorldRules::pzBlockOnAnyAttack(PVP_WORLD_OPTIONAL));
+	EXPECT_TRUE(WorldRules::pzBlockOnFieldCreation(PVP_WORLD_RETRO_OPEN));
+	EXPECT_FALSE(WorldRules::pzBlockOnFieldCreation(PVP_WORLD_OPEN));
+	EXPECT_FALSE(WorldRules::pzBlockOnFieldCreation(PVP_WORLD_HARDCORE));
+	EXPECT_DOUBLE_EQ(6.31, WorldRules::blessingReductionPercent(PVP_WORLD_RETRO_HARDCORE));
+	EXPECT_DOUBLE_EQ(8.0, WorldRules::blessingReductionPercent(PVP_WORLD_RETRO_OPEN));
+	EXPECT_FALSE(WorldRules::isTwistOfFateAvailable(PVP_WORLD_RETRO_OPEN));
+	EXPECT_FALSE(WorldRules::isTwistOfFateAvailable(PVP_WORLD_RETRO_HARDCORE));
+	EXPECT_TRUE(WorldRules::isTwistOfFateAvailable(PVP_WORLD_HARDCORE));
 }
 
 TEST(ExpertPvpModeTest, AcceptsKnownClientModes) {

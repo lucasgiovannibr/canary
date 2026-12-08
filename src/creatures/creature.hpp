@@ -564,7 +564,8 @@ public:
 	 * @deprecated -- This is here to trigger the deprecated onKill events in lua
 	 */
 	bool deprecatedOnKilledCreature(const std::shared_ptr<Creature> &target, bool lastHit);
-	virtual bool onKilledPlayer([[maybe_unused]] const std::shared_ptr<Player> &target, [[maybe_unused]] bool lastHit) {
+	// weight: share of the unjustified kill in thousandths (FULL_KILL_WEIGHT = one kill).
+	virtual bool onKilledPlayer([[maybe_unused]] const std::shared_ptr<Player> &target, [[maybe_unused]] bool lastHit, [[maybe_unused]] uint16_t weight = FULL_KILL_WEIGHT) {
 		return false;
 	};
 	virtual bool onKilledMonster([[maybe_unused]] const std::shared_ptr<Monster> &target) {

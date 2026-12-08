@@ -79,6 +79,7 @@
     <ClInclude Include="..\src\game\character_auction\character_auction_wire.hpp" />
     <ClInclude Include="..\src\game\zones\zone.hpp" />
     <ClInclude Include="..\src\game\game_definitions.hpp" />
+    <ClInclude Include="..\src\game\world_rules.hpp" />
     <ClInclude Include="..\src\game\movement\position.hpp" />
     <ClInclude Include="..\src\game\movement\teleport.hpp" />
     <ClInclude Include="..\src\game\scheduling\events_scheduler.hpp" />
@@ -317,6 +318,7 @@
     <ClCompile Include="..\src\database\databasetasks.cpp" />
     <ClCompile Include="..\src\game\functions\game_reload.cpp" />
     <ClCompile Include="..\src\game\game.cpp" />
+    <ClCompile Include="..\src\game\world_rules.cpp" />
     <ClCompile Include="..\src\game\bank\bank.cpp" />
     <ClCompile Include="..\src\game\character_auction\character_auction.cpp" />
     <ClCompile Include="..\src\game\character_auction\character_auction_cycle.cpp" />

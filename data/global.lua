@@ -15,17 +15,40 @@ function IsRunningGlobalDatapack()
 	end
 end
 
+-- Official world types and the older Canary names (same list as src/game/world_rules.cpp).
+-- Read from the config because scripts load before the game knows its world type.
+local worldTypeNames = {
+	["optional-pvp"] = "optional", ["no-pvp"] = "optional",
+	["open-pvp"] = "open", ["expert-pvp"] = "open",
+	["retro-open-pvp"] = "retro-open", ["retro-pvp"] = "retro-open", ["pvp"] = "retro-open",
+	["hardcore-pvp"] = "hardcore", ["pvp-enforced"] = "hardcore",
+	["retro-hardcore-pvp"] = "retro-hardcore",
+}
+
 local function getWorldType()
-	return string.lower(configManager.getString(configKeys.WORLD_TYPE) or "")
+	return worldTypeNames[string.lower(configManager.getString(configKeys.WORLD_TYPE) or "")]
 end
 
-function IsRetroPVP()
-	local worldType = getWorldType()
-	return worldType == "retro-pvp" or worldType == "pvp"
-end
-
+-- Open PvP (Expert Mode, PvP frames).
 function IsExpertPVP()
-	return getWorldType() == "expert-pvp"
+	return getWorldType() == "open"
+end
+
+-- Retro Open PvP.
+function IsRetroPVP()
+	return getWorldType() == "retro-open"
+end
+
+function IsOptionalPVP()
+	return getWorldType() == "optional"
+end
+
+function IsHardcorePVP()
+	return getWorldType() == "hardcore"
+end
+
+function IsRetroHardcorePVP()
+	return getWorldType() == "retro-hardcore"
 end
 
 function IsTravelFree()
@@ -83,6 +106,29 @@ SCARLETT_MAY_DIE = 0
 ropeSpots = { 386, 421, 386, 7762, 12202, 12936, 14238, 17238, 23363, 21965, 21966, 21967, 21968 }
 specialRopeSpots = { 12935 }
 swimmingTiles = { 629, 630, 631, 632, 633, 634, 4809, 4810, 4811, 4812, 4813, 4814 }
+
+-- tibia.com manual 5.3.7: swimming areas are special protection zones; in the water a character cannot use Invisible,
+-- Creature Illusion, Chameleon or stealth rings, and cannot use the safe trade.
+function isSwimming(creature)
+	if not creature then
+		return false
+	end
+
+	local tile = Tile(creature:getPosition())
+	local ground = tile and tile:getGround()
+	return ground ~= nil and table.contains(swimmingTiles, ground:getId())
+end
+
+-- Cancels a spell or rune that the manual forbids in the water; returns true when it was cancelled.
+function cancelWhileSwimming(creature)
+	if not isSwimming(creature) then
+		return false
+	end
+
+	creature:sendCancelMessage(RETURNVALUE_NOTPOSSIBLE) -- ASSUMED(15.40): official message unknown
+	creature:getPosition():sendMagicEffect(CONST_ME_POFF)
+	return true
+end
 
 -- Global tables for systems
 if not _G.GlobalBosses then

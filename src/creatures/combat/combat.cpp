@@ -19,6 +19,7 @@
 #include "creatures/players/components/pvp/expert_pvp.hpp"
 #include "creatures/players/imbuements/imbuements.hpp"
 #include "game/game.hpp"
+#include "game/world_rules.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "io/iobestiary.hpp"
 #include "kv/kv.hpp"
@@ -158,18 +159,18 @@ CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, 
 
 	// If the caster is a player and their vocation is "Monk" (CipSoft style),
 	// and the spell isn't a healing spell, try applying the elementalBond from the equipped weapon if it exists and is valid.
+	// Manual oficial (tibia.com, 5.3.3): sem arma com Elemental Bond (toda arma de punho tem uma),
+	// as magias de ataque do monk causam só metade do dano, como Physical. Ataque normal não muda.
+	bool halveMonkSpellDamage = false;
 	const auto &casterPlayer = creature ? creature->getPlayer() : nullptr;
 	if (casterPlayer && casterPlayer->getPlayerVocationEnum() == VOCATION_MONK_CIP && !instantSpellName.empty() && params.combatType != COMBAT_HEALING) {
 		const auto &weapon = casterPlayer->getWeapon(true);
-		if (weapon) {
-			CombatType_t bond = Item::items[weapon->getID()].elementalBond;
-			if (bond != COMBAT_NONE) {
-				damage.primary.type = bond;
-			} else {
-				damage.primary.type = params.combatType;
-			}
-		} else {
-			damage.primary.type = params.combatType;
+		const CombatType_t bond = weapon ? Item::items[weapon->getID()].elementalBond : COMBAT_NONE;
+		if (bond != COMBAT_NONE) {
+			damage.primary.type = bond;
+		} else if (params.aggressive && params.combatType != COMBAT_NONE) {
+			damage.primary.type = COMBAT_PHYSICALDAMAGE;
+			halveMonkSpellDamage = true;
 		}
 	}
 
@@ -225,6 +226,11 @@ CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, 
 			wheelSpell->getCombatDataAugment(casterPlayer, damage);
 			casterPlayer->weaponProficiency().applySpellAugment(damage, wheelSpell->getSpellId());
 		}
+	}
+
+	if (halveMonkSpellDamage) {
+		damage.primary.value /= 2;
+		damage.secondary.value /= 2;
 	}
 
 	return damage;
@@ -551,7 +557,10 @@ ReturnValue Combat::canDoCombat(const std::shared_ptr<Creature> &attacker, const
 		if (g_game().getWorldType() == WORLD_TYPE_NO_PVP) {
 			if (attackerPlayer || masterAttackerPlayer) {
 				if (targetPlayer) {
-					if (!isInPvpZone(attacker, target)) {
+					// Optional PvP (tibia.com manual 5.3): players fight only in guild wars.
+					// ASSUMED(15.40): only the war member himself attacks; summons keep out of PvP.
+					const bool guildWar = attackerPlayer && WorldRules::pvpOnlyInGuildWar() && attackerPlayer->isInWar(targetPlayer);
+					if (!guildWar && !isInPvpZone(attacker, target)) {
 						return RETURNVALUE_YOUMAYNOTATTACKTHISPLAYER;
 					}
 				}
@@ -750,10 +759,15 @@ void Combat::applyMantraAbsorb(const std::shared_ptr<Player> &player, CombatType
 		return;
 	}
 
-	// Apply mantra absorption only for elemental damage types
-	if (combatType == COMBAT_FIREDAMAGE || combatType == COMBAT_ICEDAMAGE || combatType == COMBAT_ENERGYDAMAGE || combatType == COMBAT_EARTHDAMAGE) {
+	// Manual oficial (tibia.com, 5.3.3): o Mantra reduz dano direto de Fire, Earth, Ice, Energy,
+	// Holy, Death, Life Drain e Mana Drain; Physical e dano por condição ficam de fora.
+	if (combatType == COMBAT_FIREDAMAGE || combatType == COMBAT_ICEDAMAGE || combatType == COMBAT_ENERGYDAMAGE || combatType == COMBAT_EARTHDAMAGE
+	    || combatType == COMBAT_HOLYDAMAGE || combatType == COMBAT_DEATHDAMAGE || combatType == COMBAT_LIFEDRAIN || combatType == COMBAT_MANADRAIN) {
+		// combatBlockHit já passa o dano positivo; outros chamadores passam negativo.
 		if (value < 0) {
 			value += std::min(mantra, -value);
+		} else if (value > 0) {
+			value -= std::min(mantra, value);
 		}
 	}
 }
@@ -888,8 +902,11 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 	if (attackerPlayer && targetMonster) {
 		const auto &slot = attackerPlayer->getPreyWithMonster(targetMonster->getRaceId());
 		if (slot && slot->isOccupied() && slot->bonus == PreyBonus_Damage && slot->bonusTimeLeft > 0) {
-			damage.primary.value += static_cast<int32_t>(std::ceil((damage.primary.value * slot->bonusPercentage) / 100));
-			damage.secondary.value += static_cast<int32_t>(std::ceil((damage.secondary.value * slot->bonusPercentage) / 100));
+			const auto primaryBonus = static_cast<int32_t>(std::ceil((damage.primary.value * slot->bonusPercentage) / 100));
+			const auto secondaryBonus = static_cast<int32_t>(std::ceil((damage.secondary.value * slot->bonusPercentage) / 100));
+			damage.primary.value += primaryBonus;
+			damage.secondary.value += secondaryBonus;
+			damage.leechExcludedDamage += std::abs(primaryBonus) + std::abs(secondaryBonus);
 		}
 
 		attackerPlayer->weaponProficiency().applyBestiaryDamage(damage, targetMonster);
@@ -1086,6 +1103,15 @@ void Combat::CombatConditionFunc(const std::shared_ptr<Creature> &caster, const 
 			// TODO: infight condition until all aggressive conditions has ended
 			if (target) {
 				target->addCombatCondition(conditionCopy, caster && caster->getPlayer() != nullptr);
+				const auto &casterPlayer = caster ? caster->getPlayer() : nullptr;
+				if (condition->getType() == CONDITION_PARALYZE && targetPlayer && casterPlayer) {
+					casterPlayer->onParalysedPlayer(targetPlayer);
+				}
+				// Open PvP: paralysing or debuffing the victim counts for the unjustified points (manual 5.3.12 a)
+				if (params.aggressive && targetPlayer && casterPlayer && casterPlayer != targetPlayer && WorldRules::usesFractionalUnjustified()) {
+					const bool paralyse = condition->getType() == CONDITION_PARALYZE;
+					targetPlayer->addPvpSupportFrom(casterPlayer, paralyse, !paralyse, false);
+				}
 			}
 		}
 	}
@@ -1227,7 +1253,7 @@ void Combat::combatTileEffects(const CreatureVector &spectators, const std::shar
 					const bool pvpDamagingField = itemId == ITEM_FIREFIELD_PVP_FULL || itemId == ITEM_POISONFIELD_PVP || itemId == ITEM_ENERGYFIELD_PVP;
 					const bool legacyBlockingWall = !expertPvpWall && (itemId == ITEM_MAGICWALL || itemId == ITEM_WILDGROWTH);
 					if (pvpDamagingField || legacyBlockingWall) {
-						casterPlayer->addInFightTicks();
+						casterPlayer->addInFightTicks(WorldRules::pzBlockOnFieldCreation());
 					}
 				}
 			}
@@ -2683,6 +2709,17 @@ void MagicField::onStepInField(const std::shared_ptr<Creature> &creature) {
 
 			if (!harmfulField || (OTSYS_TIME() - createTime <= 5000) || creature->hasBeenAttacked(ownerId)) {
 				conditionCopy->setParam(CONDITION_PARAM_OWNER, ownerId);
+			}
+
+			// Retro Open and Retro Hardcore PvP (tibia.com support): a field made by a player hurts other players only in
+			// its first 5 seconds.
+			const int64_t playerFieldWindow = WorldRules::playerFieldDamageWindowMs();
+			if (targetPlayer && playerFieldWindow > 0 && OTSYS_TIME() - createTime > playerFieldWindow) {
+				const auto &ownerCreature = g_game().getCreatureByID(ownerId);
+				const bool ownerIsPlayer = ownerCreature && (ownerCreature->getPlayer() || (ownerCreature->getMaster() && ownerCreature->getMaster()->getPlayer()));
+				if (ownerIsPlayer && ownerCreature->getPlayer() != targetPlayer) {
+					return;
+				}
 			}
 		}
 

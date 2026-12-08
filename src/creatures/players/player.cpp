@@ -35,6 +35,7 @@
 #include "enums/player_icons.hpp"
 #include "enums/player_cyclopedia.hpp"
 #include "game/game.hpp"
+#include "game/world_rules.hpp"
 #include "game/modal_window/modal_window.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "game/scheduling/events_scheduler.hpp"
@@ -4070,7 +4071,8 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 		}
 
 		uint8_t unfairFightReduction = 100;
-		if (pvpDeath && sumLevels > level) {
+		// No fair fight in Retro Open and Retro Hardcore ("no compensation for unfair deaths").
+		if (pvpDeath && sumLevels > level && WorldRules::hasFairFight()) {
 			double reduce = level / static_cast<double>(sumLevels);
 			unfairFightReduction = std::max<uint8_t>(20, std::floor((reduce * 100) + 0.5));
 		}
@@ -6183,6 +6185,39 @@ void Player::getPathSearchParams(const std::shared_ptr<Creature> &creature, Find
 }
 
 uint64_t Player::getGainedExperience(const std::shared_ptr<Creature> &attacker) const {
+	if (WorldRules::givesPlayerKillExperience()) {
+		// Retro Hardcore PvP (TibiaWiki/Fandom "Retro_Hardcore_PvP"): experience only if floor(victim level * 1.1) is
+		// higher than the killer's level; only the first five kills of the same player per server cycle, each one 10%
+		// less than the one before; capped at 200% of the killer's experience (25% below level 50); shared by damage;
+		// none for party members; experience boosts do not apply (Player:onGainExperience returns it unchanged).
+		const auto &attackerPlayer = attacker ? attacker->getPlayer() : nullptr;
+		if (!attackerPlayer || attackerPlayer.get() == this || !skillLoss) {
+			return 0;
+		}
+		if (m_party && attackerPlayer->getParty() == m_party) {
+			return 0;
+		}
+		if (static_cast<uint32_t>(std::floor(level * 1.1)) <= attackerPlayer->getLevel()) {
+			return 0;
+		}
+
+		// ASSUMED(15.40): "server cycle" = until the server restarts, as the official worlds do at the server save.
+		static std::map<std::pair<uint32_t, uint32_t>, uint8_t> killsOfSameVictim;
+		auto &previousKills = killsOfSameVictim[{ attackerPlayer->getGUID(), getGUID() }];
+		if (previousKills >= 5) {
+			return 0;
+		}
+
+		// ASSUMED(15.40): the base amount is not public; Canary's experienceByKillingPlayers base (75% of what the victim
+		// loses, by damage share).
+		double gained = getLostExperience() * getDamageRatio(attacker) * 0.75;
+		gained *= 1.0 - 0.1 * previousKills;
+		++previousKills;
+
+		const double cap = static_cast<double>(attackerPlayer->getExperience()) * (attackerPlayer->getLevel() >= 50 ? 2.0 : 0.25);
+		return static_cast<uint64_t>(std::max(0.0, std::floor(std::min(gained, cap))));
+	}
+
 	if (g_configManager().getBoolean(EXPERIENCE_FROM_PLAYERS)) {
 		const auto &attackerPlayer = attacker->getPlayer();
 		if (attackerPlayer && attackerPlayer.get() != this && skillLoss && std::abs(static_cast<int32_t>(attackerPlayer->getLevel() - level)) <= g_configManager().getNumber(EXP_FROM_PLAYERS_LEVEL_RANGE)) {
@@ -6233,7 +6268,14 @@ void Player::setPvpMode(PvpMode_t mode) {
 }
 
 PvpMode_t Player::getPvpMode() const {
-	return m_pvpPlayer.getMode();
+	const auto mode = m_pvpPlayer.getMode();
+	// "characters with a black skull cannot choose the expert mode Red Fist" (tibia.com manual 5.3.12 b; the 15.40 client
+	// tooltip says the same). Checked here so it also covers a mode chosen before the skull and the one saved in the DB.
+	// ASSUMED(15.40): the official fallback is not known; Yellow Hand is the strongest mode left.
+	if (mode == PVP_MODE_RED_FIST && getSkull() == SKULL_BLACK && WorldRules::isExpertModeAvailable()) {
+		return PVP_MODE_YELLOW_HAND;
+	}
+	return mode;
 }
 
 Faction_t Player::getFaction() const {
@@ -6492,7 +6534,7 @@ void Player::onAttackedCreature(const std::shared_ptr<Creature> &target) {
 
 	const auto &targetPlayer = target->getPlayer();
 	if (targetPlayer && !ExpertPvp::isEnabled() && !isPartner(targetPlayer) && !isGuildMate(targetPlayer)) {
-		if (!pzLocked && g_game().getWorldType() == WORLD_TYPE_PVP_ENFORCED) {
+		if (!pzLocked && WorldRules::pzBlockOnAnyAttack()) {
 			pzLocked = true;
 			sendIcons();
 		}
@@ -6509,7 +6551,9 @@ void Player::onAttackedCreature(const std::shared_ptr<Creature> &target) {
 			if (!Combat::isInPvpZone(static_self_cast<Player>(), targetPlayer) && !isInWar(targetPlayer)) {
 				addAttacked(targetPlayer);
 
-				if (targetPlayer->getSkull() == SKULL_NONE && getSkull() == SKULL_NONE && !targetPlayer->hasKilled(static_self_cast<Player>())) {
+				// Retro Open PvP: attacking an unmarked player gives only the PZ and logout block; the white skull comes
+				// from Paralyse (onParalysedPlayer).
+				if (!WorldRules::whiteSkullOnlyByParalyse() && targetPlayer->getSkull() == SKULL_NONE && getSkull() == SKULL_NONE && !targetPlayer->hasKilled(static_self_cast<Player>())) {
 					setSkull(SKULL_WHITE);
 				}
 
@@ -6522,6 +6566,21 @@ void Player::onAttackedCreature(const std::shared_ptr<Creature> &target) {
 
 	addInFightTicks();
 	sendOpenPvpSituations();
+}
+
+void Player::onParalysedPlayer(const std::shared_ptr<Player> &target) {
+	// Retro Open PvP (tibia.com support "Retro Open PvP Game World"): the white skull is given only for using Paralyse
+	// on an unmarked player. Same conditions as the white skull of an attack in the other world types.
+	if (!WorldRules::whiteSkullOnlyByParalyse() || !target || target == getPlayer() || hasFlag(PlayerFlags_t::NotGainInFight)) {
+		return;
+	}
+	if (isPartner(target) || isGuildMate(target) || target->hasAttacked(getPlayer()) || Combat::isInPvpZone(getPlayer(), target) || isInWar(target)) {
+		return;
+	}
+	if (target->getSkull() == SKULL_NONE && getSkull() == SKULL_NONE && !target->hasKilled(getPlayer())) {
+		addAttacked(target);
+		setSkull(SKULL_WHITE);
+	}
 }
 
 void Player::onAttacked() {
@@ -6597,7 +6656,7 @@ void Player::onTargetCreatureGainHealth(const std::shared_ptr<Creature> &target,
 	}
 }
 
-bool Player::onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit) {
+bool Player::onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit, uint16_t weight) {
 	bool unjustified = false;
 	if (target->getZoneType() == ZONE_PVP) {
 		target->setDropLoot(false);
@@ -6614,7 +6673,7 @@ bool Player::onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit)
 				}
 			} else if (target->getSkull() == SKULL_NONE && !isInWar(target)) {
 				unjustified = true;
-				addUnjustifiedDead(target);
+				addUnjustifiedDead(target, weight);
 			}
 
 			if (lastHit && hasCondition(CONDITION_INFIGHT)) {
@@ -6625,6 +6684,50 @@ bool Player::onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit)
 		}
 	}
 	return unjustified;
+}
+
+void Player::addPvpSupportFrom(const std::shared_ptr<Player> &helper, bool paralyse, bool debuff, bool heal) {
+	if (!helper || helper.get() == this) {
+		return;
+	}
+
+	constexpr int64_t supportWindow = 5 * 60 * 1000;
+	const int64_t now = OTSYS_TIME();
+	// forget old marks so the map stays small
+	std::erase_if(pvpSupportReceived, [now](const auto &entry) {
+		const auto &marks = entry.second;
+		return now - std::max({ marks.paralysed, marks.debuffed, marks.healed }) > supportWindow;
+	});
+
+	auto &marks = pvpSupportReceived[helper->getID()];
+	if (paralyse) {
+		marks.paralysed = now;
+	}
+	if (debuff) {
+		marks.debuffed = now;
+	}
+	if (heal) {
+		marks.healed = now;
+	}
+}
+
+bool Player::onAssistedKill(const std::shared_ptr<Player> &target, uint16_t weight) {
+	if (!target || target.get() == this || target->getZoneType() == ZONE_PVP) {
+		return false;
+	}
+	if (hasFlag(PlayerFlags_t::NotGainInFight) || isPartner(target) || isGuildMate(target)) {
+		return false;
+	}
+	if (Combat::isInPvpZone(getPlayer(), target) || target->hasAttacked(getPlayer())) {
+		return false;
+	}
+	// "there are no assisted kills for members of your own guild during a guild war" (manual 5.3.12 a): a war kill is
+	// never unjustified.
+	if (target->getSkull() != SKULL_NONE || isInWar(target) || target->hasKilled(getPlayer())) {
+		return false;
+	}
+	addUnjustifiedDead(target, weight);
+	return true;
 }
 
 void Player::addHuntingTaskKill(const std::shared_ptr<MonsterType> &mType) {
@@ -7147,15 +7250,20 @@ Skulls_t Player::getSkullClient(const std::shared_ptr<Creature> &creature) {
 			}
 		}
 
+		// ASSUMED(15.40): no official source says whether yellow and orange exist in Retro Open PvP (the support page and
+		// the wiki list its differences without them); they follow the Open PvP rules there.
 		if (player->hasKilled(getPlayer())) {
 			return SKULL_ORANGE;
 		}
 
-		if (player->hasAttacked(getPlayer())) {
+		// Yellow (manual 5.3.12 b): the attacker of a marked character (white, red, black) or of his own unavenged killer
+		// (orange), seen only by the one attacked. In Open PvP any other attack gives a white skull, so an unmarked attacker
+		// is always one of these; in Retro Open PvP the attack gives no white skull, so the rule is checked here.
+		if (player->hasAttacked(getPlayer()) && (!WorldRules::whiteSkullOnlyByParalyse() || getSkull() != SKULL_NONE || hasKilled(player))) {
 			return SKULL_YELLOW;
 		}
 
-		if (m_party && m_party == player->m_party) {
+		if (WorldRules::hasGreenPartySkull() && m_party && m_party == player->m_party) {
 			return SKULL_GREEN;
 		}
 	}
@@ -7272,7 +7380,26 @@ void Player::clearAttacked() {
 	}
 }
 
-void Player::addUnjustifiedDead(const std::shared_ptr<Player> &attacked) {
+Player::UnjustifiedKillCount Player::countUnjustifiedKills() const {
+	// Windows of the unjustified points widget: 24 hours, 7 days and 30 days.
+	UnjustifiedKillCount count;
+	const auto now = time(nullptr);
+	for (const auto &kill : unjustifiedKills) {
+		const auto diff = now - kill.time;
+		if (diff <= 24 * 60 * 60) {
+			count.day += kill.weight;
+		}
+		if (diff <= 7 * 24 * 60 * 60) {
+			count.week += kill.weight;
+		}
+		if (diff <= 30 * 24 * 60 * 60) {
+			count.month += kill.weight;
+		}
+	}
+	return count;
+}
+
+void Player::addUnjustifiedDead(const std::shared_ptr<Player> &attacked, uint16_t weight) {
 	if (hasFlag(PlayerFlags_t::NotGainInFight) || attacked == getPlayer() || g_game().getWorldType() == WORLD_TYPE_PVP_ENFORCED) {
 		return;
 	}
@@ -7280,31 +7407,25 @@ void Player::addUnjustifiedDead(const std::shared_ptr<Player> &attacked) {
 	sendTextMessage(MESSAGE_EVENT_ADVANCE, "Warning! The murder of " + attacked->getName() + " was not justified.");
 
 	const auto killTime = time(nullptr);
-	unjustifiedKills.emplace_back(attacked->getGUID(), killTime, true);
+	unjustifiedKills.emplace_back(attacked->getGUID(), killTime, true, std::clamp<uint16_t>(weight, 1, FULL_KILL_WEIGHT));
 	updateLastKillTimeCache(killTime);
 
-	uint8_t dayKills = 0;
-	uint8_t weekKills = 0;
-	uint8_t monthKills = 0;
+	// The limits of the config are in full kills; the sums are in thousandths of a kill.
+	const auto kills = countUnjustifiedKills();
+	const auto dayKills = kills.day / static_cast<double>(FULL_KILL_WEIGHT);
+	const auto weekKills = kills.week / static_cast<double>(FULL_KILL_WEIGHT);
+	const auto monthKills = kills.month / static_cast<double>(FULL_KILL_WEIGHT);
 
-	for (const auto &kill : unjustifiedKills) {
-		const auto diff = time(nullptr) - kill.time;
-		if (diff <= 4 * 60 * 60) {
-			dayKills += 1;
-		}
-		if (diff <= 7 * 24 * 60 * 60) {
-			weekKills += 1;
-		}
-		if (diff <= 30 * 24 * 60 * 60) {
-			monthKills += 1;
-		}
-	}
-
-	if (getSkull() != SKULL_BLACK) {
+	if (getSkull() == SKULL_BLACK) {
+		// Official: the black skull goes back to its full duration on every new unjustified point.
+		skullTicks = static_cast<int64_t>(g_configManager().getNumber(BLACK_SKULL_DURATION)) * 24 * 60 * 60;
+	} else {
 		if (dayKills >= 2 * g_configManager().getNumber(DAY_KILLS_TO_RED) || weekKills >= 2 * g_configManager().getNumber(WEEK_KILLS_TO_RED) || monthKills >= 2 * g_configManager().getNumber(MONTH_KILLS_TO_RED)) {
 			setSkull(SKULL_BLACK);
 			// start black skull time
 			skullTicks = static_cast<int64_t>(g_configManager().getNumber(BLACK_SKULL_DURATION)) * 24 * 60 * 60;
+			// Red Fist is not allowed with a black skull (getPvpMode): tell the client the mode in use now
+			sendFightModes();
 		} else if (dayKills >= g_configManager().getNumber(DAY_KILLS_TO_RED) || weekKills >= g_configManager().getNumber(WEEK_KILLS_TO_RED) || monthKills >= g_configManager().getNumber(MONTH_KILLS_TO_RED)) {
 			setSkull(SKULL_RED);
 			// reset red skull time
@@ -7378,8 +7499,7 @@ double Player::getLostPercent() const {
 		return std::max<int32_t>(0, deathLosePercent) / 100.;
 	}
 
-	bool isRetro = ExpertPvp::isRetroPvpWorldType();
-	const auto factor = (isRetro ? 6.31 : 8);
+	const auto factor = WorldRules::blessingReductionPercent();
 	double percentReduction = (blessingCount * factor) / 100.;
 
 	double lossPercent;
@@ -7390,6 +7510,9 @@ double Player::getLostPercent() const {
 		percentReduction = (percentReduction >= 0.40 ? 0.50 : percentReduction);
 		lossPercent = 10;
 	}
+
+	// Retro Hardcore PvP: death penalty 16% harsher (tibia.com manual 5.3).
+	lossPercent *= WorldRules::deathPenaltyMultiplier();
 
 	g_logger().debug("[{}] - lossPercent {}", __FUNCTION__, lossPercent);
 	g_logger().debug("[{}] - before promotion {}", __FUNCTION__, percentReduction);
@@ -7888,22 +8011,10 @@ void Player::setBedItem(std::shared_ptr<BedItem> b) {
 
 void Player::sendUnjustifiedPoints() const {
 	if (client) {
-		double dayKills = 0;
-		double weekKills = 0;
-		double monthKills = 0;
-
-		for (const auto &kill : unjustifiedKills) {
-			const auto diff = time(nullptr) - kill.time;
-			if (diff <= 24 * 60 * 60) {
-				dayKills += 1;
-			}
-			if (diff <= 7 * 24 * 60 * 60) {
-				weekKills += 1;
-			}
-			if (diff <= 30 * 24 * 60 * 60) {
-				monthKills += 1;
-			}
-		}
+		const auto kills = countUnjustifiedKills();
+		const auto dayKills = kills.day / static_cast<double>(FULL_KILL_WEIGHT);
+		const auto weekKills = kills.week / static_cast<double>(FULL_KILL_WEIGHT);
+		const auto monthKills = kills.month / static_cast<double>(FULL_KILL_WEIGHT);
 
 		const bool isRedOrBlack = getSkull() == SKULL_RED || getSkull() == SKULL_BLACK;
 
@@ -7917,9 +8028,10 @@ void Player::sendUnjustifiedPoints() const {
 		const uint8_t dayProgress = static_cast<uint8_t>(std::min(dayProgressRaw, 100.0));
 		const uint8_t weekProgress = static_cast<uint8_t>(std::min(weekProgressRaw, 100.0));
 		const uint8_t monthProgress = static_cast<uint8_t>(std::min(monthProgressRaw, 100.0));
-		const uint8_t dayLeft = static_cast<uint8_t>(std::min(dayMax > 0 ? std::max(dayMax - dayKills, 0.0) : 0.0, 255.0));
-		const uint8_t weekLeft = static_cast<uint8_t>(std::min(weekMax > 0 ? std::max(weekMax - weekKills, 0.0) : 0.0, 255.0));
-		const uint8_t monthLeft = static_cast<uint8_t>(std::min(monthMax > 0 ? std::max(monthMax - monthKills, 0.0) : 0.0, 255.0));
+		// "%1 full kill(s) left": whole kills still missing, so a partial kill rounds up.
+		const uint8_t dayLeft = static_cast<uint8_t>(std::min(dayMax > 0 ? std::ceil(std::max(dayMax - dayKills, 0.0)) : 0.0, 255.0));
+		const uint8_t weekLeft = static_cast<uint8_t>(std::min(weekMax > 0 ? std::ceil(std::max(weekMax - weekKills, 0.0)) : 0.0, 255.0));
+		const uint8_t monthLeft = static_cast<uint8_t>(std::min(monthMax > 0 ? std::ceil(std::max(monthMax - monthKills, 0.0)) : 0.0, 255.0));
 		const auto info = computeSkullTimeFromLastKill();
 		client->sendUnjustifiedPoints(dayProgress, dayLeft, weekProgress, weekLeft, monthProgress, monthLeft, info.remainingDays);
 	}

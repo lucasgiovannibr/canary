@@ -25,11 +25,8 @@ class ExpertPvp {
 public:
 	ExpertPvp() = delete;
 
+	// True only in Open PvP (WorldRules::isExpertModeAvailable).
 	[[nodiscard]] static bool isEnabled();
-	[[nodiscard]] static bool isExpertPvpWorldType();
-	[[nodiscard]] static bool isRetroPvpWorldType();
-	[[nodiscard]] static bool isExpertPvpWorldTypeName(std::string_view worldType);
-	[[nodiscard]] static bool isRetroPvpWorldTypeName(std::string_view worldType);
 	[[nodiscard]] static bool isValidMode(PvpMode_t mode);
 
 	[[nodiscard]] static ExpertPvpModeResult defaultModeForClient();
@@ -48,11 +45,24 @@ public:
 	[[nodiscard]] static ExpertPvpFieldVisualDecision getFieldClientId(const ExpertFieldContext &fieldContext, const ExpertPvpRelationContext &relationContext);
 	[[nodiscard]] static ExpertPvpSituationMark getSituationMark(const std::shared_ptr<Player> &subject, const std::shared_ptr<Player> &viewer);
 	[[nodiscard]] static CreatureMark_t getSituationCreatureMark(const std::shared_ptr<Player> &subject, const std::shared_ptr<Player> &viewer);
+	// Manual 5.3.12 e: summons carry the frame of the player who owns them.
+	[[nodiscard]] static CreatureMark_t getSituationCreatureMark(const std::shared_ptr<Creature> &subject, const std::shared_ptr<Player> &viewer);
 	static void refreshCreatureMarkForViewer(const std::shared_ptr<Player> &viewer, const std::shared_ptr<Player> &subject);
 	static void refreshVisibleSituationMarks(const std::shared_ptr<Player> &first, const std::shared_ptr<Player> &second);
 	static void refreshAllVisibleSituationMarks();
 	static void applyCombatSideEffects(const ExpertPvpDecision &decision, const ExpertPvpRelationContext &relationContext);
 	static void applyFieldStepSideEffects(const ExpertPvpFieldStepDecision &decision, const ExpertPvpRelationContext &relationContext);
+
+	// Join Aggression (tibia.com manual 5.3.11 g, packet 0x8E): the player enters the PvP situations of a party or guild
+	// member, as if he had attacked each of those characters himself. With secure mode on, every one of those attacks
+	// must fit the player's expert mode.
+	enum class JoinAggressionResult : uint8_t {
+		Joined = 0,
+		NotPossible,
+		NothingToJoin,
+		SecureModeBlocks,
+	};
+	[[nodiscard]] static JoinAggressionResult joinAggression(const std::shared_ptr<Player> &player, const std::shared_ptr<Player> &ally);
 
 	[[nodiscard]] static bool isExpertFieldItem(uint16_t itemId);
 	[[nodiscard]] static ExpertFieldContext makeFieldContext(uint32_t ownerGuid, PvpMode_t ownerMode, uint16_t itemId, bool ownerWasPlayerOrSummon);

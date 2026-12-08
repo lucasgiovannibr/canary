@@ -63,6 +63,7 @@ void GameFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Game", "getWorldType", GameFunctions::luaGameGetWorldType);
 	Lua::registerMethod(L, "Game", "setWorldType", GameFunctions::luaGameSetWorldType);
+	Lua::registerMethod(L, "Game", "getPvpWorldType", GameFunctions::luaGameGetPvpWorldType);
 
 	Lua::registerMethod(L, "Game", "getReturnMessage", GameFunctions::luaGameGetReturnMessage);
 
@@ -447,6 +448,12 @@ int GameFunctions::luaGameSetGameState(lua_State* L) {
 int GameFunctions::luaGameGetWorldType(lua_State* L) {
 	// Game.getWorldType()
 	lua_pushnumber(L, g_game().getWorldType());
+	return 1;
+}
+
+int GameFunctions::luaGameGetPvpWorldType(lua_State* L) {
+	// Game.getPvpWorldType() -- PVP_WORLD_OPEN, PVP_WORLD_OPTIONAL, PVP_WORLD_HARDCORE, PVP_WORLD_RETRO_OPEN, PVP_WORLD_RETRO_HARDCORE
+	lua_pushnumber(L, g_game().getPvpWorldType());
 	return 1;
 }
 

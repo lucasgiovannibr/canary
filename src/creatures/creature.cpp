@@ -15,6 +15,7 @@
 #include "creatures/monsters/monster.hpp"
 #include "creatures/players/grouping/party.hpp"
 #include "game/game.hpp"
+#include "game/world_rules.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "game/zones/zone.hpp"
 #include "lib/metrics/metrics.hpp"
@@ -32,6 +33,53 @@
 #endif
 
 namespace {
+	// Open PvP assisted kill by trap (tibia.com manual 5.3.12 a): "all squares around a victim are taken so that the
+	// character in the middle cannot move anymore", either by standing on one of them or by a magic wall. Returns the
+	// ids of the players who took part, or nothing if the victim could still move.
+	// ASSUMED(15.40): only the trap at the moment of death is seen (the manual counts the last 5 minutes); a player
+	// standing on a taken square and the owner of a magic wall or wild growth on it are part of the trap.
+	std::vector<uint32_t> findTrapperIds(const std::shared_ptr<Player> &victim) {
+		std::vector<uint32_t> trappers;
+		const Position &center = victim->getPosition();
+		for (int32_t dx = -1; dx <= 1; ++dx) {
+			for (int32_t dy = -1; dy <= 1; ++dy) {
+				if (dx == 0 && dy == 0) {
+					continue;
+				}
+				const Position position(center.x + dx, center.y + dy, center.z);
+				const auto &tile = g_game().map.getTile(position);
+				if (!tile) {
+					continue; // nothing to stand on: the square is taken
+				}
+				if (tile->queryAdd(0, victim, 1, 0) == RETURNVALUE_NOERROR) {
+					return {};
+				}
+
+				const auto addTrapper = [&](const std::shared_ptr<Player> &player) {
+					if (player && player != victim && std::ranges::find(trappers, player->getID()) == trappers.end()) {
+						trappers.emplace_back(player->getID());
+					}
+				};
+				if (const auto* creatures = tile->getCreatures()) {
+					for (const auto &creature : *creatures) {
+						const auto &master = creature->getMaster();
+						addTrapper(creature->getPlayer() ? creature->getPlayer() : (master ? master->getPlayer() : nullptr));
+					}
+				}
+				if (const auto* items = tile->getItemList()) {
+					for (const auto &item : *items) {
+						const uint16_t itemId = item->getID();
+						const bool wall = itemId == ITEM_MAGICWALL || itemId == ITEM_MAGICWALL_SAFE || itemId == ITEM_WILDGROWTH || itemId == ITEM_WILDGROWTH_SAFE;
+						if (wall && item->hasOwner()) {
+							addTrapper(g_game().getPlayerByGUID(item->getOwnerId()));
+						}
+					}
+				}
+			}
+		}
+		return trappers;
+	}
+
 	struct CreatureAsyncTaskBucket {
 		std::mutex mutex;
 		std::deque<std::weak_ptr<Creature>> creatures;
@@ -586,12 +634,123 @@ void Creature::onDeath() {
 	const auto &thisMaster = getMaster();
 	const auto &thisMonster = getMonster();
 	std::shared_ptr<Creature> lastHitCreatureMaster;
+
+	const auto toPlayer = [](const std::shared_ptr<Creature> &creature) -> std::shared_ptr<Player> {
+		if (!creature) {
+			return nullptr;
+		}
+		if (const auto &player = creature->getPlayer()) {
+			return player;
+		}
+		const auto &master = creature->getMaster();
+		return master ? master->getPlayer() : nullptr;
+	};
+
+	// Open PvP (tibia.com manual 5.3.11 d and 5.3.12 a): the unjustified kill counts in full for up to 5 characters who
+	// caused damage in the last 5 minutes; more participants lower each share and, since 2014, all the sanctions of one
+	// death together are worth at most 5 kills. Blocking (trap) or debuffing (paralyse and others) the victim and healing
+	// the attacker also fill the bar, and the system is additive (damage + block > damage). Who helped without damage
+	// gets an "assisted" kill, which fills the bar slower than damage.
+	// ASSUMED(15.40): the exact formula is not public. Damage is worth 1 kill (or 5 kills split by damage with more than
+	// 5 damage dealers); each kind of support adds a part (trap and paralyse 0.5, other debuff and healing an attacker
+	// 0.25), at most 0.75 per character; a character gets at most 1 kill and, if the sum passes 5 kills, every share is
+	// lowered in the same proportion.
+	std::map<uint32_t, uint16_t> openKillWeights; // damage dealers, counted by onKilledPlayer
+	std::map<uint32_t, uint16_t> openAssistWeights; // helpers without damage, counted by onAssistedKill
+	const bool openSharedKills = thisPlayer && WorldRules::usesFractionalUnjustified();
+	if (openSharedKills) {
+		constexpr int64_t sharedKillWindow = 5 * 60 * 1000;
+		constexpr size_t fullKillParticipants = 5;
+		constexpr double maxKillsPerDeath = 5.0;
+		constexpr double trapValue = 0.5;
+		constexpr double paralyseValue = 0.5;
+		constexpr double debuffValue = 0.25;
+		constexpr double healValue = 0.25;
+		constexpr double maxSupportValue = 0.75;
+
+		const int64_t now = OTSYS_TIME();
+		std::map<uint32_t, int64_t> damageByPlayer;
+		int64_t totalDamage = 0;
+		for (const auto &[creatureId, damageInfo] : damageMap) {
+			const auto &[total, ticks] = damageInfo;
+			if (creatureId == 0 || total <= 0 || ticks == 0 || now - ticks > sharedKillWindow) {
+				continue;
+			}
+			const auto &player = toPlayer(g_game().getCreatureByID(creatureId));
+			if (!player || player == thisPlayer) {
+				continue;
+			}
+			damageByPlayer[player->getID()] += total;
+			totalDamage += total;
+		}
+
+		std::map<uint32_t, double> supportByPlayer;
+		const auto addSupport = [&](uint32_t helperId, double value) {
+			if (helperId != 0 && helperId != thisPlayer->getID()) {
+				supportByPlayer[helperId] += value;
+			}
+		};
+		for (const auto &[helperId, marks] : thisPlayer->getPvpSupportReceived()) {
+			if (marks.paralysed != 0 && now - marks.paralysed <= sharedKillWindow) {
+				addSupport(helperId, paralyseValue);
+			}
+			if (marks.debuffed != 0 && now - marks.debuffed <= sharedKillWindow) {
+				addSupport(helperId, debuffValue);
+			}
+		}
+		for (const auto &[attackerId, damage] : damageByPlayer) {
+			const auto &attacker = g_game().getPlayerByID(attackerId);
+			if (!attacker) {
+				continue;
+			}
+			for (const auto &[helperId, marks] : attacker->getPvpSupportReceived()) {
+				if (marks.healed != 0 && now - marks.healed <= sharedKillWindow) {
+					addSupport(helperId, healValue);
+				}
+			}
+		}
+		for (const auto trapperId : findTrapperIds(thisPlayer)) {
+			addSupport(trapperId, trapValue);
+		}
+
+		std::map<uint32_t, double> scoreByPlayer;
+		for (const auto &[playerId, damage] : damageByPlayer) {
+			const bool fullKill = damageByPlayer.size() <= fullKillParticipants || totalDamage <= 0;
+			scoreByPlayer[playerId] = fullKill ? 1.0 : std::min(1.0, maxKillsPerDeath * damage / totalDamage);
+		}
+		for (const auto &[playerId, support] : supportByPlayer) {
+			scoreByPlayer[playerId] += std::min(support, maxSupportValue);
+		}
+
+		double totalScore = 0;
+		for (const auto &[playerId, score] : scoreByPlayer) {
+			totalScore += score;
+		}
+		const double scale = totalScore > maxKillsPerDeath ? maxKillsPerDeath / totalScore : 1.0;
+		for (const auto &[playerId, score] : scoreByPlayer) {
+			const double weight = std::round(std::min(score * scale, 1.0) * FULL_KILL_WEIGHT);
+			const auto clamped = static_cast<uint16_t>(std::clamp(weight, 1.0, static_cast<double>(FULL_KILL_WEIGHT)));
+			if (damageByPlayer.contains(playerId)) {
+				openKillWeights[playerId] = clamped;
+			} else {
+				openAssistWeights[playerId] = clamped;
+			}
+		}
+	}
+	const auto killWeightOf = [&](const std::shared_ptr<Creature> &creature) -> uint16_t {
+		if (!openSharedKills || !creature) {
+			return FULL_KILL_WEIGHT;
+		}
+		const auto it = openKillWeights.find(creature->getID());
+		return it != openKillWeights.end() ? it->second : FULL_KILL_WEIGHT;
+	};
+
 	if (lastHitCreature && thisPlayer) {
 		/**
 		 * @deprecated -- This is here to trigger the deprecated onKill events in lua
 		 */
 		lastHitCreature->deprecatedOnKilledCreature(thisCreature, true);
-		lastHitUnjustified = lastHitCreature->onKilledPlayer(thisPlayer, true);
+		lastHitUnjustified = lastHitCreature->onKilledPlayer(thisPlayer, true, killWeightOf(lastHitCreature));
 		lastHitCreatureMaster = lastHitCreature->getMaster();
 		if (getZoneType() == ZONE_PVP) {
 			setDropLoot(false);
@@ -659,12 +818,55 @@ void Creature::onDeath() {
 	const auto &mostDamageCreatureMaster = mostDamageCreature ? mostDamageCreature->getMaster() : nullptr;
 	mostDamageCreature = mostDamageCreatureMaster ? mostDamageCreatureMaster : mostDamageCreature;
 
+	// Retro Open PvP (tibia.com support "Retro Open PvP Game World"): only the character with most damage and the one
+	// with the last hit are punished, each with a full unjustified kill and the 15 minute PZ block; a summon's kill counts
+	// for its master. The others who caused damage keep the normal fight PZ block (1 minute).
+	const bool retroTwoKillers = thisPlayer && WorldRules::punishesOnlyTwoKillers();
+	if (retroTwoKillers) {
+		std::shared_ptr<Creature> topDamageCreature = nullptr;
+		int64_t topDamage = 0;
+		for (const auto &[creatureId, damageInfo] : damageMap) {
+			const auto &[total, ticks] = damageInfo;
+			if (creatureId == 0 || total <= topDamage || ticks == 0 || timeNow - ticks > inFightTicks) {
+				continue;
+			}
+			if (const auto &attacker = g_game().getCreatureByID(creatureId); attacker && attacker != thisCreature) {
+				topDamage = total;
+				topDamageCreature = attacker;
+			}
+		}
+
+		const auto &lastHitPlayer = toPlayer(lastHitCreature);
+		if (lastHitPlayer && lastHitPlayer != lastHitCreature) {
+			lastHitPlayer->onKilledPlayer(thisPlayer, true);
+		}
+		const auto &topDamagePlayer = toPlayer(topDamageCreature);
+		if (topDamagePlayer && topDamagePlayer != lastHitPlayer) {
+			topDamagePlayer->onKilledPlayer(thisPlayer, true);
+		}
+	}
+
+	// Open PvP: everyone else who caused damage gets his share (the last hit was counted above).
+	if (openSharedKills) {
+		for (const auto &[playerId, weight] : openKillWeights) {
+			const auto &participant = g_game().getPlayerByID(playerId);
+			if (participant && participant != lastHitCreature) {
+				participant->onKilledPlayer(thisPlayer, false, weight);
+			}
+		}
+		for (const auto &[playerId, weight] : openAssistWeights) {
+			if (const auto &helper = g_game().getPlayerByID(playerId)) {
+				helper->onAssistedKill(thisPlayer, weight);
+			}
+		}
+	}
+
 	for (const auto &killer : killers) {
 		if (thisMonster) {
 			killer->onKilledMonster(thisMonster);
 		} else if (thisPlayer) {
 			bool isResponsible = mostDamageCreature == killer || (mostDamageCreatureMaster && mostDamageCreatureMaster == killer);
-			if (isResponsible && !lastHitUnjustified) {
+			if (!retroTwoKillers && !openSharedKills && isResponsible && !lastHitUnjustified) {
 				killer->onKilledPlayer(thisPlayer, false);
 			}
 

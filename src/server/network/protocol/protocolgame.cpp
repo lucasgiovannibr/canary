@@ -34,6 +34,7 @@
 #include "enums/player_icons.hpp"
 #include "game/character_auction/character_auction.hpp"
 #include "game/game.hpp"
+#include "game/world_rules.hpp"
 #include "game/modal_window/modal_window.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "io/functions/iologindata_load_player.hpp"
@@ -541,6 +542,12 @@ namespace {
 
 	[[nodiscard]] bool hasProtocolFeature(const ProtocolProfile* profile, ProtocolFeature feature) {
 		return profile && profile->hasFeature(feature);
+	}
+
+	// The client sends and reads the Expert Mode byte (0xA0 set tactics, 0xA7 fight modes): the old 10.x layout
+	// or the 15.40 one without fight mode (chase, secure, pvp mode).
+	[[nodiscard]] bool clientCarriesPvpMode(const ProtocolProfile* profile) {
+		return hasProtocolFeature(profile, ProtocolFeature::ExpertPvpModeByte) || hasProtocolFeature(profile, ProtocolFeature::TacticsWithoutFightMode);
 	}
 
 	[[nodiscard]] std::string_view getProtocolSupportLabel(const ProtocolProfile* profile) {
@@ -1084,7 +1091,7 @@ void ProtocolGame::login(const std::string &name, uint32_t accountId, OperatingS
 			disconnectClient("Your character could not be loaded, please contact an adminstrator.");
 			return;
 		}
-		if (ExpertPvp::isEnabled() && !hasProtocolFeature(protocolProfile, ProtocolFeature::ExpertPvpModeByte)) {
+		if (ExpertPvp::isEnabled() && !clientCarriesPvpMode(protocolProfile)) {
 			player->setPvpMode(PVP_MODE_DOVE);
 		}
 
@@ -1168,7 +1175,7 @@ void ProtocolGame::connect(const std::string &playerName, OperatingSystem_t oper
 	}
 
 	player = foundPlayer;
-	if (ExpertPvp::isEnabled() && !hasProtocolFeature(protocolProfile, ProtocolFeature::ExpertPvpModeByte)) {
+	if (ExpertPvp::isEnabled() && !clientCarriesPvpMode(protocolProfile)) {
 		player->setPvpMode(PVP_MODE_DOVE);
 	}
 
@@ -2828,9 +2835,11 @@ void ProtocolGame::parseFightModes(NetworkMessage &msg) {
 	if (hasProtocolFeature(protocolProfile, ProtocolFeature::TacticsWithoutFightMode)) {
 		const bool chaseMode = msg.getByte() != 0;
 		const bool secureMode = msg.getByte() != 0;
-		msg.getByte(); // PvP mode
+		const uint8_t rawPvpMode = msg.getByte(); // 0 dove, 1 white hand, 2 yellow hand, 3 red fist
+		// Expert Mode only exists in Open PvP; elsewhere the world fixes the mode.
+		const PvpMode_t pvpMode = ExpertPvp::isEnabled() ? ExpertPvp::modeFromClientByte(rawPvpMode).mode : WorldRules::fixedPvpMode();
 
-		g_game().playerSetFightModes(player->getID(), FIGHTMODE_ATTACK, chaseMode, secureMode);
+		g_game().playerSetFightModes(player->getID(), FIGHTMODE_ATTACK, chaseMode, secureMode, pvpMode);
 		return;
 	}
 
@@ -3472,7 +3481,9 @@ void ProtocolGame::sendCharacterTradeData(const std::vector<uint8_t> &payload) {
 }
 
 void ProtocolGame::parseJoinAggression(NetworkMessage &msg) {
-	msg.get<uint32_t>();
+	// 0x8E (official 15.40, FUN_140684d70): u32 id of the party or guild member whose aggression is joined
+	const auto allyId = msg.get<uint32_t>();
+	g_game().playerJoinAggression(player->getID(), allyId);
 }
 
 void ProtocolGame::parseEditGuildMessage(NetworkMessage &msg) {
@@ -6136,7 +6147,7 @@ void ProtocolGame::sendBlessingWindow() {
 	NetworkMessage msg;
 	msg.addByte(0x9B);
 
-	bool isRetro = ExpertPvp::isRetroPvpWorldType();
+	const bool isRetro = !WorldRules::isTwistOfFateAvailable();
 
 	msg.addByte(isRetro ? 0x07 : 0x08);
 	for (auto blessing : magic_enum::enum_values<Blessings>()) {
@@ -8815,7 +8826,7 @@ void ProtocolGame::sendFightModes() {
 	if (hasProtocolFeature(protocolProfile, ProtocolFeature::TacticsWithoutFightMode)) {
 		msg.addByte(player->chaseMode);
 		msg.addByte(player->secureMode);
-		msg.addByte(PVP_MODE_DOVE);
+		msg.addByte(ExpertPvp::isEnabled() ? player->getPvpMode() : WorldRules::fixedPvpMode());
 	} else {
 		msg.addByte(player->fightMode);
 		msg.addByte(player->chaseMode);
@@ -8894,7 +8905,8 @@ void ProtocolGame::sendAddCreature(const std::shared_ptr<Creature> &creature, co
 		}
 	}
 
-	const bool expertPvpControlsEnabled = ExpertPvp::isEnabled() && hasProtocolFeature(protocolProfile, ProtocolFeature::ExpertPvpModeByte);
+	// Open PvP only: the client shows the "Show PvP Frames" option and the Expert Mode buttons.
+	const bool expertPvpControlsEnabled = ExpertPvp::isEnabled() && clientCarriesPvpMode(protocolProfile);
 	if (version >= 1054) {
 		msg.addByte(expertPvpControlsEnabled ? 0x01 : 0x00); // can change pvp framing option
 	}
@@ -9994,7 +10006,7 @@ void ProtocolGame::AddCreature(NetworkMessage &msg, const std::shared_ptr<Creatu
 
 	auto bubble = creature->getSpeechBubble();
 	msg.addByte(oldProtocol && bubble == SPEECHBUBBLE_HIRELING ? static_cast<uint8_t>(SPEECHBUBBLE_NONE) : bubble);
-	msg.addByte(isCurrentProtocolProfile(protocolProfile) ? ExpertPvp::getSituationCreatureMark(otherPlayer, player) : CREATURE_MARK_UNMARKED);
+	msg.addByte(isCurrentProtocolProfile(protocolProfile) ? ExpertPvp::getSituationCreatureMark(creature, player) : CREATURE_MARK_UNMARKED);
 	if (!oldProtocol) {
 		msg.addByte(0x00); // inspection type
 	} else if (otherPlayer) {

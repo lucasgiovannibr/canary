@@ -8,6 +8,7 @@
  */
 
 #include "game/game.hpp"
+#include "game/world_rules.hpp"
 
 #include "config/configmanager.hpp"
 #include "creatures/appearance/mounts/mounts.hpp"
@@ -941,6 +942,11 @@ GameState_t Game::getGameState() const {
 
 void Game::setWorldType(WorldType_t type) {
 	worldType = type;
+}
+
+void Game::setPvpWorldType(PvpWorldType_t type) {
+	pvpWorldType = type;
+	worldType = WorldRules::legacyWorldType(type);
 }
 
 const std::unique_ptr<TeamFinder> &Game::getTeamFinder(const std::shared_ptr<Player> &player) const {
@@ -8536,6 +8542,10 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 		if (realHealthChange > 0 && !target->isInGhostMode()) {
 			if (targetPlayer) {
 				targetPlayer->updateImpactTracker(COMBAT_HEALING, realHealthChange);
+				// Open PvP: healing an attacker counts for the unjustified points of the healer (manual 5.3.12 a)
+				if (attackerPlayer && attackerPlayer != targetPlayer && WorldRules::usesFractionalUnjustified()) {
+					targetPlayer->addPvpSupportFrom(attackerPlayer, false, false, true);
+				}
 			}
 
 			// Party hunt analyzer
@@ -8885,6 +8895,10 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			applyPvPDamage(damage, attackerPlayer, targetPlayer);
 		}
 
+		// TibiaWiki "Formulae" (Imbuing > Mana Leech): o dano além da vida do alvo conta para o leech,
+		// e o bônus de dano do Prey não conta.
+		const int32_t leechDamage = std::max<int32_t>(0, damage.primary.value + damage.secondary.value - damage.leechExcludedDamage);
+
 		auto targetHealth = target->getHealth();
 		realDamage = std::min<int32_t>(targetHealth, damage.primary.value + damage.secondary.value);
 		if (realDamage == 0) {
@@ -8933,8 +8947,8 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 		if (attackerPlayer) {
 			if (!damage.extension && damage.origin != ORIGIN_CONDITION) {
 				applyCharmRune(targetMonster, attackerPlayer, target, realDamage);
-				applyLifeLeech(attackerPlayer, targetMonster, target, damage, realDamage);
-				applyManaLeech(attackerPlayer, targetMonster, target, damage, realDamage);
+				applyLifeLeech(attackerPlayer, targetMonster, target, damage, leechDamage);
+				applyManaLeech(attackerPlayer, targetMonster, target, damage, leechDamage);
 			}
 			updatePlayerPartyHuntAnalyzer(damage, attackerPlayer);
 		}
@@ -9227,8 +9241,10 @@ void Game::applyLifeLeech(
 }
 
 int32_t Game::calculateLeechAmount(const int32_t &realDamage, const uint16_t &skillAmount, int targetsAffected) const {
+	// TibiaWiki "Formulae": Dano × Leech × (0,1·N + 0,9) / N, por criatura, sempre arredondado para cima.
+	targetsAffected = std::max(targetsAffected, 1);
 	auto intermediateResult = realDamage * (skillAmount / 10000.0) * (0.1 * targetsAffected + 0.9) / targetsAffected;
-	return std::clamp<int32_t>(static_cast<int32_t>(std::lround(intermediateResult)), 0, realDamage);
+	return std::clamp<int32_t>(static_cast<int32_t>(std::ceil(intermediateResult - 1e-9)), 0, realDamage);
 }
 
 bool Game::combatChangeMana(const std::shared_ptr<Creature> &attacker, const std::shared_ptr<Creature> &target, CombatDamage &damage) {
@@ -9348,6 +9364,13 @@ bool Game::combatChangeMana(const std::shared_ptr<Creature> &attacker, const std
 		if (blockType != BLOCK_NONE) {
 			addMagicEffect(targetPos, CONST_ME_POFF);
 			return false;
+		}
+
+		// Manual oficial (tibia.com, 5.3.3): o Mantra também reduz Mana Drain direto (não o de condição).
+		if (targetPlayer && damage.origin != ORIGIN_CONDITION) {
+			int32_t manaDamage = -manaLoss;
+			Combat::applyMantraAbsorb(targetPlayer, COMBAT_MANADRAIN, manaDamage);
+			manaLoss = std::max<int32_t>(-manaDamage, 0);
 		}
 
 		if (manaLoss <= 0) {
@@ -9822,6 +9845,28 @@ void Game::loadPlayersRecord() {
 		playersRecord = result->getNumber<uint32_t>("value");
 	} else {
 		db.executeQuery("INSERT INTO `server_config` (`config`, `value`) VALUES ('players_record', '0')");
+	}
+}
+
+void Game::playerJoinAggression(uint32_t playerId, uint32_t allyId) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player) {
+		return;
+	}
+
+	const auto &ally = getPlayerByID(allyId);
+	switch (ExpertPvp::joinAggression(player, ally)) {
+		case ExpertPvp::JoinAggressionResult::Joined:
+			break;
+		case ExpertPvp::JoinAggressionResult::SecureModeBlocks:
+			// ASSUMED(15.40): the official answer is not known; the secure mode message of an attack is used
+			player->sendCancelMessage(RETURNVALUE_TURNSECUREMODETOATTACKUNMARKEDPLAYERS);
+			break;
+		case ExpertPvp::JoinAggressionResult::NothingToJoin:
+		case ExpertPvp::JoinAggressionResult::NotPossible:
+		default:
+			player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+			break;
 	}
 }
 

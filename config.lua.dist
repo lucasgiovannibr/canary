@@ -25,8 +25,14 @@ toggleMaintainMode = false
 maintainModeMessage = ""
 
 -- Combat settings
--- NOTE: valid values for worldType are: "expert-pvp", "retro-pvp", "pvp", "no-pvp" and "pvp-enforced"
--- NOTE: "pvp" is kept as a compatibility alias for "retro-pvp"
+-- NOTE: worldType picks one of the five official world types (older names still work):
+--   "optional-pvp"       (alias "no-pvp")        Optional PvP: players only fight in guild wars
+--   "open-pvp"           (alias "expert-pvp")    Open PvP: skulls, Expert Mode and PvP frames
+--   "retro-open-pvp"     (alias "retro-pvp", "pvp") Retro Open PvP: skulls, green party skull, no Expert Mode,
+--                                                no Twist of Fate
+--   "hardcore-pvp"       (alias "pvp-enforced")  Hardcore PvP: no skulls, red fist fixed
+--   "retro-hardcore-pvp"                         Retro Hardcore PvP: no skulls, blessings reduce 6.31% each,
+--                                                death 16% harsher, no Twist of Fate
 -- NOTE: removeBeginningWeaponAmmunition: spears, arrows, bolt have endless ammo (allows training for paladins)
 -- NOTE: refundManaOnBeginningWeapons: wand of vortex and snakebite refund mana used (allows training for mages)
 -- NOTE: loginProtectionTime in MS
@@ -48,8 +54,8 @@ expFromPlayersLevelRange = 75
 dayKillsToRedSkull = 3
 weekKillsToRedSkull = 5
 monthKillsToRedSkull = 10
-redSkullDuration = 1
-blackSkullDuration = 3
+redSkullDuration = 30
+blackSkullDuration = 45
 orangeSkullDuration = 7
 loginProtectionTime = 10 * 1000
 

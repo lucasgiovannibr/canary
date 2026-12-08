@@ -1184,13 +1184,15 @@ int PlayerFunctions::luaPlayerGetKills(lua_State* L) {
 	lua_createtable(L, player->unjustifiedKills.size(), 0);
 	int idx = 0;
 	for (const auto &kill : player->unjustifiedKills) {
-		lua_createtable(L, 3, 0);
+		lua_createtable(L, 4, 0);
 		lua_pushnumber(L, kill.target);
 		lua_rawseti(L, -2, 1);
 		lua_pushnumber(L, kill.time);
 		lua_rawseti(L, -2, 2);
 		Lua::pushBoolean(L, kill.unavenged);
 		lua_rawseti(L, -2, 3);
+		lua_pushnumber(L, kill.weight); // thousandths of a kill
+		lua_rawseti(L, -2, 4);
 		lua_rawseti(L, -2, ++idx);
 	}
 
@@ -1215,8 +1217,10 @@ int PlayerFunctions::luaPlayerSetKills(lua_State* L) {
 		lua_rawgeti(L, -1, 1); // push target
 		lua_rawgeti(L, -2, 2); // push time
 		lua_rawgeti(L, -3, 3); // push unavenged
-		newKills.emplace_back(luaL_checknumber(L, -3), luaL_checknumber(L, -2), Lua::getBoolean(L, -1));
-		lua_pop(L, 4);
+		lua_rawgeti(L, -4, 4); // push weight (optional, thousandths of a kill)
+		const auto weight = lua_isnumber(L, -1) ? static_cast<uint16_t>(lua_tonumber(L, -1)) : FULL_KILL_WEIGHT;
+		newKills.emplace_back(luaL_checknumber(L, -4), luaL_checknumber(L, -3), Lua::getBoolean(L, -2), weight);
+		lua_pop(L, 5);
 	}
 
 	player->unjustifiedKills = std::move(newKills);

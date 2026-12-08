@@ -26,6 +26,11 @@ combat:setArea(area)
 local diamondArrow = Weapon(WEAPON_AMMO)
 
 function diamondArrow.onUseWeapon(player, variant)
+	-- black skull: no Burst or Diamond Arrow (TibiaWiki/Fandom "Skull System"), as in burst_arrow.lua
+	if player:getSkull() == SKULL_BLACK then
+		return false
+	end
+
 	return combat:execute(player, variant)
 end
 

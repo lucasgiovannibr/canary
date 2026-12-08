@@ -16,6 +16,7 @@
 #include "creatures/players/grouping/party.hpp"
 #include "creatures/players/player.hpp"
 #include "game/game.hpp"
+#include "game/world_rules.hpp"
 #include "items/item.hpp"
 #include "map/spectators.hpp"
 #include "utils/tools.hpp"
@@ -41,14 +42,6 @@ namespace {
 	constexpr auto expertFieldOwnerTargetsAtCastAttribute = "expertPvpOwnerTargetsAtCast";
 	constexpr auto expertFieldOwnerAttackersAtCastAttribute = "expertPvpOwnerAttackersAtCast";
 	constexpr auto expertFieldOwnerWasPlayerOrSummonAttribute = "expertPvpOwnerWasPlayerOrSummon";
-	constexpr auto expertPvpWorldType = "expert-pvp";
-	constexpr auto legacyRetroPvpWorldType = "pvp";
-	constexpr auto retroPvpWorldType = "retro-pvp";
-
-	[[nodiscard]] std::string getConfiguredWorldType() {
-		return asLowerCaseString(g_configManager().getString(WORLD_TYPE));
-	}
-
 	[[nodiscard]] bool isAccessPlayer(const std::shared_ptr<const Player> &player) {
 		if (!player) {
 			return false;
@@ -359,24 +352,7 @@ namespace {
 } // namespace
 
 bool ExpertPvp::isEnabled() {
-	return isExpertPvpWorldType();
-}
-
-bool ExpertPvp::isExpertPvpWorldType() {
-	return isExpertPvpWorldTypeName(getConfiguredWorldType());
-}
-
-bool ExpertPvp::isRetroPvpWorldType() {
-	return isRetroPvpWorldTypeName(getConfiguredWorldType());
-}
-
-bool ExpertPvp::isExpertPvpWorldTypeName(std::string_view worldType) {
-	return asLowerCaseString(std::string(worldType)) == expertPvpWorldType;
-}
-
-bool ExpertPvp::isRetroPvpWorldTypeName(std::string_view worldType) {
-	const auto normalizedWorldType = asLowerCaseString(std::string(worldType));
-	return normalizedWorldType == retroPvpWorldType || normalizedWorldType == legacyRetroPvpWorldType;
+	return WorldRules::isExpertModeAvailable();
 }
 
 bool ExpertPvp::isValidMode(PvpMode_t mode) {
@@ -848,8 +824,13 @@ ExpertPvpFieldVisualDecision ExpertPvp::getFieldClientId(const ExpertFieldContex
 }
 
 ExpertPvpSituationMark ExpertPvp::getSituationMark(const std::shared_ptr<Player> &subject, const std::shared_ptr<Player> &viewer) {
-	if (!isEnabled() || !subject || !viewer || subject == viewer) {
+	if (!isEnabled() || !subject || !viewer) {
 		return ExpertPvpSituationMark::None;
+	}
+
+	// Manual 5.3.12 e: the yellow frame also marks your own character while you are in an active PvP situation.
+	if (subject == viewer) {
+		return hasAnyPvpSituation(subject) ? ExpertPvpSituationMark::Yellow : ExpertPvpSituationMark::None;
 	}
 
 	if (hasPvpSituationBetween(subject, viewer)) {
@@ -871,12 +852,33 @@ CreatureMark_t ExpertPvp::getSituationCreatureMark(const std::shared_ptr<Player>
 	return toCreatureMark(getSituationMark(subject, viewer));
 }
 
+CreatureMark_t ExpertPvp::getSituationCreatureMark(const std::shared_ptr<Creature> &subject, const std::shared_ptr<Player> &viewer) {
+	if (!subject) {
+		return CREATURE_MARK_UNMARKED;
+	}
+
+	if (const auto &player = subject->getPlayer()) {
+		return getSituationCreatureMark(player, viewer);
+	}
+
+	// ASSUMED(15.40): Canary keeps PvP situations per player only, so a player's summon shows its master's frame.
+	const auto &master = subject->getMaster();
+	const auto &masterPlayer = master ? master->getPlayer() : nullptr;
+	return masterPlayer ? getSituationCreatureMark(masterPlayer, viewer) : CREATURE_MARK_UNMARKED;
+}
+
 void ExpertPvp::refreshCreatureMarkForViewer(const std::shared_ptr<Player> &viewer, const std::shared_ptr<Player> &subject) {
 	if (!viewer || !subject) {
 		return;
 	}
 
-	viewer->sendCreatureMark(subject, getSituationCreatureMark(subject, viewer));
+	const auto mark = getSituationCreatureMark(subject, viewer);
+	viewer->sendCreatureMark(subject, mark);
+	for (const auto &summon : subject->getSummons()) {
+		if (summon) {
+			viewer->sendCreatureMark(summon, mark);
+		}
+	}
 }
 
 void ExpertPvp::refreshVisibleSituationMarks(const std::shared_ptr<Player> &first, const std::shared_ptr<Player> &second) {
@@ -925,6 +927,71 @@ void ExpertPvp::applyFieldStepSideEffects(const ExpertPvpFieldStepDecision &deci
 	}
 
 	applyPlayerSituationSideEffects(decision.sideEffectOwnerGuid, relationContext.subjectGuid, decision.skullAction, decision.appliesPzLock);
+}
+
+ExpertPvp::JoinAggressionResult ExpertPvp::joinAggression(const std::shared_ptr<Player> &player, const std::shared_ptr<Player> &ally) {
+	if (!isEnabled() || !player || !ally || player == ally) {
+		return JoinAggressionResult::NotPossible;
+	}
+	if (!player->isPartner(ally) && !player->isGuildMate(ally)) {
+		return JoinAggressionResult::NotPossible;
+	}
+	if (!player->canSee(ally->getPosition())) {
+		return JoinAggressionResult::NotPossible;
+	}
+
+	// the characters the ally is fighting: those he attacked and those who attacked him
+	std::vector<std::shared_ptr<Player>> opponents;
+	const auto addOpponent = [&](uint32_t guid) {
+		const auto &opponent = g_game().getPlayerByGUID(guid);
+		if (!opponent || opponent == player || opponent == ally || player->isPartner(opponent) || player->isGuildMate(opponent)) {
+			return;
+		}
+		if (std::ranges::find(opponents, opponent) == opponents.end()) {
+			opponents.emplace_back(opponent);
+		}
+	};
+	for (const auto guid : ally->getAttackedPlayerGuids()) {
+		addOpponent(guid);
+	}
+	for (const auto guid : ally->getAttackerPlayerGuids()) {
+		addOpponent(guid);
+	}
+	if (opponents.empty()) {
+		return JoinAggressionResult::NothingToJoin;
+	}
+
+	// "if the secure mode is active, you can only join aggression if all attacked characters fit to your predefined
+	// expert mode, i.e. all attacks on the single characters must be justified". Without secure mode every attack is
+	// allowed, with the consequences of the red fist (white skull for an unjustified one).
+	const bool secure = player->hasSecureMode();
+	const PvpMode_t mode = secure ? player->getPvpMode() : PVP_MODE_RED_FIST;
+	std::vector<std::pair<std::shared_ptr<Player>, ExpertPvpDecision>> attacks;
+	for (const auto &opponent : opponents) {
+		const auto relation = classifyRelation(player, opponent);
+		const auto decision = evaluateCombatAction(mode, ExpertPvpActionKind::DirectAttack, relation.facts);
+		if (!decision.allowed) {
+			if (secure) {
+				return JoinAggressionResult::SecureModeBlocks;
+			}
+			continue;
+		}
+		// ASSUMED(15.40): a black skull cannot attack unmarked characters, so it cannot join an unjustified attack either
+		if (player->getSkull() == SKULL_BLACK && decision.skullAction == ExpertPvpSkullAction::White) {
+			return JoinAggressionResult::SecureModeBlocks;
+		}
+		attacks.emplace_back(opponent, decision);
+	}
+	if (attacks.empty()) {
+		return JoinAggressionResult::NothingToJoin;
+	}
+
+	// "this counts the same as if you had attacked every single of these characters yourself"
+	player->addInFightTicks();
+	for (const auto &[opponent, decision] : attacks) {
+		applyPlayerSituationSideEffects(player->getGUID(), opponent->getGUID(), decision.skullAction, decision.appliesPzLock);
+	}
+	return JoinAggressionResult::Joined;
 }
 
 bool ExpertPvp::isExpertFieldItem(uint16_t itemId) {

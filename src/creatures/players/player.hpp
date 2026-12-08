@@ -461,6 +461,14 @@ public:
 
 	SkullTimeInfo computeSkullTimeFromLastKill() const;
 
+	// Sum of the kill weights in thousandths (FULL_KILL_WEIGHT = one kill) in each window of the widget.
+	struct UnjustifiedKillCount {
+		int32_t day = 0;
+		int32_t week = 0;
+		int32_t month = 0;
+	};
+	UnjustifiedKillCount countUnjustifiedKills() const;
+
 	GuildEmblems_t getGuildEmblem(const std::shared_ptr<Player> &player) const;
 
 	uint64_t getSpentMana() const;
@@ -911,10 +919,12 @@ public:
 	void onEndCondition(ConditionType_t type) override;
 	void onCombatRemoveCondition(const std::shared_ptr<Condition> &condition) override;
 	void onAttackedCreature(const std::shared_ptr<Creature> &target) override;
+	// Retro Open PvP: white skull for using Paralyse on an unmarked player.
+	void onParalysedPlayer(const std::shared_ptr<Player> &target);
 	void onAttacked() override;
 	void onAttackedCreatureDrainHealth(const std::shared_ptr<Creature> &target, int32_t points) override;
 	void onTargetCreatureGainHealth(const std::shared_ptr<Creature> &target, int32_t points) override;
-	bool onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit) override;
+	bool onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit, uint16_t weight = FULL_KILL_WEIGHT) override;
 	bool onKilledMonster(const std::shared_ptr<Monster> &target) override;
 	void onGainExperience(uint64_t gainExp, const std::shared_ptr<Creature> &target) override;
 	void onGainSharedExperience(uint64_t gainExp, const std::shared_ptr<Creature> &target);
@@ -939,7 +949,22 @@ public:
 	void addAttacked(const std::shared_ptr<Player> &attacked);
 	void removeAttacked(const std::shared_ptr<Player> &attacked);
 	void clearAttacked();
-	void addUnjustifiedDead(const std::shared_ptr<Player> &attacked);
+	void addUnjustifiedDead(const std::shared_ptr<Player> &attacked, uint16_t weight = FULL_KILL_WEIGHT);
+
+	// Open PvP (tibia.com manual 5.3.12 a): support that fills the unjustified points bar of who gave it. Paralyse and
+	// other debuffs are kept on the victim, healing on the attacker who received it; each mark is the time it was given.
+	struct PvpSupportMarks {
+		int64_t paralysed = 0;
+		int64_t debuffed = 0;
+		int64_t healed = 0;
+	};
+	void addPvpSupportFrom(const std::shared_ptr<Player> &helper, bool paralyse, bool debuff, bool heal);
+	[[nodiscard]] const std::unordered_map<uint32_t, PvpSupportMarks> &getPvpSupportReceived() const {
+		return pvpSupportReceived;
+	}
+	// Unjustified points for helping to kill target without the attack check of onKilledPlayer (assisted kill:
+	// paralyse or trap; also healing the attacker or debuffing the victim). Returns true if the kill was unjustified.
+	bool onAssistedKill(const std::shared_ptr<Player> &target, uint16_t weight);
 	void sendCreatureEmblem(const std::shared_ptr<Creature> &creature) const;
 	void sendCreatureSkull(const std::shared_ptr<Creature> &creature) const;
 	void checkSkullTicks(int64_t ticks);
@@ -1779,6 +1804,8 @@ private:
 	uint64_t asyncOngoingTasks = 0;
 
 	std::vector<Kill> unjustifiedKills;
+	// helper player id -> last support of each kind (Open PvP, kept 5 minutes)
+	std::unordered_map<uint32_t, PvpSupportMarks> pvpSupportReceived;
 
 	std::shared_ptr<BedItem> bedItem = nullptr;
 	std::shared_ptr<Guild> guild = nullptr;
