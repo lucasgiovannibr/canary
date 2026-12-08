@@ -65,15 +65,20 @@ function Party:onDisband()
 	return true
 end
 
-function Party:onShareExperience(exp)
-	local uniqueVocationsCount = self:getUniqueVocationsCount()
+-- Shared experience bonus by number of distinct vocations in the party (TibiaWiki "Party", read 2026-12-08:
+-- 20%, 35%, 70%, 100%; the tibia.com manual 5.3.13 c still shows the older 30% and 60%). Four or more vocations
+-- (monks included) stay at 100%. The bonus does not depend on the party size.
+local SHARED_EXPERIENCE_BONUS = { [1] = 0.20, [2] = 0.35, [3] = 0.70 }
+
+-- bonusAllowed is false when the creature usually yields less than 20 experience points (manual 5.3.13 c).
+function Party:onShareExperience(exp, bonusAllowed)
 	local partySize = self:getMemberCount() + 1
+	local multiplier = 1
+	if bonusAllowed ~= false then
+		local vocations = self:getUniqueVocationsCount()
+		multiplier = 1 + (SHARED_EXPERIENCE_BONUS[vocations] or (vocations >= 4 and 1.0 or 0))
+	end
 
-	-- Formula to calculate the % based on the vocations amount
-	local sharedExperienceMultiplier = ((0.1 * (uniqueVocationsCount ^ 2)) - (0.2 * uniqueVocationsCount) + 1.3)
-	-- Since the formula its non linear, we need to subtract 0.1 if all vocations are present,
-	-- because on all vocations the multiplier is 2.1 and it should be 2.0
-	sharedExperienceMultiplier = partySize < 4 and sharedExperienceMultiplier or sharedExperienceMultiplier - 0.1
-
-	return math.ceil((exp * sharedExperienceMultiplier) / partySize)
+	-- even division, rounded up to the next integer (manual 5.3.13 c)
+	return math.ceil((exp * multiplier) / partySize)
 end

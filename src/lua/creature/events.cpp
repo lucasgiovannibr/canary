@@ -403,8 +403,8 @@ bool Events::eventPartyOnDisband(const std::shared_ptr<Party> &party) {
 	return scriptInterface.callFunction(1);
 }
 
-void Events::eventPartyOnShareExperience(const std::shared_ptr<Party> &party, uint64_t &exp) {
-	// Party:onShareExperience(exp) or Party.onShareExperience(self, exp)
+void Events::eventPartyOnShareExperience(const std::shared_ptr<Party> &party, uint64_t &exp, bool bonusAllowed /* = true*/) {
+	// Party:onShareExperience(exp, bonusAllowed) or Party.onShareExperience(self, exp, bonusAllowed)
 	if (info.partyOnShareExperience == -1) {
 		return;
 	}
@@ -424,8 +424,9 @@ void Events::eventPartyOnShareExperience(const std::shared_ptr<Party> &party, ui
 	LuaScriptInterface::setMetatable(L, -1, "Party");
 
 	lua_pushnumber(L, exp);
+	lua_pushboolean(L, bonusAllowed);
 
-	if (LuaScriptInterface::protectedCall(L, 2, 1) != 0) {
+	if (LuaScriptInterface::protectedCall(L, 3, 1) != 0) {
 		LuaScriptInterface::reportError(nullptr, LuaScriptInterface::popString(L));
 	} else {
 		exp = LuaScriptInterface::getNumber<uint64_t>(L, -1);

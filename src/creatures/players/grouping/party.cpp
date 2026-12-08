@@ -11,6 +11,8 @@
 
 #include "config/configmanager.hpp"
 #include "creatures/creature.hpp"
+#include "creatures/monsters/monster.hpp"
+#include "creatures/monsters/monsters.hpp" // MonsterType::info.experience
 #include "creatures/players/player.hpp"
 #include "creatures/players/vocations/vocation.hpp"
 #include "creatures/players/components/wheel/player_wheel.hpp"
@@ -607,8 +609,16 @@ void Party::shareExperience(uint64_t experience, const std::shared_ptr<Creature>
 		return;
 	}
 
+	// tibia.com manual 5.3.13 c: the shared experience bonus is only granted if the defeated creature usually yields at
+	// least 20 experience points (its base experience, before stamina, boosts or forge).
+	bool bonusAllowed = true;
+	if (const auto &monster = target ? target->getMonster() : nullptr) {
+		const auto &monsterType = monster->getMonsterType();
+		bonusAllowed = !monsterType || monsterType->info.experience >= 20;
+	}
+
 	uint64_t shareExperience = experience;
-	g_events().eventPartyOnShareExperience(getParty(), shareExperience);
+	g_events().eventPartyOnShareExperience(getParty(), shareExperience, bonusAllowed);
 	g_callbacks().executeCallback(EventCallback_t::partyOnShareExperience, getParty(), std::ref(shareExperience));
 
 	for (const auto &member : getMembers()) {

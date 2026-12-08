@@ -100,7 +100,7 @@ public:
 	bool eventPartyOnJoin(const std::shared_ptr<Party> &party, const std::shared_ptr<Player> &player);
 	bool eventPartyOnLeave(const std::shared_ptr<Party> &party, const std::shared_ptr<Player> &player);
 	bool eventPartyOnDisband(const std::shared_ptr<Party> &party);
-	void eventPartyOnShareExperience(const std::shared_ptr<Party> &party, uint64_t &exp);
+	void eventPartyOnShareExperience(const std::shared_ptr<Party> &party, uint64_t &exp, bool bonusAllowed = true);
 
 	// Player
 	bool eventPlayerOnBrowseField(const std::shared_ptr<Player> &player, const Position &position);
