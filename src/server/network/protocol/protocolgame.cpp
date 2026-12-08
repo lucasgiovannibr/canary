@@ -1223,7 +1223,8 @@ void ProtocolGame::logout(bool displayEffect, bool forced) {
 			return;
 		}
 
-		if (tile && !tile->hasFlag(TILESTATE_PROTECTIONZONE) && player->hasCondition(CONDITION_INFIGHT)) {
+		// Manual 5.3.12 c: a protection zone block also bars logging out, even when it comes alone (Expert PvP situations).
+		if (tile && !tile->hasFlag(TILESTATE_PROTECTIONZONE) && (player->hasCondition(CONDITION_INFIGHT) || player->isPzLocked())) {
 			player->sendCancelMessage(RETURNVALUE_YOUMAYNOTLOGOUTDURINGAFIGHT);
 			return;
 		}

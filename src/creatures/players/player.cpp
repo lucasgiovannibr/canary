@@ -920,8 +920,12 @@ std::unordered_set<PlayerIcon> Player::getClientIcons() {
 		}
 	}
 
-	if (pzLocked && icons.size() < 9) {
-		icons.insert(PlayerIcon::RedSwords);
+	if (pzLocked) {
+		// TibiaWiki "Protection Zone Block": while its icon is shown, the logout block icon is not.
+		icons.erase(PlayerIcon::Swords);
+		if (icons.size() < 9) {
+			icons.insert(PlayerIcon::RedSwords);
+		}
 	}
 
 	const auto &tile = getTile();
@@ -2854,6 +2858,11 @@ void Player::onChangeZone(ZoneType_t zone) {
 			dismount();
 			g_game().internalCreatureChangeOutfit(getPlayer(), defaultOutfit);
 			wasMounted = true;
+		}
+
+		// TibiaWiki "Logout Block": the logout block disappears when the character walks into a protection zone.
+		if (!pzLocked && hasCondition(CONDITION_INFIGHT)) {
+			removeCondition(CONDITION_INFIGHT);
 		}
 	} else {
 		int32_t ticks = g_configManager().getNumber(STAIRHOP_DELAY);
@@ -6675,12 +6684,15 @@ bool Player::onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit,
 				unjustified = true;
 				addUnjustifiedDead(target, weight);
 			}
+		}
 
-			if (lastHit && hasCondition(CONDITION_INFIGHT)) {
-				pzLocked = true;
-				const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_INFIGHT, g_configManager().getNumber(WHITE_SKULL_TIME), 0);
-				addCondition(condition);
-			}
+		// Manual 5.3.12 c and TibiaWiki "Logout Block": killing a player, justified or not, gives 15 minutes of logout
+		// and protection zone block; violence in the last minute extends it as usual (the longer condition is kept).
+		if (lastHit && target != getPlayer()) {
+			pzLocked = true;
+			const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_INFIGHT, g_configManager().getNumber(WHITE_SKULL_TIME), 0);
+			addCondition(condition);
+			sendIcons();
 		}
 	}
 	return unjustified;
