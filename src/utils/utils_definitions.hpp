@@ -264,9 +264,10 @@ enum MagicEffectClasses : uint16_t {
 	CONST_ME_FIRE_SPARKLES = 295,
 	CONST_ME_OPENING_MAGIC_BOOK = 296,
 
-	CONST_ME_GRAY_ELECTRIC_SPARK = 301,
-	CONST_ME_GREEN_ELECTRIC_SPARK = 302,
-	CONST_ME_PURPLE_ELECTRIC_SPARK = 303,
+	// Chain effects (TibiaWiki Effects/IDs, client 15.10): official enum names where known (spells.json of client 15.40).
+	CONST_ME_CHAIN_LIGHTNING_WHITE = 301, // Chain Effect (White), Spiritual Outburst
+	CONST_ME_CHAIN_LIGHTNING_LIGHT_GREEN = 302, // Chain Effect (Light-Green), official name not known
+	CONST_ME_CHAIN_LIGHTNING_ENERGY = 303, // Chain Effect (Purple), Lightning
 
 	CONST_ME_SHIELD_SLAM = 318,
 	CONST_ME_DIVINE_BARRAGE = 319,

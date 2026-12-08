@@ -12,7 +12,7 @@ local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_ENERGYDAMAGE)
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_ENERGYAREA)
 combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_ENERGY)
-combat:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_PURPLE_ELECTRIC_SPARK) -- 303, CHAIN_LIGHTNING_ENERGY
+combat:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_CHAIN_LIGHTNING_ENERGY) -- 303
 
 function onGetFormulaValues(player, level, maglevel)
 	local min = (level / 5) + (maglevel * 2.2 + 12) * BASE_POWER_SCALE
