@@ -9,6 +9,10 @@ combat:addCondition(condition)
 local spell = Spell("instant")
 
 function spell.onCastSpell(creature, variant)
+	if cancelWhileSwimming(creature) then
+		return false
+	end
+
 	return combat:execute(creature, variant)
 end
 

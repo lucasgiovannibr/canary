@@ -13,7 +13,12 @@ local conditions = {
 	CONDITION_DAZZLED,
 	CONDITION_CURSED,
 	CONDITION_BLEEDING,
+	CONDITION_ROOTED,
+	CONDITION_FEARED,
 }
+
+-- manual 5.3.7: no Invisible (spell) and no stealth ring (ring slot ability) in the water
+local invisibleSources = { CONDITIONID_COMBAT, CONDITIONID_RING }
 
 local swimming = MoveEvent()
 
@@ -27,6 +32,11 @@ function swimming.onStepIn(creature, item, position, fromPosition)
 		player:removeCondition(conditions[i])
 	end
 
+	for i = 1, #invisibleSources do
+		player:removeCondition(CONDITION_INVISIBLE, invisibleSources[i])
+	end
+
+	-- the swimming outfit replaces Creature Illusion and Chameleon (same outfit condition)
 	player:addCondition(condition)
 	return true
 end

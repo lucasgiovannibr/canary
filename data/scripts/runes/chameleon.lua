@@ -4,6 +4,10 @@ local condition = Condition(CONDITION_OUTFIT)
 condition:setTicks(200000)
 
 function rune.onCastSpell(creature, variant, isHotkey)
+	if cancelWhileSwimming(creature) then
+		return false
+	end
+
 	local position, item = variant:getPosition()
 	if position.x == CONTAINER_POSITION then
 		local container = creature:getContainerById(position.y - 64)

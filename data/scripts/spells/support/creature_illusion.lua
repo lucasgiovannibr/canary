@@ -4,6 +4,10 @@ condition:setTicks(180000)
 local spell = Spell("instant")
 
 function spell.onCastSpell(creature, variant)
+	if cancelWhileSwimming(creature) then
+		return false
+	end
+
 	local returnValue = RETURNVALUE_NOERROR
 	local monsterType = MonsterType(variant:getString())
 	if not monsterType then

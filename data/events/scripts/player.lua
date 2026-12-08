@@ -556,6 +556,12 @@ function Player:onTradeRequest(target, item)
 	if table.contains(storeItemID, item.itemid) then
 		return false
 	end
+
+	-- tibia.com manual 5.3.7: no safe trade while bathing in the sea
+	if isSwimming(self) or isSwimming(target) then
+		self:sendCancelMessage(RETURNVALUE_NOTPOSSIBLE) -- ASSUMED(15.40): official message unknown
+		return false
+	end
 	return true
 end
 
