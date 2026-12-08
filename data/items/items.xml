@@ -2065,7 +2065,7 @@
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="flasharrow"/>
 		<attribute key="elementenergy" value="14"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="14"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -2082,7 +2082,7 @@
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="shiverarrow"/>
 		<attribute key="elementice" value="14"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="14"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -2099,7 +2099,7 @@
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="flammingarrow"/>
 		<attribute key="elementfire" value="14"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="14"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -2172,7 +2172,7 @@
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="eartharrow"/>
 		<attribute key="elementearth" value="14"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="14"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -10731,7 +10731,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="bolt"/>
 		<attribute key="shootType" value="bolt"/>
-		<attribute key="maxhitchance" value="87"/>
+		<attribute key="maxhitchance" value="86"/>
 		<attribute key="attack" value="30"/>
 		<attribute key="weight" value="80"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -10745,7 +10745,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="arrow"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="25"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -10759,7 +10759,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="poisonarrow"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="23"/>
 		<attribute key="weight" value="80"/>
 	</item>
@@ -10777,7 +10777,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="bolt"/>
 		<attribute key="shootType" value="powerbolt"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="40"/>
 		<attribute key="weight" value="90"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -17981,7 +17981,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="bolt"/>
 		<attribute key="shootType" value="infernalbolt"/>
-		<attribute key="maxhitchance" value="91"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="72"/>
 		<attribute key="weight" value="90"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -19192,7 +19192,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="bolt"/>
 		<attribute key="shootType" value="piercingbolt"/>
-		<attribute key="maxhitchance" value="87"/>
+		<attribute key="maxhitchance" value="86"/>
 		<attribute key="attack" value="33"/>
 		<attribute key="weight" value="80"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -19208,7 +19208,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="sniperarrow"/>
-		<attribute key="maxhitchance" value="100"/>
+		<attribute key="maxhitchance" value="99"/>
 		<attribute key="attack" value="28"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -19224,7 +19224,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="onyxarrow"/>
-		<attribute key="maxhitchance" value="94"/>
+		<attribute key="maxhitchance" value="92"/>
 		<attribute key="attack" value="38"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -32701,7 +32701,7 @@
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="bolt"/>
 		<attribute key="shootType" value="vortexbolt"/>
-		<attribute key="maxhitchance" value="89"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="36"/>
 		<attribute key="weight" value="80"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -34430,7 +34430,7 @@
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="envenomedarrow"/>
 		<attribute key="elementearth" value="27"/>
-		<attribute key="maxhitchance" value="93"/>
+		<attribute key="maxhitchance" value="92"/>
 		<attribute key="attack" value="27"/>
 		<attribute key="weight" value="70"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -42654,7 +42654,7 @@ My sad story is told by few living humans but many dead warriors"/>
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="arrow"/>
 		<attribute key="shootType" value="arrow"/>
-		<attribute key="maxhitchance" value="40"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="20"/>
 		<attribute key="weight" value="60"/>
 		<attribute key="script" value="moveevent;weapon">
@@ -48967,7 +48967,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="shootType" value="spectralbolt"/>
 		<attribute key="stopduration" value="0"/>
 		<attribute key="showduration" value="1"/>
-		<attribute key="maxhitchance" value="100"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="duration" value="3600"/>
 		<attribute key="attack" value="78"/>
 		<attribute key="weight" value="90"/>
@@ -66685,7 +66685,7 @@ former students at the Noodles Academy. Awarded by TibiaLabs.com"/>
 		<attribute key="weaponType" value="ammunition"/>
 		<attribute key="ammotype" value="bolt"/>
 		<attribute key="shootType" value="spectralbolt"/>
-		<attribute key="maxhitchance" value="100"/>
+		<attribute key="maxhitchance" value="90"/>
 		<attribute key="attack" value="78"/>
 		<attribute key="weight" value="90"/>
 		<attribute key="script" value="moveevent;weapon">

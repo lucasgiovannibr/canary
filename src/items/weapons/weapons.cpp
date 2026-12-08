@@ -727,98 +727,97 @@ bool WeaponDistance::useWeapon(const std::shared_ptr<Player> &player, const std:
 		chance = 100;
 		perfectShot = true;
 	} else if (it.hitChance == 0) {
-		// hit chance is based on distance to target and distance skill
-		const uint32_t skill = player->getSkillLevel(SKILL_DISTANCE);
+		// Chance de acerto por distância e perícia (TibiaWiki "Formulae" > Distance > Chance to hit, lida em 2026-12-08):
+		// arma de arremesso usa a coluna de 1 mão (até 75%); munição de arco/besta, a de 2 mãos, limitada pelo
+		// "Max Hit Chance" da munição (TibiaWiki "Ammunition"); Sniper Arrow usa a coluna própria.
+		// Arma de arremesso não tem "Max Hit Chance" na TibiaWiki: o maxhitchance do items.xml não vale para ela.
+		// A distância 7 com munição não está na tabela: mantidos os valores antigos do Canary (suposição).
+		const double skill = player->getSkillLevel(SKILL_DISTANCE);
 		const uint32_t distance = std::max<uint32_t>(distanceX, distanceY);
+		const bool isAmmo = it.weaponType == WEAPON_AMMO;
+		const bool isSniper = isAmmo && it.shootType == CONST_ANI_SNIPERARROW;
 
-		uint32_t maxHitChance;
-		if (it.maxHitChance != -1) {
-			maxHitChance = it.maxHitChance;
-		} else if (it.ammoType != AMMO_NONE) {
-			// hit chance on two-handed weapons is limited to 90%
-			maxHitChance = 90;
+		double formula = -1;
+		int32_t cap;
+		if (!isAmmo) {
+			cap = 75;
+			switch (distance) {
+				case 1:
+				case 5:
+					formula = skill + 1;
+					break;
+				case 2:
+					formula = 2.4 * skill + 8;
+					break;
+				case 3:
+					formula = 1.55 * skill + 6;
+					break;
+				case 4:
+					formula = 1.25 * skill + 3;
+					break;
+				case 6:
+					formula = 0.8 * skill + 3;
+					break;
+				case 7:
+					formula = 0.7 * skill + 2;
+					break;
+				default:
+					break;
+			}
+		} else if (isSniper) {
+			cap = it.maxHitChance != -1 ? it.maxHitChance : 100;
+			switch (distance) {
+				case 1:
+				case 5:
+					formula = 1.35 * skill + 1;
+					break;
+				case 2:
+					formula = 3.2 * skill + 5;
+					break;
+				case 3:
+					formula = 2.25 * skill + 2;
+					break;
+				case 4:
+					formula = 1.5 * skill + 2;
+					break;
+				case 6:
+					formula = 1.2 * skill - 4;
+					break;
+				case 7:
+					formula = 1.1 * skill + 1;
+					break;
+				default:
+					break;
+			}
 		} else {
-			// one-handed is set to 75%
-			maxHitChance = 75;
+			cap = it.maxHitChance != -1 ? it.maxHitChance : 90;
+			switch (distance) {
+				case 1:
+				case 5:
+					formula = 1.2 * skill + 1;
+					break;
+				case 2:
+					formula = 3.2 * skill;
+					break;
+				case 3:
+					formula = 2 * skill;
+					break;
+				case 4:
+					formula = 1.55 * skill;
+					break;
+				case 6:
+				case 7:
+					formula = skill;
+					break;
+				default:
+					break;
+			}
 		}
 
-		if (maxHitChance == 75) {
-			// chance for one-handed weapons
-			switch (distance) {
-				case 1:
-				case 5:
-					chance = std::min<uint32_t>(skill, 74) + 1;
-					break;
-				case 2:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 28) * 2.40f) + 8;
-					break;
-				case 3:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 45) * 1.55f) + 6;
-					break;
-				case 4:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 58) * 1.25f) + 3;
-					break;
-				case 6:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 90) * 0.80f) + 3;
-					break;
-				case 7:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 104) * 0.70f) + 2;
-					break;
-				default:
-					chance = it.hitChance;
-					break;
-			}
-		} else if (maxHitChance == 90) {
-			// formula for two-handed weapons
-			switch (distance) {
-				case 1:
-				case 5:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 74) * 1.20f) + 1;
-					break;
-				case 2:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 28) * 3.20f);
-					break;
-				case 3:
-					chance = std::min<uint32_t>(skill, 45) * 2;
-					break;
-				case 4:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 58) * 1.55f);
-					break;
-				case 6:
-				case 7:
-					chance = std::min<uint32_t>(skill, 90);
-					break;
-				default:
-					chance = it.hitChance;
-					break;
-			}
-		} else if (maxHitChance == 100) {
-			switch (distance) {
-				case 1:
-				case 5:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 73) * 1.35f) + 1;
-					break;
-				case 2:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 30) * 3.20f) + 4;
-					break;
-				case 3:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 48) * 2.05f) + 2;
-					break;
-				case 4:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 65) * 1.50f) + 2;
-					break;
-				case 6:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 87) * 1.20f) - 4;
-					break;
-				case 7:
-					chance = static_cast<uint32_t>(std::min<uint32_t>(skill, 90) * 1.10f) + 1;
-					break;
-				default:
-					chance = it.hitChance;
-					break;
-			}
+		if (formula < 0) {
+			chance = 0;
 		} else {
-			chance = maxHitChance;
+			chance = std::min<int32_t>(cap, static_cast<int32_t>(std::floor(formula)));
 		}
 	} else {
 		chance = it.hitChance;
@@ -826,10 +825,12 @@ bool WeaponDistance::useWeapon(const std::shared_ptr<Player> &player, const std:
 
 	if (!perfectShot && item->getWeaponType() == WEAPON_AMMO) {
 		const auto &bow = player->getWeapon(true);
+		// Hit% do arco/besta e bônus de chance da Weapon Proficiency somam depois da fórmula;
+		// a proficiência vale mesmo com arma sem Hit% próprio.
 		if (bow && bow->getHitChance() != 0) {
 			chance += bow->getHitChance();
-			chance += player->weaponProficiency().getStat(WeaponProficiencyBonus_t::RANGED_HIT_CHANCE);
 		}
+		chance += player->weaponProficiency().getStat(WeaponProficiencyBonus_t::RANGED_HIT_CHANCE);
 	}
 
 	if (chance >= uniform_random(1, 100)) {
