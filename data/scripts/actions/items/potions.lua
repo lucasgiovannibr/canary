@@ -147,6 +147,11 @@ function flaskPotion.onUse(player, item, fromPosition, target, toPosition, isHot
 		return true
 	end
 
+	-- Tibiadrome: pocoes nao gastam dentro da luta.
+	if Tibiadrome and Tibiadrome.isFighting(player) then
+		return true
+	end
+
 	player:updateSupplyTracker(item)
 	item:remove(1)
 	return true

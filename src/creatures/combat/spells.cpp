@@ -24,6 +24,16 @@
 #include "lib/di/container.hpp"
 
 namespace {
+	// Tibiadrome: dentro da luta runas e municao nao gastam e magias com soul ficam desligadas.
+	// O Lua grava a chave "fighting" no KV "tibiadrome" (data/libs/systems/tibiadrome.lua).
+	bool isInTibiadromeFight(const std::shared_ptr<Player> &player) {
+		if (!player) {
+			return false;
+		}
+		const auto fighting = player->kv()->scoped("tibiadrome")->get("fighting");
+		return fighting && fighting->getNumber() > 0;
+	}
+
 	void applySanctuaryEffect(const std::shared_ptr<Player> &player, uint8_t harmonies) {
 		uint32_t sanctuarySubId = magic_enum::enum_integer(AttrSubId_t::Sanctuary);
 		if (!player->wheel().getInstant(WheelInstant_t::SANCTUARY) || harmonies == 0 || player->hasCondition(CONDITION_ATTRIBUTES, sanctuarySubId)) {
@@ -574,6 +584,12 @@ bool Spell::playerSpellCheck(const std::shared_ptr<Player> &player) const {
 
 	if (player->getSoul() < soul && !player->hasFlag(PlayerFlags_t::HasInfiniteSoul)) {
 		player->sendCancelMessage(RETURNVALUE_NOTENOUGHSOUL);
+		g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
+		return false;
+	}
+
+	if (soul > 0 && isInTibiadromeFight(player)) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
 		g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
 		return false;
 	}
@@ -1566,7 +1582,7 @@ bool RuneSpell::executeUse(const std::shared_ptr<Player> &player, const std::sha
 	}
 
 	postCastSpell(player);
-	if (hasCharges && item && g_configManager().getBoolean(REMOVE_RUNE_CHARGES)) {
+	if (hasCharges && item && g_configManager().getBoolean(REMOVE_RUNE_CHARGES) && !isInTibiadromeFight(player)) {
 		int32_t newCount = std::max<int32_t>(0, item->getItemCount() - 1);
 		g_game().transformItem(item, item->getID(), newCount);
 		player->updateSupplyTracker(item);

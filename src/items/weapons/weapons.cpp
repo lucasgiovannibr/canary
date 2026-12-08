@@ -20,6 +20,16 @@
 #include "creatures/players/player.hpp"
 
 namespace {
+	// Tibiadrome: dentro da luta municao nao gasta.
+	// O Lua grava a chave "fighting" no KV "tibiadrome" (data/libs/systems/tibiadrome.lua).
+	bool isInTibiadromeFight(const std::shared_ptr<Player> &player) {
+		if (!player) {
+			return false;
+		}
+		const auto fighting = player->kv()->scoped("tibiadrome")->get("fighting");
+		return fighting && fighting->getNumber() > 0;
+	}
+
 	void sendWeaponSoundEffect(const std::shared_ptr<Player> &player, const CombatParams &params) {
 		if (!player) {
 			return;
@@ -360,7 +370,7 @@ void Weapon::onUsedWeapon(const std::shared_ptr<Player> &player, const std::shar
 		player->changeSoul(-static_cast<int32_t>(soul));
 	}
 
-	bool skipRemoveBeginningWeaponAmmo = !g_configManager().getBoolean(REMOVE_BEGINNING_WEAPON_AMMO) && (item->getName() == "arrow" || item->getName() == "bolt" || item->getName() == "spear");
+	bool skipRemoveBeginningWeaponAmmo = (!g_configManager().getBoolean(REMOVE_BEGINNING_WEAPON_AMMO) && (item->getName() == "arrow" || item->getName() == "bolt" || item->getName() == "spear")) || isInTibiadromeFight(player);
 	if (!skipRemoveBeginningWeaponAmmo && breakChance != 0 && uniform_random(1, 100) <= breakChance) {
 		Weapon::decrementItemCount(item);
 		player->updateSupplyTracker(item);

@@ -215,9 +215,11 @@ bool PlayerTitle::checkHighscore(uint8_t skill) const {
 			);
 			fieldCheck = "player_id";
 			break;
-		case HighscoreCategories_t::DROME:
-			// todo check if player is in the top 5 for the previous rota of the Tibiadrome.
-			return false;
+		case HighscoreCategories_t::DROME: {
+			// Top 5 da rotacao anterior: o Lua grava o fim da rotacao seguinte (data/libs/systems/tibiadrome.lua).
+			const auto championUntil = m_player.kv()->scoped("tibiadrome")->get("champion-until");
+			return championUntil && championUntil->getNumber() > static_cast<double>(getTimeNow());
+		}
 		case HighscoreCategories_t::GOSHNAR:
 			// todo check if player is the most killer of Goshnar and his aspects.
 			return false;
@@ -300,6 +302,8 @@ bool PlayerTitle::checkOther(const std::string &name) const {
 		// Complete all Jean Pierre's dishes in Hot Cuisine Quest.
 	} else if (name == "Bringer of Rain") {
 		// Clear wave 100 in the Tibiadrome.
+		const auto maxWave = m_player.kv()->scoped("tibiadrome")->get("max-wave");
+		return maxWave && maxWave->getNumber() >= 100;
 	} else if (name == "Beastly") {
 		// Reached 2000 charm points
 		return m_player.getCharmPoints() >= 2000;

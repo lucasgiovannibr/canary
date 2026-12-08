@@ -645,6 +645,11 @@ function Player:onLoseExperience(exp)
 end
 
 function Player:onGainSkillTries(skill, tries)
+	-- Tibiadrome: sem progresso de skill nem magic level dentro da luta.
+	if Tibiadrome and Tibiadrome.isFighting(self) then
+		return 0
+	end
+
 	-- Dawnport skills limit
 	if IsRunningGlobalDatapack() and isSkillGrowthLimited(self, skill) then
 		return 0

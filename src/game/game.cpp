@@ -746,6 +746,7 @@ Game::Game() {
 		HighscoreCategory("Magic Level", static_cast<uint8_t>(HighscoreCategories_t::MAGIC_LEVEL)),
 		HighscoreCategory("Bounty Points earned", static_cast<uint8_t>(HighscoreCategories_t::BOUNTY_POINTS_EARNED)),
 		HighscoreCategory("Weekly Tasks completed", static_cast<uint8_t>(HighscoreCategories_t::WEEKLY_TASKS)),
+		HighscoreCategory("Drome Score", static_cast<uint8_t>(HighscoreCategories_t::DROME)),
 		HighscoreCategory("Phosphorus Record", static_cast<uint8_t>(HighscoreCategories_t::PHOSPHORUS_RECORD))
 	};
 
@@ -10396,6 +10397,9 @@ std::string Game::getSkillNameById(uint8_t &skill) {
 			return "weekly_tasks_completed";
 		case HighscoreCategories_t::PHOSPHORUS_RECORD:
 			return "phosphorus_record";
+		// Tibiadrome: soma dos drome levels ja alcancados (data/libs/systems/tibiadrome.lua).
+		case HighscoreCategories_t::DROME:
+			return "drome_score";
 		default:
 			skill = static_cast<uint8_t>(HighscoreCategories_t::EXPERIENCE);
 			return "experience";

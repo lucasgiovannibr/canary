@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `server_config` (
     CONSTRAINT `server_config_pk` PRIMARY KEY (`config`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '64'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
+INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '65'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
 
 -- Table structure `accounts`
 CREATE TABLE IF NOT EXISTS `accounts` (
@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS `players` (
     `bounty_points_earned` int(11) UNSIGNED NOT NULL DEFAULT '0',
     `weekly_tasks_completed` int(11) UNSIGNED NOT NULL DEFAULT '0',
     `phosphorus_record` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    `drome_score` int(11) UNSIGNED NOT NULL DEFAULT '0',
     `comment` varchar(255) NOT NULL DEFAULT '',
     `animus_mastery` mediumblob DEFAULT NULL,
     INDEX `account_id` (`account_id`),
@@ -573,6 +574,35 @@ CREATE TABLE IF NOT EXISTS `active_livestream_casters` (
     CONSTRAINT `active_livestream_casters_pk` PRIMARY KEY (`caster_id`),
     CONSTRAINT `active_livestream_casters_players_fk`
         FOREIGN KEY (`caster_id`) REFERENCES `players` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `tibiadrome_scores` (drome level de cada jogador por rotacao)
+CREATE TABLE IF NOT EXISTS `tibiadrome_scores` (
+    `player_id` int(11) NOT NULL,
+    `rota` int(11) UNSIGNED NOT NULL,
+    `drome_level` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    `level_exp` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
+    `reached_at` bigint(20) NOT NULL DEFAULT '0',
+    CONSTRAINT `tibiadrome_scores_pk` PRIMARY KEY (`player_id`, `rota`),
+    INDEX `rota_level` (`rota`, `drome_level`),
+    CONSTRAINT `tibiadrome_scores_players_fk`
+        FOREIGN KEY (`player_id`) REFERENCES `players` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `tibiadrome_rewards` (premios do fechamento da rotacao, entregues no login)
+CREATE TABLE IF NOT EXISTS `tibiadrome_rewards` (
+    `player_id` int(11) NOT NULL,
+    `rota` int(11) UNSIGNED NOT NULL,
+    `rank` int(11) UNSIGNED NOT NULL,
+    `points` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    `potions` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+    `champion` tinyint(1) NOT NULL DEFAULT '0',
+    `claimed` tinyint(1) NOT NULL DEFAULT '0',
+    CONSTRAINT `tibiadrome_rewards_pk` PRIMARY KEY (`player_id`, `rota`),
+    CONSTRAINT `tibiadrome_rewards_players_fk`
+        FOREIGN KEY (`player_id`) REFERENCES `players` (`id`)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
