@@ -1,15 +1,48 @@
+-- Lightning after the Vocation Adjustments Update 2026 (TibiaWiki "Lightning" and "Updates/15.25.3a4a52", announced on
+-- June 16, 2026): base power 110 (it was 70), range 7 (it was 5) and it chains to 2 additional targets.
+-- ASSUMED(15.40): the official base power formula is not public; the old formula of this script (base power 70) is
+-- scaled by 110 / 70. spells.json of the official 15.40 client confirms mean 110 and radius 3 (jump range between
+-- targets); its chain effect is EFieldEffectType::CHAIN_LIGHTNING_ENERGY, whose number is not known in Canary.
+local BASE_POWER_SCALE = 110 / 70
+local ADDITIONAL_TARGETS = 2
+local JUMP_RANGE = 3 -- spells.json radius 3
+
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_ENERGYDAMAGE)
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_ENERGYAREA)
 combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_ENERGY)
+combat:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_ENERGYHIT) -- ASSUMED(15.40): official CHAIN_LIGHTNING_ENERGY has no Canary constant yet
 
 function onGetFormulaValues(player, level, maglevel)
-	local min = (level / 5) + (maglevel * 2.2) + 12
-	local max = (level / 5) + (maglevel * 3.4) + 21
+	local min = (level / 5) + (maglevel * 2.2 + 12) * BASE_POWER_SCALE
+	local max = (level / 5) + (maglevel * 3.4 + 21) * BASE_POWER_SCALE
 	return -min, -max
 end
 
 combat:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValues")
+
+function canChain(creature, target)
+	if target:isNpc() or creature == target or target:getTile():hasFlag(TILESTATE_PROTECTIONZONE) then
+		return false
+	end
+	return true
+end
+
+combat:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChain")
+
+-- supreme mod 105: extra targets and extra range (the official limit keeps any spell range at 10 or less)
+function getChainValue(creature)
+	local targets = ADDITIONAL_TARGETS
+	local jumpRange = JUMP_RANGE
+	local player = creature:getPlayer()
+	if player then
+		targets = targets + player:getWheelSpellAdditionalTarget("Lightning")
+		jumpRange = math.min(10, jumpRange + player:getWheelSpellAdditionalRange("Lightning"))
+	end
+	return targets, jumpRange, false
+end
+
+combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")
 
 local spell = Spell("instant")
 
@@ -25,7 +58,7 @@ spell:castSound(SOUND_EFFECT_TYPE_SPELL_LIGHTNING)
 spell:level(55)
 spell:mana(60)
 spell:isPremium(true)
-spell:range(4)
+spell:range(7)
 spell:needCasterTargetOrDirection(true)
 spell:blockWalls(true)
 spell:cooldown(8 * 1000)

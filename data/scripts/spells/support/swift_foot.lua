@@ -29,24 +29,12 @@ function spell.onCastSpell(creature, var)
 	end
 
 	if combat:execute(creature, var) then
-		local grade = creature:upgradeSpellsWOD("Swift Foot")
-		if grade == WHEEL_GRADE_NONE then
-			local exhaust = Condition(CONDITION_EXHAUST_COMBAT)
-			exhaust:setParameter(CONDITION_PARAM_TICKS, spellDuration)
-			creature:addCondition(exhaust)
-			local disable = Condition(CONDITION_PACIFIED)
-			disable:setParameter(CONDITION_PARAM_TICKS, spellDuration)
-			creature:addCondition(disable)
-			local exhaustAttackGroup = Condition(CONDITION_SPELLGROUPCOOLDOWN)
-			exhaustAttackGroup:setParameter(CONDITION_PARAM_SUBID, 1)
-			exhaustAttackGroup:setParameter(CONDITION_PARAM_TICKS, spellDuration)
-			creature:addCondition(exhaustAttackGroup)
-		elseif grade == WHEEL_GRADE_REGULAR then
-			local damageDebuff = Condition(CONDITION_ATTRIBUTES)
-			damageDebuff:setParameter(CONDITION_PARAM_TICKS, spellDuration)
-			damageDebuff:setParameter(CONDITION_PARAM_BUFF_DAMAGEDEALT, 50)
-			creature:addCondition(damageDebuff)
-		end
+		-- Vocation Adjustments Update 2026 (TibiaWiki "Swift Foot"): attacking and casting stay allowed while it is
+		-- active, but damage dealt is reduced by 30%. The Wheel augments of Swift Foot were replaced by Divine Barrage.
+		local damageDebuff = Condition(CONDITION_ATTRIBUTES)
+		damageDebuff:setParameter(CONDITION_PARAM_TICKS, spellDuration)
+		damageDebuff:setParameter(CONDITION_PARAM_BUFF_DAMAGEDEALT, 70)
+		creature:addCondition(damageDebuff)
 		return true
 	end
 

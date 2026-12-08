@@ -45,6 +45,12 @@ local function canBuyOffer(self, offer)
 				disabled = 1
 				disabledReason = "You reached the maximum amount for this blessing."
 			end
+		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_DEATH_REDEMPTION then
+			if not self:canUseDeathRedemption() then
+				disabled = 1
+				-- ASSUMED(15.40): official wording of this reason is not known
+				disabledReason = "There is no recent death that can be redeemed."
+			end
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_ALLBLESSINGS then
 			local hasAnyMaxBlessing = false
 			for i = 2, 8 do

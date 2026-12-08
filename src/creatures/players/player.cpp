@@ -2386,10 +2386,28 @@ void Player::sendTextMessage(const TextMessage &message) const {
 	}
 }
 
-void Player::sendReLoginWindow(uint8_t unfairFightReduction) const {
+void Player::sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption) const {
 	if (client) {
-		client->sendReLoginWindow(unfairFightReduction);
+		client->sendReLoginWindow(unfairFightReduction, canUseDeathRedemption);
 	}
+}
+
+bool Player::canUseDeathRedemption() const {
+	// Store offer "Death Redemption" (TibiaWiki): only for the most recent death, only within 24 hours after it,
+	// not on Retro Hardcore PvP worlds. The restorable loss is saved by Player::death.
+	if (!WorldRules::isDeathRedemptionAvailable()) {
+		return false;
+	}
+	const auto redemption = kv()->scoped("death-redemption");
+	const auto deathTime = redemption->get("time");
+	if (!deathTime || deathTime->getNumber() <= 0) {
+		return false;
+	}
+	const auto used = redemption->get("used");
+	if (used && used->getNumber() > 0) {
+		return false;
+	}
+	return static_cast<double>(getTimeNow()) - deathTime->getNumber() <= 24 * 60 * 60;
 }
 
 void Player::sendTextWindow(const std::shared_ptr<Item> &item, uint16_t maxlen, bool canWrite) const {
@@ -4056,6 +4074,17 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 	loginPosition = town->getTemplePosition();
 
 	g_game().sendSingleSoundEffect(static_self_cast<Player>()->getPosition(), sex == PLAYERSEX_FEMALE ? SoundEffect_t::HUMAN_FEMALE_DEATH : SoundEffect_t::HUMAN_MALE_DEATH, getPlayer());
+
+	// Death Redemption only covers the most recent death: a new death discards what the previous one left.
+	const auto deathRedemption = kv()->scoped("death-redemption");
+	deathRedemption->set("time", 0);
+	deathRedemption->set("used", 0);
+	deathRedemption->set("experience", 0.0);
+	deathRedemption->set("mana", 0.0);
+	for (uint8_t i = SKILL_FIRST; i <= SKILL_LAST; ++i) {
+		deathRedemption->set(fmt::format("skill{}", i), 0.0);
+	}
+
 	if (skillLoss) {
 		int playerDmg = 0;
 		int othersDmg = 0;
@@ -4098,6 +4127,8 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 		sumMana += manaSpent;
 
 		double deathLossPercent = getLostPercent() * (unfairFightReduction / 100.);
+		// Loss the character would have had with all 7 regular blessings: Death Redemption gives back the difference.
+		double fullBlessLossPercent = getLostPercent(7) * (unfairFightReduction / 100.);
 
 		// Charm bless bestiary
 		const auto charmBless = charmsArray[CHARM_BLESS];
@@ -4108,10 +4139,16 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 			if (mType && mType->info.raceid == charmBlessRaceId) {
 				const auto percentReduction = charm->chance[charmBless.tier] / 100;
 				deathLossPercent -= deathLossPercent * percentReduction;
+				fullBlessLossPercent -= fullBlessLossPercent * percentReduction;
 			}
 		}
 
 		lostMana = static_cast<uint64_t>(sumMana * deathLossPercent);
+		const bool redeemable = WorldRules::isDeathRedemptionAvailable() && deathLossPercent > fullBlessLossPercent;
+		if (redeemable) {
+			const auto fullBlessLostMana = static_cast<uint64_t>(sumMana * fullBlessLossPercent);
+			deathRedemption->set("mana", static_cast<double>(lostMana > fullBlessLostMana ? lostMana - fullBlessLostMana : 0));
+		}
 
 		while (lostMana > manaSpent && magLevel > 0) {
 			lostMana -= manaSpent;
@@ -4132,6 +4169,8 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 		auto expLoss = static_cast<uint64_t>(std::ceil(experience * deathLossPercent));
 		g_logger().debug("[{}] - experience lost {}", __FUNCTION__, expLoss);
 
+		const auto fullBlessExpLoss = static_cast<uint64_t>(std::ceil(experience * fullBlessLossPercent));
+
 		g_events().eventPlayerOnLoseExperience(static_self_cast<Player>(), expLoss);
 		g_callbacks().executeCallback(EventCallback_t::playerOnLoseExperience, getPlayer(), expLoss);
 
@@ -4149,6 +4188,10 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 			sumSkillTries += skills[i].tries;
 
 			auto lostSkillTries = static_cast<uint32_t>(sumSkillTries * deathLossPercent);
+			if (redeemable) {
+				const auto fullBlessLostTries = static_cast<uint32_t>(sumSkillTries * fullBlessLossPercent);
+				deathRedemption->set(fmt::format("skill{}", i), static_cast<double>(lostSkillTries > fullBlessLostTries ? lostSkillTries - fullBlessLostTries : 0));
+			}
 			while (lostSkillTries > skills[i].tries) {
 				lostSkillTries -= skills[i].tries;
 
@@ -4173,6 +4216,9 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 			uint32_t oldLevel = level;
 
 			if (vocation->getId() == VOCATION_NONE || level > 7) {
+				if (redeemable && expLoss > fullBlessExpLoss) {
+					deathRedemption->set("experience", static_cast<double>(expLoss - fullBlessExpLoss));
+				}
 				experience -= expLoss;
 			}
 
@@ -4237,9 +4283,13 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 		}
 		sendTextMessage(MESSAGE_EVENT_ADVANCE, blessOutput.str());
 
+		if (redeemable) {
+			deathRedemption->set("time", static_cast<double>(getTimeNow()));
+		}
+
 		sendStats();
 		sendSkills();
-		sendReLoginWindow(unfairFightReduction);
+		sendReLoginWindow(unfairFightReduction, canUseDeathRedemption());
 		sendBlessStatus();
 		lastLogout = getTimeNow();
 		if (getSkull() == SKULL_BLACK) {
@@ -7492,13 +7542,16 @@ uint32_t Player::getAttackSpeed() const {
 	return vocation->getAttackSpeed();
 }
 
-double Player::getLostPercent() const {
+double Player::getLostPercent(int32_t forcedBlessingCount /* = -1*/) const {
 	int32_t blessingCount = 0;
 	const uint8_t maxBlessing = 8;
 	for (int i = 2; i <= maxBlessing; i++) {
 		if (hasBlessing(i)) {
 			blessingCount++;
 		}
+	}
+	if (forcedBlessingCount >= 0) {
+		blessingCount = forcedBlessingCount;
 	}
 
 	int32_t deathLosePercent = g_configManager().getNumber(DEATH_LOSE_PERCENT);

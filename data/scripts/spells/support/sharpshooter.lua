@@ -1,4 +1,4 @@
--- Sharpshooter (15.25): a stance of the paladin. Grants 40% distance fighting.
+-- Sharpshooter (15.25): a stance of the paladin. Grants 32% distance fighting (40% until the patch of July 7, 2026).
 -- It lasts until it is switched off or replaced by the other stance (see StanceGroup in on_combat_stances.lua).
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_MAGIC_GREEN)
@@ -15,7 +15,7 @@ function spell.onCastSpell(creature, variant)
 		local condition = Condition(CONDITION_ATTRIBUTES)
 		condition:setParameter(CONDITION_PARAM_SUBID, AttrSubId_Sharpshooter)
 		condition:setParameter(CONDITION_PARAM_TICKS, -1)
-		condition:setParameter(CONDITION_PARAM_SKILL_DISTANCEPERCENT, 140)
+		condition:setParameter(CONDITION_PARAM_SKILL_DISTANCEPERCENT, 132)
 		condition:setParameter(CONDITION_PARAM_BUFF_SPELL, true)
 		creature:addCondition(condition)
 	end

@@ -14,13 +14,16 @@ end
 
 combat:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChain")
 
+-- TibiaWiki "Chivalrous Challenge" (Vocation Adjustments Update 2026): up to 4 creatures (it was 3), jump range 7.
 function getChainValue(creature)
-	local targets = 5
+	local targets = 4
+	local jumpRange = 7
 	local player = creature:getPlayer()
 	if creature and player then
 		targets = targets + player:getWheelSpellAdditionalTarget("Chivalrous Challenge")
+		jumpRange = math.min(10, jumpRange + player:getWheelSpellAdditionalRange("Chivalrous Challenge"))
 	end
-	return targets, 6, false
+	return targets, jumpRange, false
 end
 
 combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")

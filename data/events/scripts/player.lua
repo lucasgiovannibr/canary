@@ -645,6 +645,11 @@ function Player:onLoseExperience(exp)
 end
 
 function Player:onGainSkillTries(skill, tries)
+	-- Death Redemption gives back lost progress as it was lost, without skill rates.
+	if DeathRedemptionRestoring and DeathRedemptionRestoring[self:getId()] then
+		return tries
+	end
+
 	-- Tibiadrome: sem progresso de skill nem magic level dentro da luta.
 	if Tibiadrome and Tibiadrome.isFighting(self) then
 		return 0

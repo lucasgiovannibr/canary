@@ -41,6 +41,41 @@ local function processSingleBlessingPurchase(player, blessId, count)
 	player:addBlessing(blessId, count)
 end
 
+-- Death Redemption: gives back the experience, magic level and skill progress that all 7 regular blessings would
+-- have saved on the most recent death (saved by Player::death in the "death-redemption" kv scope).
+local function processDeathRedemptionPurchase(player)
+	if not player:canUseDeathRedemption() then
+		error({ code = 1, message = "There is no recent death that can be redeemed." }) -- ASSUMED(15.40)
+	end
+
+	local redemption = player:kv():scoped("death-redemption")
+	redemption:set("used", 1)
+	-- the progress is given back as it was lost, without experience or skill rates
+	DeathRedemptionRestoring = DeathRedemptionRestoring or {}
+	DeathRedemptionRestoring[player:getId()] = true
+	local ok, err = pcall(function()
+		local experience = math.floor(redemption:get("experience") or 0)
+		if experience > 0 then
+			player:addExperience(experience, false)
+		end
+		local mana = math.floor(redemption:get("mana") or 0)
+		if mana > 0 then
+			player:addManaSpent(mana)
+		end
+		for skill = SKILL_FIST, SKILL_FISHING do
+			local tries = math.floor(redemption:get("skill" .. skill) or 0)
+			if tries > 0 then
+				player:addSkillTries(skill, tries)
+			end
+		end
+	end)
+	DeathRedemptionRestoring[player:getId()] = nil
+	if not ok then
+		error(err)
+	end
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "The penalty of your most recent death has been reduced.") -- ASSUMED(15.40)
+end
+
 local function processAllBlessingsPurchase(player, count)
 	local twistOfFateCount = player:getBlessingCount(1)
 
@@ -473,6 +508,7 @@ purchases.processItemPurchase = processItemPurchase
 purchases.processChargesPurchase = processChargesPurchase
 purchases.processSingleBlessingPurchase = processSingleBlessingPurchase
 purchases.processAllBlessingsPurchase = processAllBlessingsPurchase
+purchases.processDeathRedemptionPurchase = processDeathRedemptionPurchase
 purchases.processInstantRewardAccess = processInstantRewardAccess
 purchases.processCharmsPurchase = processCharmsPurchase
 purchases.processPremiumPurchase = processPremiumPurchase

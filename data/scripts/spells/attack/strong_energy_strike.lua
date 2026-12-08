@@ -1,11 +1,15 @@
+-- TibiaWiki "Updates/15.25.3a4a52" (Vocation Adjustments Update 2026, June 16) and the spell page: base power 90 -> 125, range 3 -> 7.
+-- ASSUMED(15.40): the official base power formula is not public; the previous formula is scaled by the ratio.
+local BASE_POWER_SCALE = 125 / 90
+
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_ENERGYDAMAGE)
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_ENERGYAREA)
 combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_ENERGY)
 
 function onGetFormulaValues(player, level, maglevel)
-	local min = (level / 5) + (maglevel * 2.8) + 16
-	local max = (level / 5) + (maglevel * 4.4) + 28
+	local min = (level / 5) + ((maglevel * 2.8) + 16) * BASE_POWER_SCALE
+	local max = (level / 5) + ((maglevel * 4.4) + 28) * BASE_POWER_SCALE
 	return -min, -max
 end
 
@@ -26,7 +30,7 @@ spell:impactSound(SOUND_EFFECT_TYPE_SPELL_STRONG_ENERGY_STRIKE)
 spell:level(80)
 spell:mana(60)
 spell:isPremium(true)
-spell:range(3)
+spell:range(7)
 spell:needCasterTargetOrDirection(true)
 spell:blockWalls(true)
 spell:cooldown(8 * 1000)

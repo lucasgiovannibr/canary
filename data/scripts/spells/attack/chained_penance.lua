@@ -31,7 +31,7 @@ function getChainValue(creature)
 	if player then
 		targets = targets + player:getWheelSpellAdditionalTarget("Chained Penance")
 	end
-	return targets, 3, false
+	return targets, 4, false -- jump range +1 (Vocation Adjustments Update 2026)
 end
 
 combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")

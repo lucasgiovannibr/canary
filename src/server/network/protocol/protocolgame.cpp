@@ -6038,7 +6038,7 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendReLoginWindow(uint8_t unfairFightReduction) {
+void ProtocolGame::sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption) {
 	NetworkMessage msg;
 	msg.addByte(0x28);
 
@@ -6049,7 +6049,7 @@ void ProtocolGame::sendReLoginWindow(uint8_t unfairFightReduction) {
 		msg.addByte(unfairFightReduction);
 	}
 	if (!oldProtocol && version >= 1121) {
-		msg.addByte(0x00); // use death redemption (boolean)
+		msg.addByte(canUseDeathRedemption ? 0x01 : 0x00); // use death redemption (boolean)
 	}
 	writeToOutputBuffer(msg);
 }

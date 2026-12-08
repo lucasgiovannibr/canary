@@ -1148,7 +1148,7 @@ public:
 	void sendSkills() const;
 	void sendTextMessage(MessageClasses mclass, const std::string &message) const;
 	void sendTextMessage(const TextMessage &message) const;
-	void sendReLoginWindow(uint8_t unfairFightReduction) const;
+	void sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption = false) const;
 	void sendTextWindow(const std::shared_ptr<Item> &item, uint16_t maxlen, bool canWrite) const;
 	void sendToChannel(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text, uint16_t channelId) const;
 	void sendShop(const std::shared_ptr<Npc> &npc) const;
@@ -1972,7 +1972,9 @@ private:
 	uint32_t getAttackSpeed() const;
 
 	static double_t getPercentLevel(uint64_t count, uint64_t nextLevelCount);
-	double getLostPercent() const;
+	double getLostPercent(int32_t forcedBlessingCount = -1) const;
+	// Death Redemption (Store): the most recent death can be redeemed within 24 hours.
+	bool canUseDeathRedemption() const;
 	uint64_t getLostExperience() const override {
 		return skillLoss ? static_cast<uint64_t>(experience * getLostPercent()) : 0;
 	}

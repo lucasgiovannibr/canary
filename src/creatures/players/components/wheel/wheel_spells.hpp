@@ -20,6 +20,7 @@ namespace WheelSpells {
 		int duration = 0;
 		int criticalDamage = 0;
 		int criticalChance = 0;
+		int range = 0; // extra jump range of chain spells (supreme mods 25, 97 and 105)
 	};
 
 	struct Decrease {

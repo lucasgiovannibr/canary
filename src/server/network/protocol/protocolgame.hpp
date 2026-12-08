@@ -392,7 +392,7 @@ private:
 	void sendBasicData();
 	void sendTextMessage(const TextMessage &message);
 	bool sendCipsoft860SpecialTextMessage(const TextMessage &message, MessageClasses internalType);
-	void sendReLoginWindow(uint8_t unfairFightReduction);
+	void sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption);
 
 	void sendTutorial(uint8_t tutorialId);
 	void sendAddMarker(const Position &pos, uint8_t markType, const std::string &desc);

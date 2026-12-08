@@ -395,10 +395,6 @@ std::vector<WheelGemSupremeModifier_t> Vocation::getSupremeGemModifiers() {
 		std::string targetVocation(modifierName.substr(0, modifierName.find('_')));
 		toLowerCaseString(targetVocation);
 		g_logger().debug("Checking supreme gem modifier: {}, targetVocation: {}", modifierName, targetVocation);
-		// ASSUMED(15.40): mods de "efeitos" (Chivalrous Challenge e Lightning) ainda sem regra no servidor; nao sortear
-		if (value == WheelGemSupremeModifier_t::Knight_ChivalrousChallenge_Effects || value == WheelGemSupremeModifier_t::Sorcerer_Lightning_Effects) {
-			continue;
-		}
 		if (targetVocation == "general" || targetVocation.find(vocationName) != std::string::npos) {
 			m_supremeGemModifiers.emplace_back(value);
 		}

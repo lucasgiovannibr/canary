@@ -967,29 +967,37 @@ bool PlayerWheel::getSpellAdditionalArea(const std::string &spellName) const {
 }
 
 int PlayerWheel::getSpellAdditionalTarget(const std::string &spellName) const {
+	// Supreme gem mods (25 Divine Dazzle, 97 Chivalrous Challenge, 105 Lightning) add targets on top of the augments.
+	const int gemTargets = m_spellsBonuses.contains(spellName) ? m_spellsBonuses.at(spellName).increase.additionalTarget : 0;
 	const auto stage = static_cast<uint8_t>(getSpellUpgrade(spellName));
 	if (stage == 0) {
-		return 0;
+		return gemTargets;
 	}
 
 	const auto vocationEnum = m_player.getPlayerVocationEnum();
 	if (vocationEnum == Vocation_t::VOCATION_KNIGHT_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_PALADIN_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_DRUID_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_SORCERER_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_MONK_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, spellName, stage);
 	}
 
-	return 0;
+	return gemTargets;
+}
+
+int PlayerWheel::getSpellAdditionalRange(const std::string &spellName) const {
+	// ASSUMED(15.40): "effect 10" of the supreme mods 25, 97 and 105 is extra range (the official limit says no spell
+	// range goes past 10); it is applied to the jump range of the chain.
+	return m_spellsBonuses.contains(spellName) ? m_spellsBonuses.at(spellName).increase.range : 0;
 }
 
 int PlayerWheel::getSpellAdditionalDuration(const std::string &spellName) const {
@@ -1517,6 +1525,7 @@ void PlayerWheel::addSpellBonus(const std::string &spellName, const WheelSpells:
 		m_spellsBonuses[spellName].decrease.manaCost += bonus.decrease.manaCost;
 		m_spellsBonuses[spellName].decrease.secondaryGroupCooldown += bonus.decrease.secondaryGroupCooldown;
 		m_spellsBonuses[spellName].increase.additionalTarget += bonus.increase.additionalTarget;
+		m_spellsBonuses[spellName].increase.range += bonus.increase.range;
 		m_spellsBonuses[spellName].increase.area = bonus.increase.area;
 		m_spellsBonuses[spellName].increase.criticalChance += bonus.increase.criticalChance;
 		m_spellsBonuses[spellName].increase.criticalDamage += bonus.increase.criticalDamage;

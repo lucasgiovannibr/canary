@@ -15,6 +15,19 @@
 #include "creatures/creatures_definitions.hpp"
 #include "enums/player_wheel.hpp"
 
+namespace {
+	// Supreme mods 25 (Divine Dazzle), 97 (Chivalrous Challenge) and 105 (Lightning) of the official 15.40 table carry
+	// "effect 10" [0, 1, 2, 2] and "effect 5" [1, 1, 1, 2] by grade. Effect 5 is Augment_t::AdditionalTargets ("Jumps
+	// to +%1 additional targets" in the client). ASSUMED(15.40): effect 10 is extra range, applied to the jump range.
+	void setChainEffectsBonus(WheelSpells::Bonus &bonus, uint8_t grade) {
+		static constexpr std::array<int, 4> range = { 0, 1, 2, 2 };
+		static constexpr std::array<int, 4> targets = { 1, 1, 1, 2 };
+		const auto index = std::min<size_t>(grade, 3);
+		bonus.increase.range = range[index];
+		bonus.increase.additionalTarget = targets[index];
+	}
+}
+
 void GemModifierResistanceStrategy::execute() {
 	m_wheel.addResistance(m_combatType, m_resistance);
 }
@@ -395,8 +408,8 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Avatar of Light", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineDazzle_Cooldown:
-			bonus.decrease.cooldown = 4 * 1000;
-			wheelBonus.momentum += grade < 3 ? 0.33 * grade : 1;
+			// 15.40 client table: id 25 is no longer a cooldown mod; it carries the pair of effects 10 and 5 (see below).
+			setChainEffectsBonus(bonus, grade);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Dazzle", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineGrenade_DamageIncrease:
@@ -768,10 +781,13 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			bonus.increase.criticalDamage = 12 * gradeMultiplier;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Thousand Fist Blows", bonus));
 			break;
-		// 15.40: Chivalrous Challenge e Lightning trazem um par de efeitos (tipos 10 e 5 da tabela oficial) cujo significado nao foi identificado.
-		// ASSUMED(15.40): sem efeito no servidor ate haver captura; esses mods ficam fora do sorteio (ver Vocation::getSupremeGemModifiers).
 		case WheelGemSupremeModifier_t::Knight_ChivalrousChallenge_Effects:
+			setChainEffectsBonus(bonus, grade);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Chivalrous Challenge", bonus));
+			break;
 		case WheelGemSupremeModifier_t::Sorcerer_Lightning_Effects:
+			setChainEffectsBonus(bonus, grade);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Lightning", bonus));
 			break;
 
 		default:

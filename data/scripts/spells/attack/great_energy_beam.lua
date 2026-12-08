@@ -1,6 +1,10 @@
+-- TibiaWiki (patch of July 7, 2026): base damage 170 -> 155.
+-- ASSUMED(15.40): the previous formula of this script stands for base power 170; it is scaled by the ratio.
+local BASE_POWER_SCALE = 155 / 170
+
 local function formulaFunction(player, level, maglevel)
-	local min = (level / 5) + (maglevel * 4)
-	local max = (level / 5) + (maglevel * 7)
+	local min = (level / 5) + (maglevel * 4) * BASE_POWER_SCALE
+	local max = (level / 5) + (maglevel * 7) * BASE_POWER_SCALE
 	return -min, -max
 end
 

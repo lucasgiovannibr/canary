@@ -1,3 +1,7 @@
+-- TibiaWiki "Updates/15.25.3a4a52" (Vocation Adjustments Update 2026, June 16) and the spell page: base power 650 -> 2000 (healing).
+-- ASSUMED(15.40): the official base power formula is not public; the previous formula is scaled by the ratio.
+local BASE_POWER_SCALE = 2000 / 650
+
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_HEALING)
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_MAGIC_BLUE)
@@ -5,8 +9,8 @@ combat:setParameter(COMBAT_PARAM_AGGRESSIVE, 0)
 combat:setParameter(COMBAT_PARAM_DISPEL, CONDITION_PARALYZE)
 
 function onGetFormulaValues(player, level, maglevel)
-	local min = (level / 2.5) + (maglevel * 20)
-	local max = (level / 2.5) + (maglevel * 28) -- TODO: Formulas (TibiaWiki says x2 but need more acurracy)
+	local min = (level / 2.5) + (maglevel * 20) * BASE_POWER_SCALE
+	local max = (level / 2.5) + (maglevel * 28) * BASE_POWER_SCALE
 	return min, max
 end
 

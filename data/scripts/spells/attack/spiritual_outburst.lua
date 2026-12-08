@@ -31,7 +31,7 @@ combatRecast:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChainRecast")
 
 function getChainValueRecast(creature)
 	local targets = 8
-	return targets, 2, false
+	return targets, 3, false -- jump range +1 (Vocation Adjustments Update 2026)
 end
 
 combatRecast:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValueRecast")
@@ -63,7 +63,7 @@ combat:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChain")
 
 function getChainValue(creature)
 	local targets = 8
-	return targets, 2, false
+	return targets, 3, false -- jump range +1 (Vocation Adjustments Update 2026)
 end
 
 combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")

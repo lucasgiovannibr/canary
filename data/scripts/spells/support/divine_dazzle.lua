@@ -14,13 +14,16 @@ end
 
 combat:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChain")
 
+-- TibiaWiki "Divine Dazzle" (Vocation Adjustments Update 2026): up to 3 creatures, jump range 7 (it was 6).
 function getChainValue(creature)
 	local targets = 3
+	local jumpRange = 7
 	local player = creature:getPlayer()
 	if creature and player then
 		targets = targets + player:getWheelSpellAdditionalTarget("Divine Dazzle")
+		jumpRange = math.min(10, jumpRange + player:getWheelSpellAdditionalRange("Divine Dazzle"))
 	end
-	return targets, 6, false
+	return targets, jumpRange, false
 end
 
 combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")

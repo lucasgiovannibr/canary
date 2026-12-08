@@ -139,6 +139,7 @@ public:
 	 * Wheel Spells Methods
 	 */
 	int getSpellAdditionalTarget(const std::string &spellName) const;
+	int getSpellAdditionalRange(const std::string &spellName) const;
 	int getSpellAdditionalDuration(const std::string &spellName) const;
 	bool getSpellAdditionalArea(const std::string &spellName) const;
 

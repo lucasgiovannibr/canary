@@ -1,3 +1,7 @@
+-- TibiaWiki "Updates/15.25.3a4a52" (Vocation Adjustments Update 2026, June 16) and the spell page: base power 72 -> 80.
+-- ASSUMED(15.40): the official base power formula is not public; the previous formula is scaled by the ratio.
+local BASE_POWER_SCALE = 80 / 72
+
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)
 combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_HITAREA)
@@ -8,7 +12,7 @@ combat:setArea(createCombatArea(AREA_WAVE6, AREADIAGONAL_WAVE6))
 function onGetFormulaValues(player, skill, attack, factor)
 	local skillTotal = skill * attack
 	local levelTotal = player:getLevel() / 5
-	return -(((skillTotal * 0.04) + 31) + levelTotal) * 1.1, -(((skillTotal * 0.08) + 45) + levelTotal) * 1.1 -- TODO : Use New Real Formula instead of an %
+	return -(((skillTotal * 0.04) + 31) * BASE_POWER_SCALE + levelTotal) * 1.1, -(((skillTotal * 0.08) + 45) * BASE_POWER_SCALE + levelTotal) * 1.1
 end
 
 combat:setCallback(CALLBACK_PARAM_SKILLVALUE, "onGetFormulaValues")

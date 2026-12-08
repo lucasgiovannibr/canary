@@ -1,4 +1,5 @@
-local SPELL_BASE_POWER = 72
+-- spells.json of the official 15.40 client: mean (base power) 85.
+local SPELL_BASE_POWER = 85
 
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)
