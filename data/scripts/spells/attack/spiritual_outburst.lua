@@ -2,7 +2,7 @@ local SPELL_BASE_POWER = 42
 
 local combatRecast = Combat()
 combatRecast:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)
-combatRecast:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_BLOW_WHITE)
+combatRecast:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_GRAY_ELECTRIC_SPARK) -- 301 "Chain Effect (White)", official CHAIN_LIGHTNING_WHITE
 
 function onGetFormulaValuesRecast(player, skill, attack, factor)
 	local defaultDecreasedDamage = 37.5
@@ -38,7 +38,7 @@ combatRecast:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValueRecast")
 
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)
-combat:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_BLOW_WHITE)
+combat:setParameter(COMBAT_PARAM_CHAIN_EFFECT, CONST_ME_GRAY_ELECTRIC_SPARK) -- 301 "Chain Effect (White)", official CHAIN_LIGHTNING_WHITE
 
 function onGetFormulaValues(player, skill, attack, factor)
 	local damageHealing = player:calculateFlatDamageHealing()
