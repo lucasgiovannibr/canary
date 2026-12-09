@@ -92,6 +92,9 @@ local function hasDeathRecord(playerGuid)
 	return true
 end
 
+-- Declaradas antes: handleGuildWar e checkAndUpdateGuildWarScore usam funções definidas mais abaixo.
+local checkForGuildWar, recordGuildWarKill, checkAndUpdateGuildWarScore, updateGuildWarScore, endGuildWarIfLimitReached
+
 local function handleGuildWar(player, killer, mostDamageKiller, killerName, mostDamageName)
 	if not player or not killer or not killer:isPlayer() or not player:getGuild() or not killer:getGuild() then
 		return
@@ -113,7 +116,7 @@ local function handleGuildWar(player, killer, mostDamageKiller, killerName, most
 	end
 end
 
-local function checkForGuildWar(targetGuildId, killerGuildId)
+function checkForGuildWar(targetGuildId, killerGuildId)
 	local resultId = db.storeQuery(string.format("SELECT `id` FROM `guild_wars` WHERE `status` = 1 AND ((`guild1` = %d AND `guild2` = %d) OR (`guild1` = %d AND `guild2` = %d))", killerGuildId, targetGuildId, targetGuildId, killerGuildId))
 
 	local warId = false
@@ -125,12 +128,12 @@ local function checkForGuildWar(targetGuildId, killerGuildId)
 	return warId
 end
 
-local function recordGuildWarKill(killer, player, killerGuildId, targetGuildId, warId)
+function recordGuildWarKill(killer, player, killerGuildId, targetGuildId, warId)
 	local playerName = player:getName()
 	db.asyncQuery(string.format("INSERT INTO `guildwar_kills` (`killer`, `target`, `killerguild`, `targetguild`, `time`, `warid`) VALUES ('%s', '%s', %d, %d, %d, %d)", db.escapeString(killer:getName()), db.escapeString(playerName), killerGuildId, targetGuildId, os.time(), warId))
 end
 
-local function checkAndUpdateGuildWarScore(warId, targetGuildId, killerGuildId, playerName, killerName, mostDamageName)
+function checkAndUpdateGuildWarScore(warId, targetGuildId, killerGuildId, playerName, killerName, mostDamageName)
 	local resultId = db.storeQuery(
 		string.format(
 			"SELECT `guild_wars`.`id`, `guild_wars`.`frags_limit`, "
@@ -157,7 +160,7 @@ local function checkAndUpdateGuildWarScore(warId, targetGuildId, killerGuildId, 
 	end
 end
 
-local function updateGuildWarScore(killerGuild, targetGuild, playerName, killerName, guild1Kills, guild2Kills, fragsLimit)
+function updateGuildWarScore(killerGuild, targetGuild, playerName, killerName, guild1Kills, guild2Kills, fragsLimit)
 	local members = killerGuild:getMembersOnline()
 	for _, member in ipairs(members) do
 		member:sendChannelMessage(member, string.format("%s was killed by %s. The new score is: %s %d:%d %s (frags limit: %d)", playerName, killerName, targetGuild:getName(), guild1Kills, guild2Kills, killerGuild:getName(), fragsLimit), TALKTYPE_CHANNEL_R1, CHANNEL_GUILD)
@@ -169,8 +172,9 @@ local function updateGuildWarScore(killerGuild, targetGuild, playerName, killerN
 	end
 end
 
-local function endGuildWarIfLimitReached(guild1Kills, guild2Kills, fragsLimit, warId, killerGuild, targetGuild)
-	if guild1Kills >= fragsLimit or guild2Kills >= fragsLimit then
+function endGuildWarIfLimitReached(guild1Kills, guild2Kills, fragsLimit, warId, killerGuild, targetGuild)
+	-- frags_limit 0 encerraria a guerra na primeira morte.
+	if fragsLimit > 0 and (guild1Kills >= fragsLimit or guild2Kills >= fragsLimit) then
 		db.query(string.format("UPDATE `guild_wars` SET `status` = 4, `ended` = %d WHERE `status` = 1 AND `id` = %d", os.time(), warId))
 		Game.broadcastMessage(string.format("%s has just won the war against %s.", killerGuild:getName(), targetGuild:getName()))
 	end
