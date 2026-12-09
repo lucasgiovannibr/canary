@@ -1076,6 +1076,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
+#### `Game.getPvpWorldType(...: any)`
+
+- Returns: `number`
+- Source: `src/lua/functions/core/game/game_functions.cpp`
+
 #### `Game.getReturnMessage(value: any)`
 
 - Returns: `string`
@@ -4005,6 +4010,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:canUseDeathRedemption()`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:changeName(newName: string)`
 
 - Returns: `boolean`
@@ -4606,6 +4616,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:getWheelSpellAdditionalDuration(spellname: string)`
+
+- Returns: `boolean|number`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:getWheelSpellAdditionalRange(spellname: string)`
 
 - Returns: `boolean|number`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`

@@ -1643,6 +1643,14 @@
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
+        "name": "getPvpWorldType",
+        "params": [
+          "...: any"
+        ],
+        "return": "number",
+        "source": "src/lua/functions/core/game/game_functions.cpp"
+      },
+      {
         "name": "getReturnMessage",
         "params": [
           "value: any"
@@ -6010,6 +6018,12 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "canUseDeathRedemption",
+        "params": [],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "changeName",
         "params": [
           "newName: string"
@@ -6820,6 +6834,14 @@
       },
       {
         "name": "getWheelSpellAdditionalDuration",
+        "params": [
+          "spellname: string"
+        ],
+        "return": "boolean|number",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "getWheelSpellAdditionalRange",
         "params": [
           "spellname: string"
         ],

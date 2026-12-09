@@ -896,6 +896,10 @@ function Game.getPlayers(...) end
 ---@return table
 function Game.getPublicAchievements(...) end
 
+---@param ... any
+---@return number
+function Game.getPvpWorldType(...) end
+
 ---@param value any
 ---@return string
 function Game.getReturnMessage(value) end
@@ -3197,6 +3201,9 @@ function Player:canLearnSpell(spellName) end
 ---@return boolean
 function Player:canReceiveLoot() end
 
+---@return boolean|nil
+function Player:canUseDeathRedemption() end
+
 ---@param newName string
 ---@return boolean
 function Player:changeName(newName) end
@@ -3614,6 +3621,10 @@ function Player:getWheelSpellAdditionalArea(spellname) end
 ---@param spellname string
 ---@return boolean|number
 function Player:getWheelSpellAdditionalDuration(spellname) end
+
+---@param spellname string
+---@return boolean|number
+function Player:getWheelSpellAdditionalRange(spellname) end
 
 ---@param spellname string
 ---@return boolean|number
