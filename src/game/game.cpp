@@ -5854,6 +5854,86 @@ void Game::playerStashWithdraw(uint32_t playerId, uint16_t itemId, uint32_t coun
 	player->sendOpenStash(true);
 }
 
+void Game::playerSortContainer(uint32_t playerId, uint8_t containerId, uint8_t criterion, bool containersFirst, bool nested) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player || criterion > 7) {
+		return;
+	}
+
+	if (player->isUIExhausted(500)) {
+		player->sendCancelMessage(RETURNVALUE_YOUAREEXHAUSTED);
+		return;
+	}
+	player->updateUIExhausted();
+
+	// only a container the player has open
+	const auto &container = player->getContainerByID(containerId);
+	if (!container) {
+		return;
+	}
+
+	static constexpr std::array<ContainerSortOrder, 4> orders { ContainerSortOrder::Name, ContainerSortOrder::Weight, ContainerSortOrder::Expiry, ContainerSortOrder::StackSize };
+	if (!container->sortItems(orders[criterion / 2], (criterion % 2) != 0, containersFirst, nested, player)) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+	}
+}
+
+void Game::playerMoveContainerContentToObtain(uint32_t playerId, uint8_t containerId, bool nested) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player) {
+		return;
+	}
+
+	if (player->isUIExhausted(500)) {
+		player->sendCancelMessage(RETURNVALUE_YOUAREEXHAUSTED);
+		return;
+	}
+	player->updateUIExhausted();
+
+	const auto &container = player->getContainerByID(containerId);
+	if (!container || !container->isUnlocked()) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		return;
+	}
+
+	// the items of the container (and of the ones inside it, with nested) go to the obtain container of
+	// their category, or to the one of unassigned objects; containers stay where they are
+	static constexpr size_t maxContainers = 100;
+	std::vector<std::shared_ptr<Container>> queue { container };
+	std::vector<std::shared_ptr<Item>> items;
+	for (size_t i = 0; i < queue.size(); ++i) {
+		for (const auto &item : queue[i]->getItemList()) {
+			const auto &inner = item->getContainer();
+			if (inner) {
+				if (nested && queue.size() < maxContainers) {
+					queue.emplace_back(inner);
+				}
+				continue;
+			}
+			items.emplace_back(item);
+		}
+		if (!nested) {
+			break;
+		}
+	}
+
+	uint32_t moved = 0;
+	for (const auto &item : items) {
+		const auto &obtain = player->getManagedContainer(getObjectCategory(item), false);
+		const auto &parent = item->getParent();
+		if (!obtain || !parent || obtain == parent->getContainer()) {
+			continue;
+		}
+		if (internalMoveItem(parent, obtain, INDEX_WHEREEVER, item, item->getItemCount(), nullptr, 0, player) == RETURNVALUE_NOERROR) {
+			++moved;
+		}
+	}
+
+	if (moved == 0 && !items.empty()) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+	}
+}
+
 void Game::playerSeekInContainer(uint32_t playerId, uint8_t containerId, uint16_t index, uint8_t containerCategory) {
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {

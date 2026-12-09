@@ -398,6 +398,8 @@ public:
 	void playerWriteItem(uint32_t playerId, uint32_t windowTextId, const std::string &text);
 	void playerBrowseField(uint32_t playerId, const Position &pos);
 	void playerSeekInContainer(uint32_t playerId, uint8_t containerId, uint16_t index, uint8_t containerCategory);
+	void playerSortContainer(uint32_t playerId, uint8_t containerId, uint8_t criterion, bool containersFirst, bool nested);
+	void playerMoveContainerContentToObtain(uint32_t playerId, uint8_t containerId, bool nested);
 	void playerUpdateHouseWindow(uint32_t playerId, uint8_t listId, uint32_t windowTextId, const std::string &text);
 	void playerRequestTrade(uint32_t playerId, const Position &pos, uint8_t stackPos, uint32_t tradePlayerId, uint16_t itemId);
 	void playerAcceptTrade(uint32_t playerId);

@@ -3381,14 +3381,19 @@ void ProtocolGame::parseStartOfflineTraining(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseContainerAction(NetworkMessage &msg) {
-	msg.getByte(true);
-	const auto action = msg.getByte(true);
+	// 0x75 of the 15.40 client: container, action. Action 0 (ContainerActionSort): criterion
+	// (0/1 name, 2/3 weight, 4/5 expiry, 6/7 stack size, ascending/descending), containers first,
+	// nested. Action 1 (ContainerActionMoveToManagedContainers): nested.
+	const uint8_t containerId = msg.getByte();
+	const auto action = msg.getByte();
 	if (action == 0) {
-		msg.getByte(true);
-		msg.getByte(true);
-		msg.getByte(true);
+		const uint8_t criterion = msg.getByte();
+		const bool containersFirst = msg.getByte() != 0;
+		const bool nested = msg.getByte() != 0;
+		g_game().playerSortContainer(player->getID(), containerId, criterion, containersFirst, nested);
 	} else if (action == 1) {
-		msg.getByte(true);
+		const bool nested = msg.getByte() != 0;
+		g_game().playerMoveContainerContentToObtain(player->getID(), containerId, nested);
 	}
 }
 
