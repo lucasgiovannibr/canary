@@ -455,6 +455,17 @@ function Player:onMoveCreature(creature, fromPosition, toPosition)
 	return true
 end
 
+-- Grava a denúncia ou o relatório de bug também no banco: o site transforma cada linha em ticket
+-- (tabela server_reports, comando ot:import-server-reports do site).
+local function saveServerReport(fields)
+	local columns, values = {}, {}
+	for column, value in pairs(fields) do
+		columns[#columns + 1] = "`" .. column .. "`"
+		values[#values + 1] = type(value) == "number" and tostring(value) or db.escapeString(tostring(value))
+	end
+	db.asyncQuery("INSERT INTO `server_reports` (" .. table.concat(columns, ", ") .. ") VALUES (" .. table.concat(values, ", ") .. ")")
+end
+
 local function hasPendingReport(playerGuid, targetName, reportType)
 	local player = Player(playerGuid)
 	if not player then
@@ -501,6 +512,18 @@ function Player:onReportRuleViolation(targetName, reportType, reportReason, comm
 	end
 	io.write("------------------------------\n")
 	io.close(file)
+	local statement = (reportType == REPORT_TYPE_STATEMENT or reportType == REPORT_TYPE_TEXT) and reportedText or ""
+	saveServerReport({
+		kind = "player",
+		player_id = self:getGuid(),
+		player_name = name,
+		target_name = targetName,
+		report_type = reportType,
+		reason = reportReason,
+		comment = comment or "",
+		statement = statement or "",
+		created_at = os.time(),
+	})
 	self:sendTextMessage(
 		MESSAGE_EVENT_ADVANCE,
 		string.format(
@@ -533,6 +556,17 @@ function Player:onReportBug(message, position, category)
 	io.write(" [Player Position: " .. playerPosition.x .. ", " .. playerPosition.y .. ", " .. playerPosition.z .. "]\n")
 	io.write("Comment: " .. message .. "\n")
 	io.close(file)
+
+	saveServerReport({
+		kind = "bug",
+		player_id = self:getGuid(),
+		player_name = self:getName(),
+		bug_category = category,
+		comment = message or "",
+		position = category == BUG_CATEGORY_MAP and string.format("%d, %d, %d", position.x, position.y, position.z) or "",
+		player_position = string.format("%d, %d, %d", playerPosition.x, playerPosition.y, playerPosition.z),
+		created_at = os.time(),
+	})
 
 	self:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your report has been sent to " .. configManager.getString(configKeys.SERVER_NAME) .. ".")
 	return true
