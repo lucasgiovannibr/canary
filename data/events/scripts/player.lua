@@ -466,16 +466,18 @@ local function saveServerReport(fields)
 	db.asyncQuery("INSERT INTO `server_reports` (" .. table.concat(columns, ", ") .. ") VALUES (" .. table.concat(values, ", ") .. ")")
 end
 
+-- Denúncia repetida: o mesmo jogador denunciando o mesmo alvo pelo mesmo tipo nas últimas 24 horas.
+-- (Antes olhava só o arquivo .txt, que nunca é apagado: a segunda denúncia ficava bloqueada para sempre.)
 local function hasPendingReport(playerGuid, targetName, reportType)
-	local player = Player(playerGuid)
-	if not player then
-		return false
-	end
-	local name = player:getName():gsub("%s+", "_")
-	FS.mkdir_p(string.format("%s/reports/players/%s", CORE_DIRECTORY, name))
-	local file = io.open(string.format("%s/reports/players/%s-%s-%d.txt", CORE_DIRECTORY, name, targetName, reportType), "r")
-	if file then
-		io.close(file)
+	local resultId = db.storeQuery(string.format(
+		"SELECT `id` FROM `server_reports` WHERE `kind` = 'player' AND `player_id` = %d AND `target_name` = %s AND `report_type` = %d AND `created_at` > %d LIMIT 1",
+		playerGuid,
+		db.escapeString(targetName),
+		reportType,
+		os.time() - 24 * 60 * 60
+	))
+	if resultId then
+		Result.free(resultId)
 		return true
 	end
 	return false
@@ -522,6 +524,7 @@ function Player:onReportRuleViolation(targetName, reportType, reportReason, comm
 		reason = reportReason,
 		comment = comment or "",
 		statement = statement or "",
+		translation = translation or "",
 		created_at = os.time(),
 	})
 	self:sendTextMessage(
