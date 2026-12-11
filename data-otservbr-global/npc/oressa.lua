@@ -139,11 +139,13 @@ local topicTable = {
 	[8] = VOCATION.ID.SORCERER,
 }
 
+-- inside each room, one tile past the entrance tile (aid 25010-25013): landing on the entrance
+-- itself fires its onStepIn teleport during this one, which the server blocks as recursive
 local vocationRoomPositions = {
-	[5] = { x = 32068, y = 31884, z = 6 },
-	[6] = { x = 32059, y = 31884, z = 6 },
-	[7] = { x = 32073, y = 31884, z = 6 },
-	[8] = { x = 32054, y = 31884, z = 6 },
+	[5] = { x = 32068, y = 31883, z = 6 },
+	[6] = { x = 32059, y = 31883, z = 6 },
+	[7] = { x = 32073, y = 31883, z = 6 },
+	[8] = { x = 32054, y = 31883, z = 6 },
 }
 
 local function creatureSayCallback(npc, creature, type, message)
