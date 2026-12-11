@@ -762,13 +762,17 @@ return function(api)
 		clearPendingFinalLootBonus(player, monster)
 		local state, dirty = api.state.ensure(player, false)
 		local activeTask = state.bounty.tasks[1]
-		local bestiaryUnlocked = false
-		if type(player.isMonsterBestiaryUnlocked) == "function" then
-			local checked, unlocked = pcall(player.isMonsterBestiaryUnlocked, player, tonumber(raceId))
-			bestiaryUnlocked = checked and unlocked == true
-		end
 		local bountyTarget = activeTask and activeTask.state == api.taskState.selected and activeTask.raceId == tonumber(raceId)
-		if not bestiaryUnlocked and (bountyTarget or isWeeklyTalismanTarget(state, tonumber(raceId))) and hasEquippedTalisman(player) and type(player.addBestiaryKill) == "function" then
+		-- asked only for a task target: a monster outside the bestiary (race 0) makes the C++ side
+		-- log "Monster race id not exists" on every kill, and pcall does not silence that log
+		local function isBestiaryUnlocked()
+			if tonumber(raceId) <= 0 or type(player.isMonsterBestiaryUnlocked) ~= "function" then
+				return false
+			end
+			local checked, unlocked = pcall(player.isMonsterBestiaryUnlocked, player, tonumber(raceId))
+			return checked and unlocked == true
+		end
+		if (bountyTarget or isWeeklyTalismanTarget(state, tonumber(raceId))) and hasEquippedTalisman(player) and type(player.addBestiaryKill) == "function" and not isBestiaryUnlocked() then
 			local chance = talismanDoubleBestiaryChance(state.upgrades.doubleBestiary)
 			if chance > 0 and math.random(1, 100) <= chance then
 				local entry = api.catalog.get(raceId)
