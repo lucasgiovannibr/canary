@@ -92,6 +92,7 @@ namespace {
 	constexpr uint16_t SHAPED_LUNAR_ASCENSION_ORB = 53695;
 	constexpr uint32_t SHAPED_MAXIMISE_ORBS = 1;
 	constexpr uint8_t SHAPED_OFFERS = 3;
+	constexpr uint8_t SHAPED_MIN_LEVEL = 3; // proficiency level that allows the first modification (public rule of 15.40)
 
 	struct ShapedOptionInfo {
 		WeaponProficiencyBonus_t type = WeaponProficiencyBonus_t::ATTACK_DAMAGE;
@@ -2018,6 +2019,11 @@ WeaponProficiency::ShapeResult WeaponProficiency::shapePerk(uint16_t weaponId, u
 	}
 	if (data.shaped.size() >= SHAPED_MAX_PER_WEAPON) {
 		m_player.sendTextMessage(MESSAGE_FAILURE, "You cannot modify more perks of this weapon.");
+		return ShapeResult::Failed;
+	}
+	// official client text (weapon_proficiency_perk_level_3_not_unlocked): "Level %1 has not been unlocked yet."
+	if (getUnlockedLevelCount(weaponId) < SHAPED_MIN_LEVEL) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, fmt::format("Level {} has not been unlocked yet.", SHAPED_MIN_LEVEL));
 		return ShapeResult::Failed;
 	}
 	// the second modification needs the weapon mastery
