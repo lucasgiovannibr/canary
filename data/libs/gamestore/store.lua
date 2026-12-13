@@ -12,6 +12,23 @@ local function getCategoryByName(name)
 	return nil
 end
 
+-- id of the Store offer that sells an outfit (either sex): the full outfit first, then the basic one
+local function getOfferIdByOutfitLookType(lookType)
+	local best
+	for _, category in ipairs(GameStore.Categories) do
+		for _, offer in ipairs(category.offers or {}) do
+			local sexId = offer.sexId
+			if type(sexId) == "table" and (sexId.male == lookType or sexId.female == lookType) and type(offer.id) == "number" then
+				if offer.type == GameStore.OfferTypes.OFFER_TYPE_OUTFIT then
+					return offer.id
+				end
+				best = best or offer.id
+			end
+		end
+	end
+	return best
+end
+
 local function getCategoryByOffer(id)
 	for Cat_k, category in ipairs(GameStore.Categories) do
 		if category.offers then
@@ -404,6 +421,7 @@ end
 
 store.getCategoryByName = getCategoryByName
 store.getCategoryByOffer = getCategoryByOffer
+store.getOfferIdByOutfitLookType = getOfferIdByOutfitLookType
 store.getOfferById = getOfferById
 store.getOffersByName = getOffersByName
 store.haveCategoryRook = haveCategoryRook

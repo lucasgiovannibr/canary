@@ -58,6 +58,11 @@ GameStore.SubActions = {
 	DEATH_REDEMPTION = 17,
 }
 
+-- The outfit dialog (0xC8) sends, for an outfit sold in the Store, OUTFIT_OFFER_ID_BASE + its look type: the ids of
+-- the outfit offers are assigned when the catalog loads (gamestore.lua), so the C++ cannot know them. OPEN_OFFER turns
+-- that number back into the real offer (GameStore.getOfferIdByOutfitLookType). Mount offers use the mount id.
+GameStore.OUTFIT_OFFER_ID_BASE = 0x100000
+
 GameStore.ActionType = {
 	OPEN_HOME = 0,
 	OPEN_PREMIUM_BOOST = 1,

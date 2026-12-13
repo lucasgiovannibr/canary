@@ -210,6 +210,9 @@ local function parseRequestStoreOffers(playerId, msg)
 		end
 	elseif actionType == GameStore.ActionType.OPEN_OFFER then
 		local offerId = msg:getU32()
+		if offerId > GameStore.OUTFIT_OFFER_ID_BASE then
+			offerId = GameStore.getOfferIdByOutfitLookType(offerId - GameStore.OUTFIT_OFFER_ID_BASE) or 0
+		end
 		local category = GameStore.getCategoryByOffer(offerId)
 		if category then
 			addPlayerEvent(sendShowStoreOffers, 50, playerId, category, offerId)

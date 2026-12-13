@@ -9429,7 +9429,8 @@ void ProtocolGame::sendOutfitWindow() {
 			msg.addString(outfit->name);
 			msg.addByte(outfit->lookType >= 962 && outfit->lookType <= 975 ? 0 : 3);
 			msg.addByte(0x01);
-			msg.add<uint32_t>(0x00);
+			// Store offer the blue name opens: the Lua store turns it into the offer of this outfit (GameStore.OUTFIT_OFFER_ID_BASE)
+			msg.add<uint32_t>(0x100000 + outfit->lookType);
 			++outfitSize;
 		}
 
@@ -9459,7 +9460,7 @@ void ProtocolGame::sendOutfitWindow() {
 			msg.add<uint16_t>(mount->clientId);
 			msg.addString(mount->name);
 			msg.addByte(0x01);
-			msg.add<uint32_t>(0x00);
+			msg.add<uint32_t>(mount->id); // the Store mount offers use the mount id as offer id
 			++mountSize;
 		}
 
