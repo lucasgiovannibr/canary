@@ -4279,13 +4279,20 @@ void ProtocolGame::refreshCyclopediaMonsterTracker(const std::unordered_set<std:
 	NetworkMessage msg;
 	msg.addByte(0xB9);
 	msg.addByte(isBoss ? 0x01 : 0x00);
-	msg.addByte(trackerSet.size());
+	// count written after the loop: a boss without its 3 kill stages is skipped (it used to drop the whole packet)
+	const auto countPosition = msg.getBufferPosition();
+	msg.skipBytes(1);
+	uint8_t count = 0;
 	for (const auto &mtype : trackerSet) {
+		if (count == std::numeric_limits<uint8_t>::max()) {
+			break;
+		}
 		auto raceId = mtype->info.raceid;
 		const auto stages = g_ioBosstiary().getBossRaceKillStages(mtype->info.bosstiaryRace);
 		if (isBoss && (stages.empty() || stages.size() != 3)) {
-			return;
+			continue;
 		}
+		++count;
 
 		uint32_t killAmount = player->getBestiaryKillCount(raceId);
 		msg.add<uint16_t>(raceId);
@@ -4303,12 +4310,14 @@ void ProtocolGame::refreshCyclopediaMonsterTracker(const std::unordered_set<std:
 			completed = g_iobestiary().getKillStatus(mtype, killAmount) == 4;
 		}
 
-		if (completed) {
-			msg.addByte(4);
-		} else {
-			msg.addByte(0);
-		}
+		// the official client (140661e30) reads a bool here
+		msg.addByte(completed ? 0x01 : 0x00);
 	}
+
+	const auto endPosition = msg.getBufferPosition();
+	msg.setBufferPosition(countPosition);
+	msg.addByte(count);
+	msg.setBufferPosition(endPosition);
 
 	writeToOutputBuffer(msg);
 }
@@ -10661,12 +10670,25 @@ void ProtocolGame::sendKillTrackerUpdate(const std::shared_ptr<Container> &corps
 	NetworkMessage msg;
 	msg.addByte(0xD1);
 	msg.addString(name);
-	msg.add<uint16_t>(creatureOutfit.lookType ? creatureOutfit.lookType : 21);
-	msg.addByte(creatureOutfit.lookType ? creatureOutfit.lookHead : 0x00);
-	msg.addByte(creatureOutfit.lookType ? creatureOutfit.lookBody : 0x00);
-	msg.addByte(creatureOutfit.lookType ? creatureOutfit.lookLegs : 0x00);
-	msg.addByte(creatureOutfit.lookType ? creatureOutfit.lookFeet : 0x00);
-	msg.addByte(creatureOutfit.lookType ? creatureOutfit.lookAddons : 0x00);
+	// official (14066bc20): u16 looktype; 0 -> u16 item id used as the look; otherwise head, body, legs, feet, addons
+	if (creatureOutfit.lookType != 0) {
+		msg.add<uint16_t>(creatureOutfit.lookType);
+		msg.addByte(creatureOutfit.lookHead);
+		msg.addByte(creatureOutfit.lookBody);
+		msg.addByte(creatureOutfit.lookLegs);
+		msg.addByte(creatureOutfit.lookFeet);
+		msg.addByte(creatureOutfit.lookAddons);
+	} else if (creatureOutfit.lookTypeEx != 0) {
+		msg.add<uint16_t>(0);
+		msg.add<uint16_t>(creatureOutfit.lookTypeEx);
+	} else {
+		msg.add<uint16_t>(21); // no look at all: keep the old fallback
+		msg.addByte(0x00);
+		msg.addByte(0x00);
+		msg.addByte(0x00);
+		msg.addByte(0x00);
+		msg.addByte(0x00);
+	}
 	msg.addByte(isCorpseEmpty ? 0 : corpse->size());
 
 	if (!isCorpseEmpty) {
@@ -11784,20 +11806,13 @@ void ProtocolGame::sendBosstiaryCooldownTimer() {
 			continue;
 		}
 
-		auto scheduleTimerOpt = g_kv().scoped("eventscheduler")->get("boss-cooldown");
-		uint8_t schedulePercentage = 0;
-		if (scheduleTimerOpt) {
-			schedulePercentage = static_cast<uint8_t>(scheduleTimerOpt->getNumber());
-		}
-		if (schedulePercentage == 0) {
-			schedulePercentage = 100;
-		}
-
-		auto timer = timerValue->getNumber();
-		timer = static_cast<uint32_t>(timer * schedulePercentage / 100);
-		uint64_t sendTimer = timer > 0 ? static_cast<uint64_t>(timer) : 0;
+		// The kv keeps the absolute end of the cooldown (os.time() + duration), the same value Player:canFightBoss
+		// checks. It goes as is: scaling an absolute time by the boss-cooldown event rate (and cutting it to
+		// uint32) sent a wrong time, and the rate is not applied to the real cooldown anyway.
+		const auto timer = timerValue->getNumber();
+		const uint64_t sendTimer = timer > 0 ? static_cast<uint64_t>(timer) : 0;
 		msg.add<uint32_t>(bossRaceId); // bossRaceId
-		msg.add<uint64_t>(sendTimer); // Boss cooldown in seconds
+		msg.add<uint64_t>(sendTimer); // end of the cooldown (unix time, seconds)
 		bossesCount++;
 	}
 	auto endBosses = msg.getBufferPosition();
