@@ -10216,8 +10216,25 @@ void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
 		}
 	}
 
-	// 13.10 List (U8 + U16)
-	msg.addByte(0);
+	// Specialized magic level per element (client 15.40, CharacterInfoMagicSkillBoost in 1406616a0):
+	// u8 n x {u8 client element, s16 bonus}; the Skills window lists it in the Magic Level tooltip
+	const auto boostCountPosition = msg.getBufferPosition();
+	msg.skipBytes(1);
+	uint8_t boostCount = 0;
+	for (uint8_t i = 0; i < COMBAT_COUNT; ++i) {
+		const auto combat = indexToCombatType(i);
+		const int32_t bonus = player->getSpecializedMagicLevel(combat);
+		if (bonus == 0) {
+			continue;
+		}
+		msg.addByte(getCipbiaElement(combat));
+		msg.add<int16_t>(static_cast<int16_t>(std::clamp<int32_t>(bonus, std::numeric_limits<int16_t>::min(), std::numeric_limits<int16_t>::max())));
+		++boostCount;
+	}
+	const auto boostEndPosition = msg.getBufferPosition();
+	msg.setBufferPosition(boostCountPosition);
+	msg.addByte(boostCount);
+	msg.setBufferPosition(boostEndPosition);
 
 	// Used for Imbuement (Feather)
 	msg.add<uint32_t>(player->getCapacity()); // Total Capacity
