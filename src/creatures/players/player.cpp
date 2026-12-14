@@ -3150,11 +3150,17 @@ void Player::setEditHouse(const std::shared_ptr<House> &house, uint32_t listId) 
 void Player::learnInstantSpell(const std::string &spellName) {
 	if (!hasLearnedInstantSpell(spellName)) {
 		learnedInstantSpellList.emplace_back(spellName);
+		if (client) {
+			client->sendUnlockedSpells();
+		}
 	}
 }
 
 void Player::forgetInstantSpell(const std::string &spellName) {
 	std::erase(learnedInstantSpellList, spellName);
+	if (client) {
+		client->sendUnlockedSpells();
+	}
 }
 
 bool Player::hasLearnedInstantSpell(const std::string &spellName) const {

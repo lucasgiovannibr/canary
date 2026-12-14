@@ -6152,6 +6152,33 @@ void ProtocolGame::sendBasicData() {
 	}
 
 	writeToOutputBuffer(msg);
+	sendUnlockedSpells();
+}
+
+// 0x2E UNLOCKEDSPELLS (client 15.40, FUN_14065e1d0): u16 n, n x u16 spell id. The instant spells the character can
+// cast (learnt, or free for its vocation); the Spell List uses it for the "Learnt Spells" filter.
+void ProtocolGame::sendUnlockedSpells() {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	std::vector<uint16_t> spellIds;
+	for (const auto &[name, spell] : g_spells().getInstantSpells()) {
+		if (spell && spell->getSpellId() > 0 && spell->canCast(player)) {
+			spellIds.emplace_back(spell->getSpellId());
+		}
+	}
+	std::ranges::sort(spellIds);
+	const auto [first, last] = std::ranges::unique(spellIds);
+	spellIds.erase(first, last);
+
+	NetworkMessage msg;
+	msg.addByte(0x2E);
+	msg.add<uint16_t>(static_cast<uint16_t>(spellIds.size()));
+	for (const uint16_t spellId : spellIds) {
+		msg.add<uint16_t>(spellId);
+	}
+	writeToOutputBuffer(msg);
 }
 
 void ProtocolGame::sendBlessingWindow() {

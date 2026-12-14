@@ -390,6 +390,7 @@ private:
 	void sendCreatureOutfit(const std::shared_ptr<Creature> &creature, const Outfit_t &outfit);
 	void sendStats();
 	void sendBasicData();
+	void sendUnlockedSpells();
 	void sendTextMessage(const TextMessage &message);
 	bool sendCipsoft860SpecialTextMessage(const TextMessage &message, MessageClasses internalType);
 	void sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption);
