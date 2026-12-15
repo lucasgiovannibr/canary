@@ -92,7 +92,7 @@ packetCompressionLevel = 6
 
 -- Depot Limit
 freeDepotLimit = 2000
-premiumDepotLimit = 10000
+premiumDepotLimit = 15000
 depotBoxes = 20
 
 -- Item and containers limit

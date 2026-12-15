@@ -9092,6 +9092,8 @@ void ProtocolGame::sendAddCreature(const std::shared_ptr<Creature> &creature, co
 
 	// Send open containers after login.
 	if (isLogin) {
+		// The 0x6E of a locker container tells if the depot search is available
+		player->updateDepotAvailability(true);
 		player->openPlayerContainers();
 		if (!oldProtocol) {
 			player->sendSpellCooldowns();
@@ -11279,7 +11281,7 @@ void ProtocolGame::sendDepotItems(const ItemsTierCountList &itemMap, uint16_t co
 			msg.addByte(tier - 1);
 		}
 
-		msg.add<uint16_t>(static_cast<uint16_t>(count));
+		msg.add<uint16_t>(static_cast<uint16_t>(std::min<uint32_t>(count, std::numeric_limits<uint16_t>::max())));
 	}
 
 	writeToOutputBuffer(msg);

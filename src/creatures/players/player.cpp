@@ -2001,8 +2001,16 @@ bool Player::isNearDepotBox() const {
 }
 
 std::shared_ptr<DepotChest> Player::getDepotChest(uint32_t depotId, bool autoCreate) {
+	// Asked for every time, as the premium time may start or end meanwhile
+	const auto applyLimit = [this](const std::shared_ptr<DepotChest> &chest) {
+		if (group) {
+			chest->setMaxDepotItems(static_cast<uint32_t>(getMaxDepotItems()));
+		}
+	};
+
 	const auto it = depotChests.find(depotId);
 	if (it != depotChests.end()) {
+		applyLimit(it->second);
 		return it->second;
 	}
 
@@ -2021,6 +2029,7 @@ std::shared_ptr<DepotChest> Player::getDepotChest(uint32_t depotId, bool autoCre
 		depotChest = std::make_shared<DepotChest>(ITEM_DEPOT_XX);
 	}
 
+	applyLimit(depotChest);
 	depotChests[depotId] = depotChest;
 	return depotChest;
 }
@@ -6996,6 +7005,11 @@ bool Player::canWear(uint16_t lookType, uint8_t addons) const {
 }
 
 void Player::setSpecialMenuAvailable(bool stashBool, bool marketMenuBool, bool depotSearchBool) {
+	// Beside a locker everything is available, whatever the floor tile or NPC script asks for
+	if (canUseDepotMenus()) {
+		stashBool = marketMenuBool = depotSearchBool = true;
+	}
+
 	// Closing depot search when player have special container disabled and it's still open.
 	if (isDepotSearchOpen() && !depotSearchBool && depotSearch) {
 		depotSearchOnItem = { 0, 0 };
@@ -7011,6 +7025,22 @@ void Player::setSpecialMenuAvailable(bool stashBool, bool marketMenuBool, bool d
 	if (client) {
 		client->sendSpecialContainersAvailable();
 	}
+}
+
+bool Player::canUseDepotMenus() const {
+	// The protection zone keeps the menus off behind the walls of a depot
+	const auto &tile = getTile();
+	return tile && tile->hasFlag(TILESTATE_PROTECTIONZONE) && isNearDepotBox();
+}
+
+void Player::updateDepotAvailability(bool force /* = false*/) {
+	const bool nearDepotBox = canUseDepotMenus();
+	if (!force && nearDepotBox == m_nearDepotBox) {
+		return;
+	}
+
+	m_nearDepotBox = nearDepotBox;
+	setSpecialMenuAvailable(nearDepotBox, nearDepotBox, nearDepotBox);
 }
 
 void Player::addOutfit(uint16_t lookType, uint8_t addons) {
@@ -11015,12 +11045,18 @@ void Player::requestDepotSearchItem(uint16_t itemId, uint8_t tier) {
 }
 
 void Player::retrieveAllItemsFromDepotSearch(uint16_t itemId, uint8_t tier, bool isDepot) {
+	// Containers cannot be retrieved: the official client disables the button for them
+	if (Item::items[itemId].isContainer()) {
+		sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		return;
+	}
+
 	const auto &depotLocker = getDepotLocker(getLastDepotId());
 	if (!depotLocker) {
 		return;
 	}
 
-	std::vector<std::shared_ptr<Item>> itemsVector;
+	ItemVector itemsVector;
 	for (const auto &locker : depotLocker->getItemList()) {
 		const auto &c = locker->getContainer();
 		if (!c || c->empty() ||
@@ -11033,73 +11069,100 @@ void Player::retrieveAllItemsFromDepotSearch(uint16_t itemId, uint8_t tier, bool
 
 		for (ContainerIterator it = c->iterator(); it.hasNext(); it.advance()) {
 			const auto &item = *it;
-			if (!item) {
-				continue;
-			}
-
-			if (item->getID() == itemId && item->getTier() == depotSearchOnItem.second) {
+			if (item && item->getID() == itemId && item->getTier() == tier) {
 				itemsVector.emplace_back(item);
 			}
 		}
 	}
 
-	uint32_t totalCount = 0;
-	for (const auto &item : itemsVector) {
-		totalCount += item->getItemAmount();
-	}
-
-	double freeCap = getFreeCapacity();
-	const ItemType &it = Item::items[itemId];
-	double unitWeight = it.weight;
-
-	uint32_t maxByWeight = unitWeight > 0.0
-		? static_cast<uint32_t>(freeCap / unitWeight)
-		: totalCount;
-	uint32_t retrievableCount = std::min(totalCount, maxByWeight);
-
-	uint32_t actuallyRetrieved = 0;
-	AddItemBatchOptions options;
-	options.tier = tier;
-	auto returnValue = addItemBatch(itemId, retrievableCount, actuallyRetrieved, options);
+	// Moving an item of the search refreshes it, do it only once at the end
+	const auto searchOnItem = std::exchange(depotSearchOnItem, {});
+	const auto returnValue = moveItemsToInventory(itemsVector);
+	depotSearchOnItem = searchOnItem;
 
 	if (returnValue != RETURNVALUE_NOERROR) {
 		sendCancelMessage(returnValue);
-		return;
-	}
-
-	if (actuallyRetrieved == 0) {
-		sendCancelMessage(RETURNVALUE_NOTENOUGHCAPACITY);
-		return;
-	}
-
-	uint32_t totalRemoved = 0;
-	for (const auto &item : itemsVector) {
-		if (totalRemoved >= actuallyRetrieved) {
-			break;
-		}
-		uint16_t amountToRemove = std::min<uint16_t>(
-			static_cast<uint16_t>(actuallyRetrieved - totalRemoved),
-			item->getItemAmount()
-		);
-		if (removeItem(item, amountToRemove) == RETURNVALUE_NOERROR) {
-			totalRemoved += amountToRemove;
-		}
-	}
-
-	updateState();
-
-	if (totalRemoved != actuallyRetrieved) {
-		g_logger().error(
-			"[retrieveAllItemsFromDepotSearch] Removed ({}) != Inserted ({}) for itemId: {}, player: {}",
-			totalRemoved, actuallyRetrieved, itemId, getName()
-		);
-	}
-
-	if (actuallyRetrieved < retrievableCount) {
-		sendCancelMessage(RETURNVALUE_NOTENOUGHCAPACITY);
 	}
 
 	requestDepotSearchItem(itemId, tier);
+}
+
+ReturnValue Player::moveItemsToInventory(const ItemVector &itemsVector) {
+	const auto &thisPlayer = getPlayer();
+	ReturnValue result = RETURNVALUE_NOERROR;
+	if (itemsVector.empty()) {
+		return result;
+	}
+
+	// Into the containers, a retrieved ring must not be put on and start to wear off.
+	// The equipment slots are used only by who carries no container at all.
+	const auto containers = getAllContainers(!Item::items[itemsVector.front()->getID()].isAmmo());
+	const auto findDestination = [&](const std::shared_ptr<Item> &item, uint32_t count) -> std::shared_ptr<Cylinder> {
+		if (containers.empty()) {
+			return thisPlayer;
+		}
+
+		if (item->isStackable()) {
+			for (const auto &container : containers) {
+				for (const auto &other : container->getItemList()) {
+					if (other->equals(item) && other->getItemCount() < other->getStackSize()) {
+						return container;
+					}
+				}
+			}
+		}
+
+		for (const auto &container : containers) {
+			if (container->size() < container->capacity() && container->queryAdd(INDEX_WHEREEVER, item, count, 0) == RETURNVALUE_NOERROR) {
+				return container;
+			}
+		}
+		return nullptr;
+	};
+
+	for (const auto &item : itemsVector) {
+		// The item itself is moved, so attributes, imbuements, charges and duration are kept.
+		// A stack may need several moves: each one fills a stack or a free slot.
+		while (item->getParent()) {
+			const uint32_t itemCount = item->getItemCount();
+			uint32_t moveCount = itemCount;
+			if (item->isStackable() && !hasFlag(PlayerFlags_t::HasInfiniteCapacity)) {
+				if (const uint32_t unitWeight = item->getBaseWeight(); unitWeight > 0) {
+					moveCount = std::min<uint32_t>(itemCount, getFreeCapacity() / unitWeight);
+				}
+			}
+
+			if (moveCount == 0 || !hasCapacity(item, moveCount)) {
+				return RETURNVALUE_NOTENOUGHCAPACITY;
+			}
+
+			const auto destination = findDestination(item, moveCount);
+			if (!destination) {
+				return RETURNVALUE_NOTENOUGHROOM;
+			}
+
+			const auto oldParent = item->getParent();
+			const auto returnValue = g_game().internalMoveItem(oldParent, destination, INDEX_WHEREEVER, item, moveCount, nullptr, 0, thisPlayer);
+			if (item->getParent() != oldParent) {
+				break;
+			}
+
+			// Part of the stack was moved, try to place the rest
+			if (item->getItemCount() < itemCount) {
+				continue;
+			}
+
+			if (returnValue == RETURNVALUE_ITEMISNOTYOURS || returnValue == RETURNVALUE_NOTMOVABLE || returnValue == RETURNVALUE_CANNOTPICKUP) {
+				result = returnValue;
+				break;
+			}
+
+			// With capacity left, whatever the cylinder answered means that nothing is free
+			return RETURNVALUE_NOTENOUGHROOM;
+		}
+	}
+
+	return result;
 }
 
 void Player::openContainerFromDepotSearch(const Position &pos) {
@@ -12636,6 +12699,8 @@ void Player::onCreatureMove(const std::shared_ptr<Creature> &creature, const std
 	if (!teleport && oldPos.z == newPos.z) {
 		updateParalyzeWalkExhaust();
 	}
+
+	updateDepotAvailability();
 
 	if (tradeState != TRADE_TRANSFER) {
 		// check if we should close trade

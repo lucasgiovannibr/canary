@@ -35,7 +35,8 @@ ReturnValue DepotChest::queryAdd(int32_t index, const std::shared_ptr<Thing> &th
 			addCount = 1;
 		}
 
-		if (item->getTopParent().get() != this) {
+		// Moving between the boxes does not change what the depot holds
+		if (!isInSameDepot(item)) {
 			if (const std::shared_ptr<Container> &container = item->getContainer()) {
 				addCount = container->getItemHoldingCount() + 1;
 			} else {
@@ -43,16 +44,43 @@ ReturnValue DepotChest::queryAdd(int32_t index, const std::shared_ptr<Thing> &th
 			}
 		}
 
-		if (const std::shared_ptr<Cylinder> &localParent = getRealParent()) {
-			if (localParent->getContainer()->getItemHoldingCount() + addCount > maxDepotItems) {
-				return RETURNVALUE_DEPOTISFULL;
-			}
-		} else if (getItemHoldingCount() + addCount > maxDepotItems) {
+		if (addCount > 0 && getDepotItemCount() + addCount > maxDepotItems) {
 			return RETURNVALUE_DEPOTISFULL;
 		}
 	}
 
 	return Container::queryAdd(index, thing, count, flags, actor);
+}
+
+uint32_t DepotChest::getDepotItemCount() {
+	const auto &depot = getRealParent();
+	const auto &depotContainer = depot ? depot->getContainer() : nullptr;
+	if (!depotContainer) {
+		return getItemHoldingCount();
+	}
+
+	// The count cached by the parent misses what was added to the boxes later, as getParent() skips it
+	uint32_t total = 0;
+	for (const auto &box : depotContainer->getItemList()) {
+		if (const auto &boxContainer = box->getContainer()) {
+			total += boxContainer->getItemHoldingCount();
+		}
+	}
+	return total;
+}
+
+bool DepotChest::isInSameDepot(const std::shared_ptr<Item> &item) {
+	const auto &topParent = item->getTopParent();
+	if (!topParent) {
+		return false;
+	}
+	if (topParent.get() == this) {
+		return true;
+	}
+
+	const auto &otherBox = topParent->getDepotChest();
+	const auto &depot = getRealParent();
+	return otherBox && depot && otherBox->getRealParent() == depot;
 }
 
 void DepotChest::postAddNotification(const std::shared_ptr<Thing> &thing, const std::shared_ptr<Cylinder> &oldParent, int32_t index, CylinderLink_t) {

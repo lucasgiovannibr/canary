@@ -4819,6 +4819,7 @@ void Game::playerUseItemEx(uint32_t playerId, const Position &fromPos, uint8_t f
 	}
 
 	// Refresh depot search window if necessary
+	const uint8_t depotSearchTier = player->getDepotSearchTier();
 	bool mustReloadDepotSearch = false;
 	if (player->isDepotSearchOpenOnItem(fromItemId)) {
 		if (item->isInsideDepot(true)) {
@@ -4834,7 +4835,7 @@ void Game::playerUseItemEx(uint32_t playerId, const Position &fromPos, uint8_t f
 	g_actions().useItemEx(player, fromPos, toPos, toStackPos, item, isHotkey);
 
 	if (mustReloadDepotSearch) {
-		player->requestDepotSearchItem(fromItemId, fromStackPos);
+		player->requestDepotSearchItem(fromItemId, depotSearchTier);
 	}
 }
 
@@ -4940,6 +4941,7 @@ void Game::playerUseItem(uint32_t playerId, const Position &pos, uint8_t stackPo
 	player->setNextActionTask(nullptr);
 
 	// Refresh depot search window if necessary
+	const uint8_t depotSearchTier = player->getDepotSearchTier();
 	bool refreshDepotSearch = false;
 	if (player->isDepotSearchOpenOnItem(itemId) && item->isInsideDepot(true)) {
 		refreshDepotSearch = true;
@@ -4948,7 +4950,7 @@ void Game::playerUseItem(uint32_t playerId, const Position &pos, uint8_t stackPo
 	g_actions().useItem(player, pos, index, item, isHotkey);
 
 	if (refreshDepotSearch) {
-		player->requestDepotSearchItem(itemId, stackPos);
+		player->requestDepotSearchItem(itemId, depotSearchTier);
 	}
 }
 

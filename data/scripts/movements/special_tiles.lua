@@ -1,8 +1,15 @@
 local increasing = { [419] = 420, [431] = 430, [452] = 453, [563] = 564, [549] = 562, [10145] = 10146 }
 local decreasing = { [420] = 419, [430] = 431, [453] = 452, [564] = 563, [562] = 549, [10146] = 10145 }
 
--- the limit DepotChest enforces on the whole depot (src/items/containers/depot/depotchest.cpp)
-local DEPOT_SLOTS = 2000
+-- the limit DepotChest enforces on the whole depot (Player::getMaxDepotItems)
+local function getDepotSlots(player)
+	local groupLimit = player:getGroup():getMaxDepotItems()
+	if groupLimit ~= 0 then
+		return groupLimit
+	end
+	local premium = player:isPremium() or player:hasGroupFlag(IsAlwaysPremium)
+	return configManager.getNumber(premium and configKeys.PREMIUM_DEPOT_LIMIT or configKeys.FREE_DEPOT_LIMIT)
+end
 
 -- every item or stack uses one slot, also inside containers; a stack counts all its units
 local function getDepotUsage(player)
@@ -26,7 +33,7 @@ local function checkAndSendDepotMessage(player)
 			local depotItem = tile:getItemByType(ITEM_TYPE_DEPOT)
 			if depotItem then
 				local depotItems, depotSlots = getDepotUsage(player)
-				local depotMessage = string.format("Your depot contains %d item%s using %d out of %d available slots.", depotItems, depotItems ~= 1 and "s" or "", depotSlots, DEPOT_SLOTS)
+				local depotMessage = string.format("Your depot contains %d item%s using %d out of %d available slots.", depotItems, depotItems ~= 1 and "s" or "", depotSlots, getDepotSlots(player))
 				local stashCount = player:getStashCount()
 				local stashMessage = string.format("Your stash contains %d item%s.", stashCount, stashCount ~= 1 and "s" or "")
 
@@ -85,7 +92,7 @@ tile = MoveEvent()
 
 function tile.onStepOut(creature, item, position, fromPosition)
 	local player = creature:getPlayer()
-	if not player or player:isInGhostMode() then
+	if not player then
 		return true
 	end
 

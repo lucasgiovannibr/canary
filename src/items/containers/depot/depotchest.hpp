@@ -18,6 +18,8 @@ public:
 	// serialization
 	void setMaxDepotItems(uint32_t maxitems) {
 		maxDepotItems = maxitems;
+		// The limit is of the whole depot: a single box may hold all of it
+		m_maxItems = std::max(m_maxItems, maxitems);
 	}
 
 	// cylinder implementations
@@ -67,6 +69,10 @@ public:
 	}
 
 private:
+	// Objects in every box of the depot, not only in this one
+	uint32_t getDepotItemCount();
+	bool isInSameDepot(const std::shared_ptr<Item> &item);
+
 	mutable std::weak_ptr<DepotChest> m_selfDepotChest;
 
 	uint32_t maxDepotItems;

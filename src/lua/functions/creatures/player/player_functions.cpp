@@ -1340,7 +1340,10 @@ int PlayerFunctions::luaPlayerGetDepotChest(lua_State* L) {
 	const bool autoCreate = Lua::getBoolean(L, 3, false);
 	const auto &depotChest = player->getDepotChest(depotId, autoCreate);
 	if (depotChest) {
-		player->setLastDepotId(depotId);
+		// Reading a depot box must not replace the locker the player opened
+		if (player->getLastDepotId() == -1) {
+			player->setLastDepotId(depotId);
+		}
 		Lua::pushUserdata<Item>(L, depotChest);
 		Lua::setItemMetatable(L, -1, depotChest);
 	} else {

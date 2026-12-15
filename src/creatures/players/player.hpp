@@ -544,11 +544,17 @@ public:
 		return inMarket;
 	}
 	void setSpecialMenuAvailable(bool stashBool, bool marketMenuBool, bool depotSearchBool);
+	// Stash, market and depot search follow the position: available while a locker is within reach
+	bool canUseDepotMenus() const;
+	void updateDepotAvailability(bool force = false);
 	bool isDepotSearchOpen() const {
 		return depotSearchOnItem.first != 0;
 	}
 	bool isDepotSearchOpenOnItem(uint16_t itemId) const {
 		return depotSearchOnItem.first == itemId;
+	}
+	uint8_t getDepotSearchTier() const {
+		return depotSearchOnItem.second;
 	}
 	void setDepotSearchIsOpen(uint16_t itemId, uint8_t tier) {
 		depotSearchOnItem = { itemId, tier };
@@ -1428,6 +1434,8 @@ public:
 	void requestDepotItems();
 	void requestDepotSearchItem(uint16_t itemId, uint8_t tier);
 	void retrieveAllItemsFromDepotSearch(uint16_t itemId, uint8_t tier, bool isDepot);
+	// Moves the items to the inventory, as many as fit. Returns why it stopped, or no error when all were moved
+	ReturnValue moveItemsToInventory(const ItemVector &itemsVector);
 	void openContainerFromDepotSearch(const Position &pos);
 	std::shared_ptr<Item> getItemFromDepotSearch(uint16_t itemId, const Position &pos);
 
@@ -1883,6 +1891,7 @@ private:
 
 	// Depot search system
 	bool depotSearch = false;
+	bool m_nearDepotBox = false;
 	std::pair<uint16_t, uint8_t> depotSearchOnItem;
 
 	// Bestiary
