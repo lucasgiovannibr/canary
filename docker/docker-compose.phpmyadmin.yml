@@ -1,6 +1,7 @@
 # Optional local-only database browser for the quickstart stack.
 # Usage (from the docker directory):
 #   docker compose -f docker-compose.yml -f docker-compose.phpmyadmin.yml up -d
+---
 services:
   phpmyadmin:
     image: phpmyadmin:5.2
