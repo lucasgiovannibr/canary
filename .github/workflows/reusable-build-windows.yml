@@ -98,19 +98,17 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.checkout_ref }}
 
-      # mise-action extracts its archive with `unzip`, which newer Windows runner
-      # images no longer put on PATH. Expose only Git's unzip through a shim: adding
-      # Git's whole usr/bin would shadow MSVC tools such as link.exe.
+      # mise-action runs `unzip <archive> -d <folder>`, which newer Windows runner
+      # images do not have, not even inside Git. The tar of Windows reads zip files.
       - name: Expose unzip for mise
         if: matrix.type == 'CMake'
         shell: pwsh
         run: |
           if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
-          $unzip = Join-Path $env:ProgramFiles 'Git\usr\bin\unzip.exe'
-          if (-not (Test-Path $unzip)) { throw "unzip not found at $unzip" }
           $shimDir = Join-Path $env:RUNNER_TEMP 'unzip-shim'
           New-Item -ItemType Directory -Force -Path $shimDir | Out-Null
-          Set-Content -Path (Join-Path $shimDir 'unzip.cmd') -Value "@`"$unzip`" %*" -Encoding ascii
+          $shim = '@mkdir "%~3" 2>nul', '@"%SystemRoot%\System32\tar.exe" -xf "%~1" -C "%~3"'
+          Set-Content -Path (Join-Path $shimDir 'unzip.cmd') -Value $shim -Encoding ascii
           $shimDir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Set up pinned build tools
