@@ -469,13 +469,7 @@ end
 -- Denúncia repetida: o mesmo jogador denunciando o mesmo alvo pelo mesmo tipo nas últimas 24 horas.
 -- (Antes olhava só o arquivo .txt, que nunca é apagado: a segunda denúncia ficava bloqueada para sempre.)
 local function hasPendingReport(playerGuid, targetName, reportType)
-	local resultId = db.storeQuery(string.format(
-		"SELECT `id` FROM `server_reports` WHERE `kind` = 'player' AND `player_id` = %d AND `target_name` = %s AND `report_type` = %d AND `created_at` > %d LIMIT 1",
-		playerGuid,
-		db.escapeString(targetName),
-		reportType,
-		os.time() - 24 * 60 * 60
-	))
+	local resultId = db.storeQuery(string.format("SELECT `id` FROM `server_reports` WHERE `kind` = 'player' AND `player_id` = %d AND `target_name` = %s AND `report_type` = %d AND `created_at` > %d LIMIT 1", playerGuid, db.escapeString(targetName), reportType, os.time() - 24 * 60 * 60))
 	if resultId then
 		Result.free(resultId)
 		return true

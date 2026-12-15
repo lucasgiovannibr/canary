@@ -89,9 +89,13 @@ BD.registerBossInfo("Phosphorus", {
 		return {}
 	end,
 	levelItems = {
-		{ itemId = SIGIL_ID, level = 25, factor = function(level)
-			return sigilPercent(level) / 1.25
-		end },
+		{
+			itemId = SIGIL_ID,
+			level = 25,
+			factor = function(level)
+				return sigilPercent(level) / 1.25
+			end,
+		},
 	},
 })
 

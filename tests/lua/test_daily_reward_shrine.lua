@@ -30,12 +30,23 @@ Player = setmetatable({}, {
 		return currentPlayer
 	end,
 })
-configManager = { getBoolean = function() return false end }
+configManager = {
+	getBoolean = function()
+		return false
+	end,
+}
 configKeys = {}
 CLIENTOS_OTCLIENT_LINUX, CLIENTOS_OTCLIENT_MAC = 10, 12
 CONST_ME_FIREWORK_YELLOW = 0
 ITEM_ATTRIBUTE_STORE = 0
-db = { query = function() return true end, escapeString = function(s) return "'" .. s .. "'" end }
+db = {
+	query = function()
+		return true
+	end,
+	escapeString = function(s)
+		return "'" .. s .. "'"
+	end,
+}
 logger = { warn = function() end }
 local now = 1000000
 local realTime = os.time
@@ -53,17 +64,33 @@ function GetDailyRewardServerSaveCount()
 end
 function NetworkMessage()
 	local msg = { bytes = {} }
-	function msg:addByte(v) table.insert(self.bytes, v) end
-	function msg:addU16(v) table.insert(self.bytes, v) end
-	function msg:addU32(v) table.insert(self.bytes, v) end
-	function msg:addU64(v) table.insert(self.bytes, v) end
-	function msg:addString(v) table.insert(self.bytes, v) end
-	function msg:sendToPlayer(player) table.insert(player.sent, self.bytes) end
+	function msg:addByte(v)
+		table.insert(self.bytes, v)
+	end
+	function msg:addU16(v)
+		table.insert(self.bytes, v)
+	end
+	function msg:addU32(v)
+		table.insert(self.bytes, v)
+	end
+	function msg:addU64(v)
+		table.insert(self.bytes, v)
+	end
+	function msg:addString(v)
+		table.insert(self.bytes, v)
+	end
+	function msg:sendToPlayer(player)
+		table.insert(player.sent, self.bytes)
+	end
 	return msg
 end
 
 function ItemType()
-	return { getName = function() return "item" end }
+	return {
+		getName = function()
+			return "item"
+		end,
+	}
 end
 
 dofile("data/modules/scripts/daily_reward/daily_reward.lua")
@@ -74,7 +101,9 @@ DailyReward.processReward = function(playerId, target)
 	processed = target
 	return true
 end
-DailyReward.insertHistory = function() return true end
+DailyReward.insertHistory = function()
+	return true
+end
 
 -- each test has its own player: shrine walls are kept by player id
 local nextId = 0
@@ -91,34 +120,72 @@ local function makePlayer(x, y, z, tokens)
 		errors = {},
 	}
 	setmetatable(player, { __index = Player })
-	function player:getId() return id end
-	function player:getGuid() return 1 end
-	function player:getName() return "Tester" end
-	function player:getPosition() return self.pos end
-	function player:getStorageValue(key) return storage[key] or -1 end
-	function player:setStorageValue(key, value) storage[key] = value end
-	function player:getCollectionTokens() return self.tokens end
-	function player:setCollectionTokens(v) self.tokens = v end
-	function player:getJokerTokens() return 0 end
-	function player:getDayStreak() return 0 end
-	function player:getStreakLevel() return 0 end
-	function player:isPremium() return false end
-	function player:getClient() return { version = 1525, os = 10 } end
+	function player:getId()
+		return id
+	end
+	function player:getGuid()
+		return 1
+	end
+	function player:getName()
+		return "Tester"
+	end
+	function player:getPosition()
+		return self.pos
+	end
+	function player:getStorageValue(key)
+		return storage[key] or -1
+	end
+	function player:setStorageValue(key, value)
+		storage[key] = value
+	end
+	function player:getCollectionTokens()
+		return self.tokens
+	end
+	function player:setCollectionTokens(v)
+		self.tokens = v
+	end
+	function player:getJokerTokens()
+		return 0
+	end
+	function player:getDayStreak()
+		return 0
+	end
+	function player:getStreakLevel()
+		return 0
+	end
+	function player:isPremium()
+		return false
+	end
+	function player:getClient()
+		return { version = 1525, os = 10 }
+	end
 	function player:kv()
 		local scope = {}
-		function scope:scoped() return scope end
-		function scope:get(k) return kv[k] end
-		function scope:set(k, v) kv[k] = v end
+		function scope:scoped()
+			return scope
+		end
+		function scope:get(k)
+			return kv[k]
+		end
+		function scope:set(k, v)
+			kv[k] = v
+		end
 		return scope
 	end
-	function player:sendError(text) table.insert(self.errors, text) end
+	function player:sendError(text)
+		table.insert(self.errors, text)
+	end
 	function player:sendExtendedOpcode() end
 	currentPlayer = player
 	return player
 end
 
 local claimByte = function(byte)
-	return { getByte = function() return byte end }
+	return {
+		getByte = function()
+			return byte
+		end,
+	}
 end
 
 -- the server answers the wall with the shrine flag as its second byte

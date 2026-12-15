@@ -29,10 +29,21 @@ Player = setmetatable({}, {
 		return currentPlayer
 	end,
 })
-configManager = { getBoolean = function() return false end }
+configManager = {
+	getBoolean = function()
+		return false
+	end,
+}
 configKeys = {}
 CLIENTOS_OTCLIENT_LINUX, CLIENTOS_OTCLIENT_MAC = 10, 12
-db = { query = function() return true end, escapeString = function(s) return "'" .. s .. "'" end }
+db = {
+	query = function()
+		return true
+	end,
+	escapeString = function(s)
+		return "'" .. s .. "'"
+	end,
+}
 logger = { warn = function() end }
 local LAST_SERVER_SAVE = 5
 function GetDailyRewardLastServerSave()
@@ -44,13 +55,21 @@ end
 -- every value written is kept in order, whatever its size
 function NetworkMessage()
 	local msg = { bytes = {} }
-	local function add(self, v) table.insert(self.bytes, v) end
+	local function add(self, v)
+		table.insert(self.bytes, v)
+	end
 	msg.addByte, msg.addU16, msg.addU32, msg.addU64, msg.addString = add, add, add, add, add
-	function msg:sendToPlayer(player) table.insert(player.sent, self.bytes) end
+	function msg:sendToPlayer(player)
+		table.insert(player.sent, self.bytes)
+	end
 	return msg
 end
 function ItemType()
-	return { getName = function() return "item" end }
+	return {
+		getName = function()
+			return "item"
+		end,
+	}
 end
 
 dofile("data/modules/scripts/daily_reward/daily_reward.lua")
@@ -58,18 +77,30 @@ dofile("data/modules/scripts/daily_reward/daily_reward.lua")
 local function makePlayer(version, streak, jokers, taken)
 	local player = { sent = {} }
 	setmetatable(player, { __index = Player })
-	function player:getId() return 1 end
+	function player:getId()
+		return 1
+	end
 	function player:getStorageValue(key)
 		if key == DailyReward.storages.avoidDouble and taken then
 			return LAST_SERVER_SAVE
 		end
 		return -1
 	end
-	function player:getJokerTokens() return jokers end
-	function player:getDayStreak() return 2 end
-	function player:getStreakLevel() return streak end
-	function player:isPremium() return false end
-	function player:getClient() return { version = version, os = 10 } end
+	function player:getJokerTokens()
+		return jokers
+	end
+	function player:getDayStreak()
+		return 2
+	end
+	function player:getStreakLevel()
+		return streak
+	end
+	function player:isPremium()
+		return false
+	end
+	function player:getClient()
+		return { version = version, os = 10 }
+	end
 	currentPlayer = player
 	return player
 end
@@ -151,10 +182,18 @@ end)
 -- cosmetic tokens balance: the player keeps it in a scoped kv
 local function withTokens(player, amount)
 	local scope = {}
-	function scope:scoped() return scope end
-	function scope:get() return amount end
-	function scope:set(_, value) amount = value end
-	function player:kv() return scope end
+	function scope:scoped()
+		return scope
+	end
+	function scope:get()
+		return amount
+	end
+	function scope:set(_, value)
+		amount = value
+	end
+	function player:kv()
+		return scope
+	end
 	return player
 end
 

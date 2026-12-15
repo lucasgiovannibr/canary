@@ -18,10 +18,15 @@ end
 -- Official world types and the older Canary names (same list as src/game/world_rules.cpp).
 -- Read from the config because scripts load before the game knows its world type.
 local worldTypeNames = {
-	["optional-pvp"] = "optional", ["no-pvp"] = "optional",
-	["open-pvp"] = "open", ["expert-pvp"] = "open",
-	["retro-open-pvp"] = "retro-open", ["retro-pvp"] = "retro-open", ["pvp"] = "retro-open",
-	["hardcore-pvp"] = "hardcore", ["pvp-enforced"] = "hardcore",
+	["optional-pvp"] = "optional",
+	["no-pvp"] = "optional",
+	["open-pvp"] = "open",
+	["expert-pvp"] = "open",
+	["retro-open-pvp"] = "retro-open",
+	["retro-pvp"] = "retro-open",
+	["pvp"] = "retro-open",
+	["hardcore-pvp"] = "hardcore",
+	["pvp-enforced"] = "hardcore",
 	["retro-hardcore-pvp"] = "retro-hardcore",
 }
 

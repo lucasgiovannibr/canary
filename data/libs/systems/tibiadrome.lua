@@ -392,24 +392,13 @@ end
 ----------------------------------------------------------------------------------------------------
 
 local function recordScore(player, level)
-	db.asyncQuery(string.format(
-		"INSERT INTO `tibiadrome_scores` (`player_id`, `rota`, `drome_level`, `level_exp`, `reached_at`) VALUES (%d, %d, %d, %d, %d) " .. "ON DUPLICATE KEY UPDATE `drome_level` = VALUES(`drome_level`), `level_exp` = VALUES(`level_exp`), `reached_at` = VALUES(`reached_at`)",
-		player:getGuid(),
-		TD.currentRota(),
-		level,
-		player:getExperience(),
-		os.time()
-	))
+	db.asyncQuery(string.format("INSERT INTO `tibiadrome_scores` (`player_id`, `rota`, `drome_level`, `level_exp`, `reached_at`) VALUES (%d, %d, %d, %d, %d) " .. "ON DUPLICATE KEY UPDATE `drome_level` = VALUES(`drome_level`), `level_exp` = VALUES(`level_exp`), `reached_at` = VALUES(`reached_at`)", player:getGuid(), TD.currentRota(), level, player:getExperience(), os.time()))
 end
 
 -- Topo da rotacao (placar do salao).
 function TD.topOfRota(rota, limit)
 	local list = {}
-	local resultId = db.storeQuery(string.format(
-		"SELECT `p`.`name`, `s`.`drome_level` FROM `tibiadrome_scores` `s` JOIN `players` `p` ON `p`.`id` = `s`.`player_id` " .. "WHERE `s`.`rota` = %d AND `s`.`drome_level` > 0 ORDER BY `s`.`drome_level` DESC, `s`.`level_exp` ASC LIMIT %d",
-		rota,
-		limit
-	))
+	local resultId = db.storeQuery(string.format("SELECT `p`.`name`, `s`.`drome_level` FROM `tibiadrome_scores` `s` JOIN `players` `p` ON `p`.`id` = `s`.`player_id` " .. "WHERE `s`.`rota` = %d AND `s`.`drome_level` > 0 ORDER BY `s`.`drome_level` DESC, `s`.`level_exp` ASC LIMIT %d", rota, limit))
 	if resultId then
 		repeat
 			list[#list + 1] = { name = Result.getString(resultId, "name"), level = Result.getNumber(resultId, "drome_level") }

@@ -17,12 +17,24 @@ function table.contains(list, value)
 end
 PLAYERSEX_FEMALE, PLAYERSEX_MALE = 0, 1
 configKeys = { VIP_SYSTEM_ENABLED = 1 }
-configManager = { getBoolean = function() return false end }
+configManager = {
+	getBoolean = function()
+		return false
+	end,
+}
 logger = { warn = print, error = error, debug = function() end }
 ITEM_DECORATION_KIT = 23398
 HIRELING_OUTFITS, HIRELING_SKILLS = {}, { BANKER = { 1 }, COOKING = { 2 }, STEWARD = { 3 }, TRADER = { 4 } }
-function ItemType() return { getName = function() return "item" end } end
-function BatchUpdate() return { add = function() end, delete = function() end } end
+function ItemType()
+	return {
+		getName = function()
+			return "item"
+		end,
+	}
+end
+function BatchUpdate()
+	return { add = function() end, delete = function() end }
+end
 
 -- store_history rows: description -> times bought
 local rows = { { "Mount A", 3 }, { "Mount A (extra)", 2 }, { "Mount B", 70000 }, { "Mount C", 1 } }
@@ -37,8 +49,12 @@ db = {
 	end,
 }
 Result = {
-	getString = function() return rows[cursor][1] end,
-	getNumber = function() return rows[cursor][2] end,
+	getString = function()
+		return rows[cursor][1]
+	end,
+	getNumber = function()
+		return rows[cursor][2]
+	end,
 	next = function()
 		cursor = cursor + 1
 		return rows[cursor] ~= nil
@@ -51,20 +67,38 @@ local sent
 function NetworkMessage()
 	local bytes = {}
 	local msg = {}
-	local function put(kind, value) bytes[#bytes + 1] = { kind, value } end
-	function msg:addByte(v) put("u8", v) end
-	function msg:addU16(v) put("u16", v) end
-	function msg:addU32(v) put("u32", v) end
-	function msg:addString(v) put("str", v) end
-	function msg:sendToPlayer() sent = bytes end
+	local function put(kind, value)
+		bytes[#bytes + 1] = { kind, value }
+	end
+	function msg:addByte(v)
+		put("u8", v)
+	end
+	function msg:addU16(v)
+		put("u16", v)
+	end
+	function msg:addU32(v)
+		put("u32", v)
+	end
+	function msg:addString(v)
+		put("str", v)
+	end
+	function msg:sendToPlayer()
+		sent = bytes
+	end
 	function msg:delete() end
 	return msg
 end
 
 GameStore = require("gamestore.constants")
-package.loaded["gamestore.taskboard"] = { isWeeklyExpansionUnlocked = function() return false end }
+package.loaded["gamestore.taskboard"] = {
+	isWeeklyExpansionUnlocked = function()
+		return false
+	end,
+}
 local helpers = require("gamestore.helpers")
-for key, value in pairs(require("gamestore.store")) do GameStore[key] = value end
+for key, value in pairs(require("gamestore.store")) do
+	GameStore[key] = value
+end
 local senders = require("gamestore.senders")
 
 -- popularity: counts of the product, the " (detail)" rows add up, capped at u16, cached
@@ -82,7 +116,9 @@ assert(GameStore.getNewUntil({ state = GameStore.States.STATE_NEW, newUntil = 12
 
 local function offer(id, name, extra)
 	local o = { id = id, name = name, count = 1, price = 100, coinType = 1, type = GameStore.OfferTypes.OFFER_TYPE_NONE, icons = { name .. ".png" }, description = "d" }
-	for key, value in pairs(extra or {}) do o[key] = value end
+	for key, value in pairs(extra or {}) do
+		o[key] = value
+	end
 	return o
 end
 local category = {
@@ -95,15 +131,29 @@ local category = {
 	},
 }
 local player = {
-	getClient = function() return { version = 1540 } end,
-	canBuyOffer = function() return { disabled = 0 } end,
-	getSex = function() return PLAYERSEX_MALE end,
-	getOutfit = function() return {} end,
+	getClient = function()
+		return { version = 1540 }
+	end,
+	canBuyOffer = function()
+		return { disabled = 0 }
+	end,
+	getSex = function()
+		return PLAYERSEX_MALE
+	end,
+	getOutfit = function()
+		return {}
+	end,
 	sendButtonIndication = function() end,
-	getId = function() return 1 end,
-	isUsingOtClient = function() return true end,
+	getId = function()
+		return 1
+	end,
+	isUsingOtClient = function()
+		return true
+	end,
 }
-function Player() return player end
+function Player()
+	return player
+end
 
 senders.sendShowStoreOffers(1, category)
 local at = 0
@@ -118,7 +168,9 @@ assert(nextOf("str") == "Test")
 nextOf("u32") -- redirect
 nextOf("u8") -- window type
 local groups = {}
-for _ = 1, nextOf("u8") do groups[#groups + 1] = nextOf("str") end
+for _ = 1, nextOf("u8") do
+	groups[#groups + 1] = nextOf("str")
+end
 assert(#groups == 2 and groups[1] == "Group One" and groups[2] == "Group Two", table.concat(groups, ","))
 nextOf("u16") -- collection name (empty string)
 assert(nextOf("u16") == 0) -- disable reasons
@@ -127,7 +179,13 @@ local seen = {}
 for _ = 1, 4 do
 	local name = nextOf("str")
 	assert(nextOf("u8") == 1) -- sub-offers
-	nextOf("u32") nextOf("u16") nextOf("u32") nextOf("u8") nextOf("u8") nextOf("u8") nextOf("u8") -- id count price coin disabled state tokens
+	nextOf("u32")
+	nextOf("u16")
+	nextOf("u32")
+	nextOf("u8")
+	nextOf("u8")
+	nextOf("u8")
+	nextOf("u8") -- id count price coin disabled state tokens
 	nextOf("u8") -- visual type (none)
 	nextOf("str") -- icon
 	nextOf("u8") -- try on

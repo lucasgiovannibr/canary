@@ -9,7 +9,8 @@ function onUpdateDatabase()
 		return false
 	end
 
-	if not db.query([[
+	if
+		not db.query([[
 		CREATE TABLE IF NOT EXISTS `tibiadrome_scores` (
 		    `player_id` int(11) NOT NULL,
 		    `rota` int(11) UNSIGNED NOT NULL,
@@ -22,12 +23,14 @@ function onUpdateDatabase()
 		        FOREIGN KEY (`player_id`) REFERENCES `players` (`id`)
 		        ON DELETE CASCADE
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8
-	]]) then
+	]])
+	then
 		logger.error("Failed to create the tibiadrome_scores table.")
 		return false
 	end
 
-	if not db.query([[
+	if
+		not db.query([[
 		CREATE TABLE IF NOT EXISTS `tibiadrome_rewards` (
 		    `player_id` int(11) NOT NULL,
 		    `rota` int(11) UNSIGNED NOT NULL,
@@ -41,7 +44,8 @@ function onUpdateDatabase()
 		        FOREIGN KEY (`player_id`) REFERENCES `players` (`id`)
 		        ON DELETE CASCADE
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8
-	]]) then
+	]])
+	then
 		logger.error("Failed to create the tibiadrome_rewards table.")
 		return false
 	end

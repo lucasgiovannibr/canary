@@ -1935,8 +1935,7 @@ test("selecting and rerolling count the creatures passed over", function()
 	local function offer()
 		state.bounty.tasks = {}
 		for index, raceId in ipairs({ 100, 101, 102 }) do
-			state.bounty.tasks[index] = { raceId = raceId, required = 10, current = 0, state = api.taskState.notSelected,
-				marker = index == 1 and api.taskKind.gold or api.taskKind.normal, experience = 1, bountyPoints = 1 }
+			state.bounty.tasks[index] = { raceId = raceId, required = 10, current = 0, state = api.taskState.notSelected, marker = index == 1 and api.taskKind.gold or api.taskKind.normal, experience = 1, bountyPoints = 1 }
 		end
 	end
 	state.bounty.discards = { [100] = 4 }
@@ -1994,8 +1993,7 @@ test("the elite box converts the tasks on offer and leaves a taken one alone", f
 	local fake = elitePlayer("elitetoggle", true)
 	local state = api.state.load(fake)
 	local function offer(raceId, points, experience, marker)
-		return { raceId = raceId, required = 90, current = 0, state = api.taskState.notSelected, marker = marker,
-			experience = experience, bountyPoints = points, elite = false, elitePoints = 0 }
+		return { raceId = raceId, required = 90, current = 0, state = api.taskState.notSelected, marker = marker, experience = experience, bountyPoints = points, elite = false, elitePoints = 0 }
 	end
 	-- the chosen difficulty already changed: the list is still the Beginner one
 	state.bounty.difficulty = api.difficulty.master
@@ -2026,8 +2024,7 @@ test("the elite request answers with the converted offer, also for a stored list
 	end
 	local state = api.state.load(fake)
 	state.bounty.difficulty = api.difficulty.beginner
-	state.bounty.tasks = { { raceId = 100, required = 90, current = 0, state = api.taskState.notSelected,
-		marker = api.taskKind.normal, experience = 2092, bountyPoints = 3 } }
+	state.bounty.tasks = { { raceId = 100, required = 90, current = 0, state = api.taskState.notSelected, marker = api.taskKind.normal, experience = 2092, bountyPoints = 3 } }
 	-- the box was ticked while the list was not elite (stored by an older script)
 	state.bounty.eliteEnabled = true
 	assert_equal(true, api.state.save(fake, state))
@@ -2087,8 +2084,7 @@ end)
 test("an active elite task marks its creature for the combat rules", function()
 	local fake = elitePlayer("elitecombat", true)
 	local state = api.state.load(fake)
-	state.bounty.tasks = { { raceId = 100, required = 10, current = 0, state = api.taskState.selected, marker = 0,
-		experience = 1, bountyPoints = 1, elite = true, elitePoints = 1 } }
+	state.bounty.tasks = { { raceId = 100, required = 10, current = 0, state = api.taskState.selected, marker = 0, experience = 1, bountyPoints = 1, elite = true, elitePoints = 1 } }
 	assert_equal(true, api.state.save(fake, state))
 	local function monsterOfRace(raceId)
 		return {
@@ -2232,12 +2228,10 @@ test("the talisman check reads only a few keys and follows the tasks", function(
 	end
 	local state = api.state.load(fake)
 	state.upgrades.moreLoot = 3
-	state.bounty.tasks = { { raceId = 100, required = 10, current = 0, state = api.taskState.selected, marker = 0,
-		experience = 1, bountyPoints = 1 } }
+	state.bounty.tasks = { { raceId = 100, required = 10, current = 0, state = api.taskState.selected, marker = 0, experience = 1, bountyPoints = 1 } }
 	state.weekly.selectionPending = false
 	state.weekly.anyCreature = { required = 10, current = 0, completed = false }
-	state.weekly.kills = { { raceId = 101, required = 10, current = 0, completed = false },
-		{ raceId = 102, required = 10, current = 10, completed = true } }
+	state.weekly.kills = { { raceId = 101, required = 10, current = 0, completed = false }, { raceId = 102, required = 10, current = 10, completed = true } }
 	assert_equal(true, api.state.save(fake, state))
 
 	local function bonus(raceId)
@@ -2287,8 +2281,7 @@ test("a kill is stored only when it moves a task or the state is new", function(
 	assert_equal(0, kill(999))
 
 	local state = api.state.load(fake)
-	state.bounty.tasks = { { raceId = 100, required = 5, current = 0, state = api.taskState.selected, marker = 0,
-		experience = 1, bountyPoints = 1 } }
+	state.bounty.tasks = { { raceId = 100, required = 5, current = 0, state = api.taskState.selected, marker = 0, experience = 1, bountyPoints = 1 } }
 	state.weekly.selectionPending = false
 	state.weekly.anyCreature = { required = 3, current = 2, completed = false }
 	state.weekly.kills, state.weekly.items = {}, {}
@@ -2337,13 +2330,11 @@ test("a kill that only adds progress writes its counters and nothing else", func
 
 	kill(999)
 	local state = api.state.load(fake)
-	state.bounty.tasks = { { raceId = 100, required = 3, current = 0, state = api.taskState.selected, marker = 0,
-		experience = 1, bountyPoints = 1 } }
+	state.bounty.tasks = { { raceId = 100, required = 3, current = 0, state = api.taskState.selected, marker = 0, experience = 1, bountyPoints = 1 } }
 	state.weekly.selectionPending = false
 	state.weekly.anyCreature = { required = 50, current = 10, completed = false }
 	-- stored out of order on purpose: the counter must follow the creature
-	state.weekly.kills = { { raceId = 102, required = 40, current = 0, completed = false },
-		{ raceId = 100, required = 2, current = 0, completed = false } }
+	state.weekly.kills = { { raceId = 102, required = 40, current = 0, completed = false }, { raceId = 100, required = 2, current = 0, completed = false } }
 	state.weekly.items = {}
 	assert_equal(true, api.state.save(fake, state))
 	kill(999)

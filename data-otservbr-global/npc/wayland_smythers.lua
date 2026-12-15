@@ -78,10 +78,7 @@ local recipes = {
 }
 
 local function hasIngredients(player, recipe)
-	return player:getItemCount(AURIC_MOON_SIGIL) >= 1
-		and player:getItemCount(recipe.soul) >= 1
-		and player:getItemCount(recipe.sanguine) >= 1
-		and player:getItemCount(recipe.moonsilver) >= 1
+	return player:getItemCount(AURIC_MOON_SIGIL) >= 1 and player:getItemCount(recipe.soul) >= 1 and player:getItemCount(recipe.sanguine) >= 1 and player:getItemCount(recipe.moonsilver) >= 1
 end
 
 local weaponList = {}

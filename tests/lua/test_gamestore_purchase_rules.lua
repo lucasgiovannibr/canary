@@ -243,7 +243,6 @@ local function offerOf(categoryName, match)
 	error("no offer in " .. categoryName)
 end
 
-
 local mount = offerOf("Mounts")
 local cask = offerOf("Casks")
 assert(cask.transferableOnly == true and mount.transferableOnly == nil, "marking of the casks")

@@ -217,8 +217,7 @@ return function(api)
 		local root = player:kv():scoped(api.config.stateScope)
 		local bounty = root:scoped("bounty")
 		local task = bounty:scoped("task-0")
-		local applies = (tonumber(bounty:get("task-count")) or 0) > 0 and task:get("state") == api.taskState.selected
-			and isOpenTask(task, raceId, api.taskState.completed)
+		local applies = (tonumber(bounty:get("task-count")) or 0) > 0 and task:get("state") == api.taskState.selected and isOpenTask(task, raceId, api.taskState.completed)
 
 		-- once upgraded, also the open kill tasks of the week ("Any Creature" does not count)
 		if not applies and root:scoped("general"):get("weekly-talisman-upgrade") == true then

@@ -9,7 +9,8 @@ function onUpdateDatabase()
 		return false
 	end
 
-	if not db.query([[
+	if
+		not db.query([[
 		CREATE TABLE IF NOT EXISTS `character_auctions` (
 		    `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
 		    `player_id` int(11) NOT NULL,
@@ -37,12 +38,14 @@ function onUpdateDatabase()
 		        FOREIGN KEY (`seller_account_id`) REFERENCES `accounts` (`id`)
 		        ON DELETE CASCADE
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8
-	]]) then
+	]])
+	then
 		logger.error("Failed to create the character_auctions table.")
 		return false
 	end
 
-	if not db.query([[
+	if
+		not db.query([[
 		CREATE TABLE IF NOT EXISTS `character_auction_highlights` (
 		    `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
 		    `auction_id` int(11) UNSIGNED NOT NULL,
@@ -60,12 +63,14 @@ function onUpdateDatabase()
 		        FOREIGN KEY (`auction_id`) REFERENCES `character_auctions` (`id`)
 		        ON DELETE CASCADE
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8
-	]]) then
+	]])
+	then
 		logger.error("Failed to create the character_auction_highlights table.")
 		return false
 	end
 
-	if not db.query([[
+	if
+		not db.query([[
 		CREATE TABLE IF NOT EXISTS `character_auction_bids` (
 		    `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
 		    `auction_id` int(11) UNSIGNED NOT NULL,
@@ -83,7 +88,8 @@ function onUpdateDatabase()
 		        FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
 		        ON DELETE CASCADE
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8
-	]]) then
+	]])
+	then
 		logger.error("Failed to create the character_auction_bids table.")
 		return false
 	end

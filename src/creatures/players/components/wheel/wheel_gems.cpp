@@ -976,7 +976,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-					{ Vocation_t::VOCATION_MONK, 250 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -986,7 +986,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-					{ Vocation_t::VOCATION_MONK, 250 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -996,7 +996,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-					{ Vocation_t::VOCATION_MONK, 250 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -1006,7 +1006,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-					{ Vocation_t::VOCATION_MONK, 250 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -1016,7 +1016,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 400 },
 				{ Vocation_t::VOCATION_SORCERER, 200 },
 				{ Vocation_t::VOCATION_DRUID, 200 },
-					{ Vocation_t::VOCATION_MONK, 500 },
+				{ Vocation_t::VOCATION_MONK, 500 },
 			},
 		},
 		{

@@ -83,23 +83,26 @@ return function(api)
 		local function flag(value)
 			return value and 1 or 0
 		end
-		player:sendExtendedOpcode(api.eliteOpcode, table.concat({
-			"state",
-			api.clampU32(state.general.elitePoints),
-			flag(state.bounty.eliteEnabled),
-			api.getRerollLimit(state),
-			offers.promotion.bought,
-			offers.promotion.limit,
-			offers.promotion.price,
-			flag(offers.promotion.soldOut),
-			offers.talisman.price,
-			flag(offers.talisman.soldOut),
-			offers.rerollLimit.price,
-			flag(offers.rerollLimit.soldOut),
-			table.concat(tasks, ","),
-			api.clampU32(api.config.bounty.preferenceClearCost),
-			api.clampU32(api.config.bounty.preferenceUnlockBaseCost),
-		}, "|"))
+		player:sendExtendedOpcode(
+			api.eliteOpcode,
+			table.concat({
+				"state",
+				api.clampU32(state.general.elitePoints),
+				flag(state.bounty.eliteEnabled),
+				api.getRerollLimit(state),
+				offers.promotion.bought,
+				offers.promotion.limit,
+				offers.promotion.price,
+				flag(offers.promotion.soldOut),
+				offers.talisman.price,
+				flag(offers.talisman.soldOut),
+				offers.rerollLimit.price,
+				flag(offers.rerollLimit.soldOut),
+				table.concat(tasks, ","),
+				api.clampU32(api.config.bounty.preferenceClearCost),
+				api.clampU32(api.config.bounty.preferenceUnlockBaseCost),
+			}, "|")
+		)
 	end
 
 	function wire.sendBounty(player, state)

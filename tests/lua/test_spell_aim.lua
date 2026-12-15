@@ -69,9 +69,11 @@ local function newPlayer(option, position, target)
 			return option, position
 		end,
 		getTarget = function()
-			return target and { getPosition = function()
-				return target
-			end } or nil
+			return target and {
+				getPosition = function()
+					return target
+				end,
+			} or nil
 		end,
 	}
 end
