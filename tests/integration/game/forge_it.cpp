@@ -138,7 +138,8 @@ namespace {
 
 		[[nodiscard]] uint8_t pickAvailableClassificationId() const {
 			const auto &classifications = g_game().getItemsClassifications();
-			for (uint16_t id = 1; id <= 255; ++id) {
+			// The maximum tier of a classification below 4 is its own number, so the tier 1 items fused here need at least 2
+			for (uint16_t id = 2; id <= 255; ++id) {
 				bool exists = false;
 				for (const auto* classification : classifications) {
 					if (classification && classification->id == static_cast<uint8_t>(id)) {
@@ -150,7 +151,7 @@ namespace {
 					return static_cast<uint8_t>(id);
 				}
 			}
-			return 1;
+			return 2;
 		}
 
 		void setupItemType(uint16_t itemId) const {
@@ -269,7 +270,8 @@ protected:
 	std::shared_ptr<Player> player;
 };
 
-TEST_F(ForgeIntegrationTest, ForgeFuseItemsViaGameFlowAddsExaltationChestAndConsumesInputs) {
+// A regular fusion takes two copies of the same item
+TEST_F(ForgeIntegrationTest, ForgeFuseItemsRefusesDifferentItems) {
 	ensureBackpack();
 	const auto &fixture = testState();
 
@@ -288,11 +290,11 @@ TEST_F(ForgeIntegrationTest, ForgeFuseItemsViaGameFlowAddsExaltationChestAndCons
 
 	player->forgeFuseItems(ForgeAction_t::FUSION, fixture.firstForgeItemId, 1, fixture.secondForgeItemId, true, false, false, 0, 0);
 
-	EXPECT_EQ(player->getForgeDusts(), startDust - dustCost);
-	EXPECT_EQ(player->getBankBalance(), startBalance - goldCost);
-	EXPECT_GT(countItem(*player, ITEM_EXALTATION_CHEST, 0), startChest);
-	EXPECT_EQ(countItem(*player, fixture.firstForgeItemId, 1), startFirstTier - 1u);
-	EXPECT_EQ(countItem(*player, fixture.secondForgeItemId, 1), startSecondTier - 1u);
+	EXPECT_EQ(player->getForgeDusts(), startDust);
+	EXPECT_EQ(player->getBankBalance(), startBalance);
+	EXPECT_EQ(countItem(*player, ITEM_EXALTATION_CHEST, 0), startChest);
+	EXPECT_EQ(countItem(*player, fixture.firstForgeItemId, 1), startFirstTier);
+	EXPECT_EQ(countItem(*player, fixture.secondForgeItemId, 1), startSecondTier);
 }
 
 TEST_F(ForgeIntegrationTest, ForgeTransferItemTierViaGameFlowTransfersHigherTierIntoExaltationChest) {
@@ -357,8 +359,7 @@ TEST_F(ForgeIntegrationTest, ForgeFuseItemsFromGameFlowFailsWhenBackpackIsFull) 
 // returns the first inventory match, so resolving BOTH forging items before removing
 // either must still yield two DISTINCT instances. Otherwise the second internalRemoveItem
 // operates on the already-removed instance and fails with
-// "[Log 2] Failed to remove forge item ... from player". The pre-existing success test
-// uses two DIFFERENT ids, so it never exercised this path.
+// "[Log 2] Failed to remove forge item ... from player".
 TEST_F(ForgeIntegrationTest, ForgeFuseItemsWithIdenticalItemIdConsumesTwoDistinctCopies) {
 	ensureBackpack();
 	const auto &fixture = testState();
