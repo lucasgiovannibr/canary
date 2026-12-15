@@ -946,12 +946,12 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getAchievements(...: any)`
+#### `Game.getAchievements()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getBestiaryCharm(...: any)`
+#### `Game.getBestiaryCharm()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -961,17 +961,17 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `number|string|table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getBoostedBoss(...: any)`
+#### `Game.getBoostedBoss()`
 
 - Returns: `string`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getBoostedCreature(...: any)`
+#### `Game.getBoostedCreature()`
 
 - Returns: `string`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getClientVersion(...: any)`
+#### `Game.getClientVersion()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -991,32 +991,32 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getFiendishMonsters(...: any)`
+#### `Game.getFiendishMonsters()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getGameState(...: any)`
+#### `Game.getGameState()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getHouses(...: any)`
+#### `Game.getHouses()`
 
 - Returns: `House[]`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getInfluencedMonsters(...: any)`
+#### `Game.getInfluencedMonsters()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getLadderIds(...: any)`
+#### `Game.getLadderIds()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getMonsterCount(...: any)`
+#### `Game.getMonsterCount()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1026,7 +1026,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|MonsterType`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getMonsterTypes(...: any)`
+#### `Game.getMonsterTypes()`
 
 - Returns: `table<string, MonsterType>`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1051,7 +1051,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `string|nil`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getNpcCount(...: any)`
+#### `Game.getNpcCount()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1061,22 +1061,22 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `nil|Player`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getPlayerCount(...: any)`
+#### `Game.getPlayerCount()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getPlayers(...: any)`
+#### `Game.getPlayers()`
 
 - Returns: `Player[]`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getPublicAchievements(...: any)`
+#### `Game.getPublicAchievements()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getPvpWorldType(...: any)`
+#### `Game.getPvpWorldType()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1086,12 +1086,12 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `string`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getSecretAchievements(...: any)`
+#### `Game.getSecretAchievements()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getSoulCoreItems(...: any)`
+#### `Game.getSoulCoreItems()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1101,17 +1101,17 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `Creature[]`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getTalkActions(...: any)`
+#### `Game.getTalkActions()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getTowns(...: any)`
+#### `Game.getTowns()`
 
 - Returns: `Town[]`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.getWorldType(...: any)`
+#### `Game.getWorldType()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1141,7 +1141,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
-#### `Game.processCharacterAuctions(...: any)`
+#### `Game.processCharacterAuctions()`
 
 - Returns: `table|nil`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -6221,7 +6221,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/core/game/zone_functions.cpp`
 
-#### `Zone.getAll(...: any)`
+#### `Zone.getAll()`
 
 - Returns: `table`
 - Source: `src/lua/functions/core/game/zone_functions.cpp`
@@ -6355,7 +6355,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `string`
 - Source: `src/lua/functions/core/libs/db_functions.cpp`
 
-#### `db.lastInsertId(...: any)`
+#### `db.lastInsertId()`
 
 - Returns: `number`
 - Source: `src/lua/functions/core/libs/db_functions.cpp`

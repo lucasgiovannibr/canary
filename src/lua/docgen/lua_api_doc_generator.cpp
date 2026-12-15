@@ -1062,6 +1062,10 @@ namespace {
 			}
 
 			auto parameters = parametersFromMap(parameterMap);
+			// a signature written as "Game.getName()" says that there is no parameter
+			if (parameters.empty() && signatureHint.found) {
+				return parameters;
+			}
 			return parameters.empty() ? varargFallbackParameters(skipSelfParameter) : parameters;
 		} catch (const std::regex_error &) {
 			return varargFallbackParameters(skipSelfParameter);

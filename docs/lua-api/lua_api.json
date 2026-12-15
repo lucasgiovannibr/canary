@@ -1435,17 +1435,13 @@
       },
       {
         "name": "getAchievements",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getBestiaryCharm",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1459,25 +1455,19 @@
       },
       {
         "name": "getBoostedBoss",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "string",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getBoostedCreature",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "string",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getClientVersion",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1507,49 +1497,37 @@
       },
       {
         "name": "getFiendishMonsters",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getGameState",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getHouses",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "House[]",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getInfluencedMonsters",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getLadderIds",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getMonsterCount",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1563,9 +1541,7 @@
       },
       {
         "name": "getMonsterTypes",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table<string, MonsterType>",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1604,9 +1580,7 @@
       },
       {
         "name": "getNpcCount",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1620,33 +1594,25 @@
       },
       {
         "name": "getPlayerCount",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getPlayers",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "Player[]",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getPublicAchievements",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getPvpWorldType",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1660,17 +1626,13 @@
       },
       {
         "name": "getSecretAchievements",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getSoulCoreItems",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1690,25 +1652,19 @@
       },
       {
         "name": "getTalkActions",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getTowns",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "Town[]",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
         "name": "getWorldType",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -1756,9 +1712,7 @@
       },
       {
         "name": "processCharacterAuctions",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table|nil",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
@@ -9312,9 +9266,7 @@
       },
       {
         "name": "getAll",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "table",
         "source": "src/lua/functions/core/game/zone_functions.cpp"
       },
@@ -9505,9 +9457,7 @@
       },
       {
         "name": "lastInsertId",
-        "params": [
-          "...: any"
-        ],
+        "params": [],
         "return": "number",
         "source": "src/lua/functions/core/libs/db_functions.cpp"
       },

@@ -791,29 +791,24 @@ function Game.getAchievementInfoById(id) end
 ---@return table
 function Game.getAchievementInfoByName(name) end
 
----@param ... any
 ---@return table
-function Game.getAchievements(...) end
+function Game.getAchievements() end
 
----@param ... any
 ---@return table
-function Game.getBestiaryCharm(...) end
+function Game.getBestiaryCharm() end
 
 ---@param arg1? any
 ---@return number|string|table
 function Game.getBestiaryList(arg1) end
 
----@param ... any
 ---@return string
-function Game.getBoostedBoss(...) end
+function Game.getBoostedBoss() end
 
----@param ... any
 ---@return string
-function Game.getBoostedCreature(...) end
+function Game.getBoostedCreature() end
 
----@param ... any
 ---@return table
-function Game.getClientVersion(...) end
+function Game.getClientVersion() end
 
 ---@param ... any
 ---@return table
@@ -827,37 +822,30 @@ function Game.getEventCallbacks(...) end
 ---@return number
 function Game.getExperienceForLevel(level) end
 
----@param ... any
 ---@return table
-function Game.getFiendishMonsters(...) end
+function Game.getFiendishMonsters() end
 
----@param ... any
 ---@return number
-function Game.getGameState(...) end
+function Game.getGameState() end
 
----@param ... any
 ---@return House[]
-function Game.getHouses(...) end
+function Game.getHouses() end
 
----@param ... any
 ---@return table
-function Game.getInfluencedMonsters(...) end
+function Game.getInfluencedMonsters() end
 
----@param ... any
 ---@return table
-function Game.getLadderIds(...) end
+function Game.getLadderIds() end
 
----@param ... any
 ---@return number
-function Game.getMonsterCount(...) end
+function Game.getMonsterCount() end
 
 ---@param name string
 ---@return boolean|MonsterType
 function Game.getMonsterTypeByName(name) end
 
----@param ... any
 ---@return table<string, MonsterType>
-function Game.getMonsterTypes(...) end
+function Game.getMonsterTypes() end
 
 ---@param stars number
 ---@return table
@@ -876,41 +864,34 @@ function Game.getNormalizedGuildName(name) end
 ---@return string|nil
 function Game.getNormalizedPlayerName(name, isNewName) end
 
----@param ... any
 ---@return number
-function Game.getNpcCount(...) end
+function Game.getNpcCount() end
 
 ---@param nameOrId number|string
 ---@return nil|Player
 function Game.getOfflinePlayer(nameOrId) end
 
----@param ... any
 ---@return number
-function Game.getPlayerCount(...) end
+function Game.getPlayerCount() end
 
----@param ... any
 ---@return Player[]
-function Game.getPlayers(...) end
+function Game.getPlayers() end
 
----@param ... any
 ---@return table
-function Game.getPublicAchievements(...) end
+function Game.getPublicAchievements() end
 
----@param ... any
 ---@return number
-function Game.getPvpWorldType(...) end
+function Game.getPvpWorldType() end
 
 ---@param value any
 ---@return string
 function Game.getReturnMessage(value) end
 
----@param ... any
 ---@return table
-function Game.getSecretAchievements(...) end
+function Game.getSecretAchievements() end
 
----@param ... any
 ---@return table
-function Game.getSoulCoreItems(...) end
+function Game.getSoulCoreItems() end
 
 ---@param position Position
 ---@param multifloor? boolean
@@ -922,17 +903,14 @@ function Game.getSoulCoreItems(...) end
 ---@return Creature[]
 function Game.getSpectators(position, multifloor, onlyPlayer, minRangeX, maxRangeX, minRangeY, maxRangeY) end
 
----@param ... any
 ---@return table
-function Game.getTalkActions(...) end
+function Game.getTalkActions() end
 
----@param ... any
 ---@return Town[]
-function Game.getTowns(...) end
+function Game.getTowns() end
 
----@param ... any
 ---@return number
-function Game.getWorldType(...) end
+function Game.getWorldType() end
 
 ---@param effectId number
 ---@return boolean
@@ -956,9 +934,8 @@ function Game.loadMapChunk(path, position, remove) end
 ---@return number
 function Game.makeFiendishMonster(monsterId) end
 
----@param ... any
 ---@return table|nil
-function Game.processCharacterAuctions(...) end
+function Game.processCharacterAuctions() end
 
 ---@param id number
 ---@param name string
@@ -4949,9 +4926,8 @@ Zone = {}
 ---@return boolean
 function Zone:addArea(fromPos, toPos) end
 
----@param ... any
 ---@return table
-function Zone.getAll(...) end
+function Zone.getAll() end
 
 ---@param name string
 ---@return nil|Zone
@@ -5052,9 +5028,8 @@ function db.escapeBlob(value, length) end
 ---@return string
 function db.escapeString(value) end
 
----@param ... any
 ---@return number
-function db.lastInsertId(...) end
+function db.lastInsertId() end
 
 ---@param query string
 ---@return boolean
