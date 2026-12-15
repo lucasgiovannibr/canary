@@ -113,7 +113,8 @@ class Dispatcher {
 public:
 	explicit Dispatcher(ThreadPool &threadPool) :
 		threadPool(threadPool) {
-		threads.reserve(threadPool.get_thread_count() + 1);
+		// The pool, the main thread and, at the end, one shared by any other thread
+		threads.reserve(threadPool.get_thread_count() + 2);
 		for (uint_fast16_t i = 0; i < threads.capacity(); ++i) {
 			threads.emplace_back(std::make_unique<ThreadTask>());
 		}
@@ -192,7 +193,8 @@ private:
 	};
 
 	const auto &getThreadTask() const {
-		return threads[ThreadPool::getThreadId()];
+		// Threads created out of the pool may be numbered past the end; every entry has its own mutex
+		return threads[std::min<size_t>(ThreadPool::getThreadId(), threads.size() - 1)];
 	}
 
 	uint64_t scheduleEvent(uint32_t delay, std::function<void(void)> &&f, std::string_view context, bool cycle, bool log, DispatcherLane lane, uint64_t producerToken);

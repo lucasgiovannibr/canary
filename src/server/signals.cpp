@@ -14,9 +14,7 @@
 #include "creatures/interactions/chat.hpp"
 #include "game/game.hpp"
 #include "game/scheduling/dispatcher.hpp"
-#include "game/scheduling/monster_compute_service.hpp"
 #include "game/scheduling/save_manager.hpp"
-#include "lib/thread/thread_pool.hpp"
 #include "lua/creature/events.hpp"
 #include "lua/global/globalevent.hpp"
 #include "lua/scripts/lua_environment.hpp"
@@ -30,14 +28,37 @@ Signals::Signals(asio::io_service &service) :
 	set.add(SIGUSR1);
 	set.add(SIGHUP);
 #else
-	// This must be a blocking call as Windows calls it in a new thread and terminates
-	// the process when the handler returns (or after 5 seconds, whichever is earlier).
-	// On Windows it is called in a new thread.
-	signal(SIGBREAK, dispatchSignalHandler);
+	breakService.store(&service);
+	signal(SIGBREAK, consoleBreakHandler);
 #endif
 
 	asyncWait();
 }
+
+Signals::~Signals() {
+#ifdef _WIN32
+	breakService.store(nullptr);
+#endif
+}
+
+#ifdef _WIN32
+// Closing the console window, logging off or Ctrl+Break. Windows calls it in a thread of its own
+// and ends the process as soon as it returns (or after about 5 seconds, when closing the window).
+void Signals::consoleBreakHandler(int) {
+	// the handler goes back to the default one, which ends the process, at every signal
+	signal(SIGBREAK, consoleBreakHandler);
+
+	// Same path as SIGINT: handled by the main thread, once the server has finished loading
+	if (auto* service = breakService.load()) {
+		asio::post(*service, [] { dispatchSignalHandler(SIGBREAK); });
+	}
+
+	// The process ends when the main thread returns, with everything saved
+	while (true) {
+		std::this_thread::sleep_for(std::chrono::seconds(1));
+	}
+}
+#endif
 
 void Signals::asyncWait() {
 	if (g_game().getGameState() == GAME_STATE_SHUTDOWN) {
@@ -56,9 +77,7 @@ void Signals::asyncWait() {
 	});
 }
 
-// On Windows this function does not need to be signal-safe,
-// as it is called in a new thread.
-// https://github.com/otland/forgottenserver/pull/2473
+// Called by the main thread, so it does not need to be signal-safe
 void Signals::dispatchSignalHandler(int signal) {
 	if (g_game().getGameState() == GAME_STATE_SHUTDOWN) {
 		return;
@@ -81,9 +100,6 @@ void Signals::dispatchSignalHandler(int signal) {
 #else
 		case SIGBREAK: // Shuts the server down
 			g_dispatcher().addEvent(sigbreakHandler, __FUNCTION__);
-			// hold the thread until other threads end
-			g_monsterComputeService().shutdown();
-			g_threadPool().shutdown();
 			break;
 #endif
 		default:

@@ -14,10 +14,20 @@ class Signals {
 
 public:
 	explicit Signals(asio::io_service &service);
+	~Signals();
+
+	Signals(const Signals &) = delete;
+	Signals &operator=(const Signals &) = delete;
 
 private:
 	void asyncWait();
 	static void dispatchSignalHandler(int signal);
+
+#ifdef _WIN32
+	static void consoleBreakHandler(int signal);
+
+	inline static std::atomic<asio::io_service*> breakService { nullptr };
+#endif
 
 	static void sigbreakHandler();
 	static void sigintHandler();
