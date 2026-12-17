@@ -30,7 +30,7 @@ permissions:
 jobs:
   build:
     name: Compile (macOS)
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       VCPKG_BINARY_SOURCES: "clear;nugettimeout,600;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'readwrite' || 'read' }}"
     steps:
