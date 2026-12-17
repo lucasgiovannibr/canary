@@ -11045,9 +11045,11 @@ void Game::playerCreateMarketOffer(uint32_t playerId, uint8_t type, uint16_t ite
 	}
 
 	uint64_t totalPrice = price * amount;
-	uint64_t totalFee = totalPrice * 0.02; // 2% fee
+	// 2.5% fee, rounded up, between 20 and 2,500,000 gp (tibia.com, server save of 2026-10-06; before: 2% and 1kk).
+	// Same rounding as the client's market window (getMarketFee in modules/game_market/t_market.lua).
+	uint64_t totalFee = (totalPrice * 25 + 999) / 1000;
 	uint64_t minFee = 20; // Min fee is 20gp
-	uint64_t maxFee = std::min<uint64_t>(1000000, totalFee); // Max fee is 1kk
+	uint64_t maxFee = std::min<uint64_t>(2500000, totalFee); // Max fee is 2.5kk
 	// Prevent std::clamp from hitting an invalid range (min > max), which in MSVC debug builds triggers an assertion failure
 	if (maxFee < minFee) {
 		maxFee = minFee;
