@@ -32,6 +32,8 @@ jobs:
     name: Compile (macOS)
     runs-on: macos-15
     env:
+      # The default Xcode 16.4 has no std::jthread and std::stop_token
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       VCPKG_BINARY_SOURCES: "clear;nugettimeout,600;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'readwrite' || 'read' }}"
     steps:
       - name: Checkout repository
