@@ -3,6 +3,18 @@
 -- new: some offer in state NEW.
 local PACKET_STORE_BUTTON_INDICATORS = 0x19
 
+-- Packet 0xA8 (15.40): where the Store button of the client opens the Store. The body is the target of the 0xFB
+-- request (GameStore.ActionType and its data), then the sort order and the service type (u8 each).
+-- STORE_DEEPLINK fixes the target; nil picks it from the catalog: the first offer on sale, else the first new one,
+-- else nothing is sent (the button opens the Home). Examples:
+--   { type = GameStore.ActionType.OPEN_CATEGORY, category = "Mounts", subCategory = "" }
+--   { type = GameStore.ActionType.OPEN_OFFER, offerId = 12345 }
+--   { type = GameStore.ActionType.OPEN_SEARCH, text = "exercise" }
+local PACKET_STORE_DEEPLINK = 0xA8
+local STORE_DEEPLINK = nil
+local DEEPLINK_SORT_ORDER = 0 -- ASSUMED(15.40): the official values of the two trailing bytes are not known
+local DEEPLINK_SERVICE_TYPE = 0
+
 local function getStoreButtonIndicators()
 	local isSale, isNew = false, false
 	local today = tonumber(os.date("*t").day)
@@ -18,6 +30,59 @@ local function getStoreButtonIndicators()
 	return isSale, isNew
 end
 
+-- the first offer on sale (same rule as above), else the first new one
+local function getFeaturedOfferId()
+	local today = tonumber(os.date("*t").day)
+	local newOfferId
+	for _, category in ipairs(GameStore and GameStore.Categories or {}) do
+		for _, offer in ipairs(category.offers or {}) do
+			if type(offer.id) == "number" and offer.id > 0 then
+				if offer.state == GameStore.States.STATE_SALE and offer.validUntil and offer.validUntil - today >= 0 then
+					return offer.id
+				elseif offer.state == GameStore.States.STATE_NEW and not newOfferId then
+					newOfferId = offer.id
+				end
+			end
+		end
+	end
+	return newOfferId
+end
+
+local function getStoreDeepLink()
+	if STORE_DEEPLINK then
+		return STORE_DEEPLINK
+	end
+	local offerId = getFeaturedOfferId()
+	if offerId then
+		return { type = GameStore.ActionType.OPEN_OFFER, offerId = offerId }
+	end
+	return nil
+end
+
+local function sendStoreDeepLink(player)
+	local link = getStoreDeepLink()
+	if not link or not GameStore or not GameStore.ActionType then
+		return
+	end
+	local actions = GameStore.ActionType
+	local msg = NetworkMessage()
+	msg:addByte(PACKET_STORE_DEEPLINK)
+	msg:addByte(link.type)
+	if link.type == actions.OPEN_PREMIUM_BOOST or link.type == actions.OPEN_USEFUL_THINGS then
+		msg:addByte(link.value or 0)
+	elseif link.type == actions.OPEN_CATEGORY then
+		msg:addString(link.category or "")
+		msg:addString(link.subCategory or "")
+	elseif link.type == actions.OPEN_OFFER then
+		msg:addU32(link.offerId or 0)
+	elseif link.type == actions.OPEN_SEARCH then
+		msg:addString(link.text or "")
+	end
+	msg:addByte(DEEPLINK_SORT_ORDER)
+	msg:addByte(DEEPLINK_SERVICE_TYPE)
+	msg:sendToPlayer(player)
+end
+
 local storeButtonIndicatorsLogin = CreatureEvent("StoreButtonIndicatorsLogin")
 
 function storeButtonIndicatorsLogin.onLogin(player)
@@ -30,6 +95,7 @@ function storeButtonIndicatorsLogin.onLogin(player)
 	msg:addByte(isSale and 1 or 0)
 	msg:addByte(isNew and 1 or 0)
 	msg:sendToPlayer(player)
+	sendStoreDeepLink(player)
 	return true
 end
 
