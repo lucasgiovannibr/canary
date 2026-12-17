@@ -178,9 +178,10 @@ jobs:
     secrets: inherit
 
   build-macos:
+    # Manual only (Actions > CI > Run workflow): the macOS runners are often out of capacity
     name: Build - macOS
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.full_matrix == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false)
+    if: github.event_name == 'workflow_dispatch' && needs.checks.result == 'success' && needs.tests-lua.result == 'success'
     permissions:
       contents: read
       packages: write
