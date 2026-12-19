@@ -7366,10 +7366,10 @@
       {
         "name": "sendGameEvent",
         "params": [
-          "type: number",
-          "text: string|number",
-          "arg4: number|boolean|string",
-          "arg5: number"
+          "type: integer",
+          "idOrName: number|string",
+          "detail?: number|string|boolean",
+          "kind?: integer"
         ],
         "return": "boolean|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"

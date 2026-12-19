@@ -75,6 +75,14 @@ namespace {
 	// 3 (title) name; 7 (bosstiary) raceId, stage; 8 (quest) name, completed (bool); 9 (cosmetic) lookType, name,
 	// kind (0 outfit, 1 addon 1, 2 addon 2, 3 mount); 10 (proficiency) itemId, name; 11 (bounty task) id;
 	// 12 (weekly task) raceId; 13 (spell) spellId; 14 (leader monster) raceId, charmPoints; 15/16 (area) id.
+	/***
+	 * @function Player:sendGameEvent
+	 * @param type integer
+	 * @param idOrName number|string
+	 * @param detail? number|string|boolean
+	 * @param kind? integer
+	 * @return boolean|nil
+	 */
 	int luaPlayerSendGameEvent(lua_State* L) {
 		const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 		if (!player) {

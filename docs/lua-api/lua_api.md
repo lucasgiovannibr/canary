@@ -4990,7 +4990,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
-#### `Player:sendGameEvent(type: number, text: string|number, arg4: number|boolean|string, arg5: number)`
+#### `Player:sendGameEvent(type: integer, idOrName: number|string, detail?: number|string|boolean, kind?: integer)`
 
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
