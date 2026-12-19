@@ -139,3 +139,21 @@ TEST_F(ItemCreationTest, PreservesNonEquipmentWhenTransformTargetHasDuration) {
 	EXPECT_EQ(TEST_TIMED_TARGET_NON_EQUIPMENT_ID, item->getID());
 	EXPECT_EQ(0, item->getDuration());
 }
+
+TEST(ItemPluralTest, PluralFormOfItemNames) {
+	const std::vector<std::pair<std::string, std::string>> names = {
+		{ "royal spear", "royal spears" },
+		{ "small ruby", "small rubies" },
+		{ "tooth", "teeth" },
+		{ "giant topaz", "giant topazes" },
+		{ "flask of demonic blood", "flasks of demonic blood" },
+		{ "patch of fine cloth", "patches of fine cloth" },
+		{ "acolyte of the cult soul core", "acolyte of the cult soul cores" },
+		{ "demon claws", "demon claws" },
+		{ "cerulean abyss", "cerulean abysses" },
+		{ "", "" },
+	};
+	for (const auto &[singular, plural] : names) {
+		EXPECT_EQ(plural, getPluralForm(singular));
+	}
+}
