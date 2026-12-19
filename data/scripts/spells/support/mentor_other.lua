@@ -77,4 +77,6 @@ spell:hasPlayerNameParam(true)
 spell:allowOnSelf(true)
 spell:isAggressive(false)
 spell:isPremium(true)
-spell:register()
+-- Not registered: this spell is not in spells.json of 15.40 (client.exe), so it is
+-- not sent in 0xA4 nor learnable. Restore the line below to enable it again.
+-- spell:register()
