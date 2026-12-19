@@ -447,7 +447,7 @@ local function sendStoreTransactionHistory(playerId, page, entriesPerPage)
 		end
 		msg:addString(entry.description, "sendStoreTransactionHistory - entry.description")
 		if not oldProtocol then
-			-- rows with a "Details" button (see scripts/creaturescripts/others/store_history_details.lua)
+			-- rows with a "Details" button, asked by 0xC9 (parsers.lua, parseGetTransactionDetails)
 			msg:addByte((entry.description == "Transferred via the Market" or entry.description == "Purchased via the Market") and 1 or 0)
 		end
 	end
@@ -538,19 +538,119 @@ local function sendUpdatedStoreBalances(playerId)
 	msg:sendToPlayer(player)
 end
 
-local function sendRequestPurchaseData(playerId, offerId, type)
+-- 0xE1 REQUESTPURCHASEDATA, 15.40 (client.exe 14066f4e0): u32 offer, bool, u8 type, then the data of types 2, 4, 6.
+-- data (types 2, 4 and 6 only):
+--   type 2: { express = bool, worlds = { { name, premium, locked, pvpType } }, conditions = { 5 bools } }
+--   type 4: { characters = { { name, world, vocation, level } } }
+--   type 6: { text = string }
+local function sendRequestPurchaseData(playerId, offerId, type, data)
+	local player = Player(playerId)
+	if not player then
+		return false
+	end
+
+	data = data or {}
+	local purchaseTypes = GameStore.PurchaseDataTypes
+	local msg = NetworkMessage()
+	msg:addByte(GameStore.SendingPackets.S_RequestPurchaseData)
+	msg:addU32(offerId)
+	if player:getClient().version >= 1540 then
+		msg:addByte(0) -- 15.40 (client.exe): bool; ASSUMED(15.40): its meaning is not known
+	end
+	msg:addByte(type)
+	if player:getClient().version >= 1540 then
+		if type == purchaseTypes.WORLD_TRANSFER then
+			msg:addByte(data.express and 1 or 0) -- ASSUMED(15.40): the bool is the express transfer
+			local worlds = data.worlds or {}
+			local count = math.min(#worlds, 255)
+			msg:addByte(count)
+			for i = 1, count do
+				local world = worlds[i]
+				msg:addString(world.name or "", "sendRequestPurchaseData - world.name")
+				-- ASSUMED(15.40): the two bools are premium only and locked; the u8 is the PvP type
+				msg:addByte(world.premium and 1 or 0)
+				msg:addByte(world.locked and 1 or 0)
+				msg:addByte(world.pvpType or 0)
+			end
+			-- ASSUMED(15.40): 1 = condition met, in the order of the characterworldtransfer_* texts:
+			-- guild leader, house owner, red skull, black skull, Tibia Coin offers in the Market
+			local conditions = data.conditions or {}
+			for i = 1, 5 do
+				msg:addByte(conditions[i] and 1 or 0)
+			end
+		elseif type == purchaseTypes.MAIN_CHARACTER_CHANGE then
+			local characters = data.characters or {}
+			local count = math.min(#characters, 255)
+			msg:addByte(count)
+			for i = 1, count do
+				local character = characters[i]
+				msg:addString(character.name or "", "sendRequestPurchaseData - character.name")
+				msg:addString(character.world or "", "sendRequestPurchaseData - character.world")
+				msg:addString(character.vocation or "", "sendRequestPurchaseData - character.vocation")
+				msg:addU16(math.min(character.level or 0, 0xFFFF))
+			end
+		elseif type == purchaseTypes.TEXT then
+			msg:addString(data.text or "", "sendRequestPurchaseData - text")
+		end
+	end
+	msg:sendToPlayer(player)
+end
+
+-- 0xCB TRANSACTIONDETAILS, 15.40 (client.exe 140664030): u32 transaction, u8 form.
+-- form 0 (one transaction): u32 date, string16 description, string16 character, s32 coins, u64 piece price, s64 gold
+-- form 1 (an offer sold in parts): string16 character, u32 total, u32 sold, u32 still in the Market,
+--   u64 piece price, u64 received gold, u16 n x {u32 date, string16 description, u8 currency, s64 balance}
+-- ASSUMED(15.40): the meaning of each field follows the order of MarketCoinTransactionDetails.qml.
+local function sendTransactionDetails(playerId, transactionId, details)
 	local player = Player(playerId)
 	if not player then
 		return false
 	end
 
 	local msg = NetworkMessage()
-	msg:addByte(GameStore.SendingPackets.S_RequestPurchaseData)
-	msg:addU32(offerId)
-	if player:getClient().version >= 1540 then
-		msg:addByte(0) -- 15.40: a bool between the id and the type
+	msg:addByte(GameStore.SendingPackets.S_TransactionDetails)
+	msg:addU32(transactionId)
+	if not details.parts then
+		msg:addByte(0)
+		msg:addU32(details.time or 0)
+		msg:addString(details.description or "", "sendTransactionDetails - description")
+		msg:addString(details.character or "", "sendTransactionDetails - character")
+		msg:add32(details.coins or 0) -- negative: coins sold
+		msg:addU64(details.piecePrice or 0)
+		msg:add64(details.gold or 0) -- positive: gold received
+	else
+		msg:addByte(1)
+		msg:addString(details.character or "", "sendTransactionDetails - character")
+		msg:addU32(details.totalCoins or 0)
+		msg:addU32(details.soldCoins or 0)
+		msg:addU32(details.coinsInMarket or 0)
+		msg:addU64(details.piecePrice or 0)
+		msg:addU64(details.receivedGold or 0)
+		local count = math.min(#details.parts, 0xFFFF)
+		msg:addU16(count)
+		for i = 1, count do
+			local part = details.parts[i]
+			msg:addU32(part.time or 0)
+			msg:addString(part.description or "", "sendTransactionDetails - part.description")
+			msg:addByte(part.currency or 0) -- ASSUMED(15.40): 1 = Tibia Coins, 0 = gold
+			msg:add64(part.balance or 0)
+		end
 	end
-	msg:addByte(type)
+	msg:sendToPlayer(player)
+end
+
+-- 0xDB HIRELING_NAMECHANGE, 15.40 (client.exe 1406630f0): u32, u32. The client answers with 0xEC (name, the same two
+-- u32). ASSUMED(15.40): the first is the offer, the second the hireling.
+local function sendHirelingNameChange(playerId, offerId, hirelingId)
+	local player = Player(playerId)
+	if not player then
+		return false
+	end
+
+	local msg = NetworkMessage()
+	msg:addByte(GameStore.SendingPackets.S_HirelingNameChange)
+	msg:addU32(offerId)
+	msg:addU32(hirelingId)
 	msg:sendToPlayer(player)
 end
 
@@ -698,6 +798,8 @@ senders.sendStoreError = sendStoreError
 senders.sendStoreBalanceUpdating = sendStoreBalanceUpdating
 senders.sendUpdatedStoreBalances = sendUpdatedStoreBalances
 senders.sendRequestPurchaseData = sendRequestPurchaseData
+senders.sendTransactionDetails = sendTransactionDetails
+senders.sendHirelingNameChange = sendHirelingNameChange
 senders.sendShowStoreOffersOnOldProtocol = sendShowStoreOffersOnOldProtocol
 senders.sendHomePage = sendHomePage
 senders.getHomeOffers = getHomeOffers

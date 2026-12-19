@@ -186,9 +186,7 @@ namespace {
 			return profile && profile->hasFeature(ProtocolFeature::OfficialSoulSealsPackets);
 		}
 
-		if (recvbyte == CLIENT_PACKET_OFFER_DESCRIPTION && profile && profile->hasFeature(ProtocolFeature::CurrentPayload)) {
-			return false;
-		}
+		// 0xE8 (15.40) is answered by the gamestore module with 0xEA; it is no longer held back for CurrentPayload.
 
 		return true;
 	}

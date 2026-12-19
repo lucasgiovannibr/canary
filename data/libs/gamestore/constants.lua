@@ -35,6 +35,9 @@ GameStore.OfferTypes = {
 	OFFER_TYPE_ITEM_BED = 26,
 	OFFER_TYPE_ITEM_UNIQUE = 27,
 	OFFER_TYPE_DEATH_REDEMPTION = 28,
+	-- bought through the dialogs that 0xE1 opens (types 2 and 4) and paid only when the dialog is answered (0xE9)
+	OFFER_TYPE_WORLD_TRANSFER = 29,
+	OFFER_TYPE_MAIN_CHARACTER_CHANGE = 30,
 	-- several offers of the catalog for one price (offer.products)
 	OFFER_TYPE_BUNDLE = 31,
 }
@@ -122,6 +125,27 @@ GameStore.ClientOfferTypes = {
 	CLIENT_STORE_OFFER_HIRELING = 3,
 }
 
+-- Types of 0xE1 REQUESTPURCHASEDATA, 15.40 (client.exe 14066f4e0): 2, 4 and 6 carry data after the type.
+-- 1 asks for a character name, 3 for the name and sex of a new hireling (no data in 15.40).
+GameStore.PurchaseDataTypes = {
+	NAME_CHANGE = 1,
+	WORLD_TRANSFER = 2, -- bool express, u8 n x {string16 world, bool, bool, u8 pvp type}, 5 bool conditions
+	HIRELING = 3,
+	MAIN_CHARACTER_CHANGE = 4, -- u8 n x {string16 name, string16 world, string16 vocation, u16 level}
+	TEXT = 6, -- string16; ASSUMED(15.40): the official dialog of this type was not found in the QML
+}
+
+-- Events of 0xE9 STOREEVENT, 15.40 (client.exe 140686700): u8 event, then by the type of the open dialog:
+-- 0: u32 only in the dialog of type 2; 1: string16; 2: u8 (field +0x20 in the dialog of type 4); 3: u32 only in
+-- the dialog of type 6; any other: nothing. ASSUMED(15.40): the meaning of each event (only the layout comes
+-- from the client.exe).
+GameStore.StoreEvents = {
+	CLOSE = 0, -- the dialog of the pending purchase was closed (u32 offer id only in type 2)
+	CHOICE = 1, -- string16: world (type 2) or character (type 4) chosen in the dialog
+	BYTE = 2, -- u8: read and ignored. ASSUMED(15.40): the official type 4 may choose the character by this index
+	CONFIRM = 3, -- the dialog of type 6 was confirmed (u32 offer id)
+}
+
 GameStore.HistoryTypes = {
 	HISTORY_TYPE_NONE = 0,
 	HISTORY_TYPE_GIFT = 1,
@@ -162,9 +186,13 @@ GameStore.SendingPackets = {
 	S_StoreOffers = 0xFC, -- 252
 	S_OpenTransactionHistory = 0xFD, -- 253
 	S_CompletePurchase = 0xFE, -- 254
+	S_TransactionDetails = 0xCB, -- 203
+	S_HirelingNameChange = 0xDB, -- 219
+	S_OfferDescription = 0xEA, -- 234
 }
 
 GameStore.RecivedPackets = {
+	C_GetTransactionDetails = 0xC9, -- 201
 	C_GetOfferDescription = 0xE8, -- 232
 	C_StoreEvent = 0xE9, -- 233
 	C_TransferCoins = 0xEF, -- 239

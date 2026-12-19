@@ -5,6 +5,36 @@ local purchases = {}
 local sendStorePurchaseSuccessful = senders.sendStorePurchaseSuccessful
 local sendRequestPurchaseData = senders.sendRequestPurchaseData
 local sendUpdatedStoreBalances = senders.sendUpdatedStoreBalances
+local sendHirelingNameChange = senders.sendHirelingNameChange
+local sendStoreError = senders.sendStoreError
+
+-- Purchases waiting for the answer of a dialog (0xE1 types 2 and 4 answered by 0xE9, 0xDB answered by 0xEC),
+-- by player id. They are paid only when the answer arrives.
+local pendingPurchases = {}
+
+local function setPendingPurchase(player, pending)
+	pendingPurchases[player:getId()] = pending
+end
+
+local function getPendingPurchase(player)
+	return pendingPurchases[player:getId()]
+end
+
+local function clearPendingPurchase(player)
+	pendingPurchases[player:getId()] = nil
+end
+
+-- 0xE1 type of the dialog open for the pending purchase (it decides the layout of the 0xE9), or nil
+local PENDING_DIALOG_TYPES = { worldTransfer = 2, mainCharacter = 4, text = 6 }
+local function getPendingDialogType(player)
+	local pending = getPendingPurchase(player)
+	return pending and PENDING_DIALOG_TYPES[pending.kind] or nil
+end
+
+local function failPending(player, message)
+	clearPendingPurchase(player)
+	addPlayerEvent(sendStoreError, 250, player:getId(), GameStore.StoreErrors.STORE_ERROR_PURCHASE, message)
+end
 
 -- price: the one when the purchase began; true when a sale ended while its dialog was open
 local function hasPriceRisen(offer, price)
@@ -476,8 +506,79 @@ local function processHirelingChangeNamePurchase(player, offer, productType, new
 		addPlayerEvent(sendStorePurchaseSuccessful, 200, playerId, message)
 		addPlayerEvent(HandleHirelingNameChange, 550, playerId, offer, GameStore.getOfferPrice(offer), newHirelingName)
 	else
-		return addPlayerEvent(sendRequestPurchaseData, 250, player:getId(), offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE)
+		-- 15.40: the hireling is chosen first, then 0xDB asks the client for the name and 0xEC brings it back
+		if player:getHirelingsCount() <= 0 then
+			return error({ code = 1, message = "You need to have a hireling." })
+		end
+
+		local askName = function(playerIdInFunction, data, hireling)
+			local playerInFunction = Player(playerIdInFunction)
+			if not playerInFunction then
+				return
+			end
+			-- the client keeps "Processing purchase" open until the Store answers: a cancelled choice or a hireling
+			-- out of the lamp is answered with 0xE0, which closes it
+			if not hireling then
+				return addPlayerEvent(sendStoreError, 100, playerIdInFunction, GameStore.StoreErrors.STORE_ERROR_PURCHASE, "Your must select a hireling.")
+			end
+			if hireling.active > 0 then
+				return addPlayerEvent(sendStoreError, 100, playerIdInFunction, GameStore.StoreErrors.STORE_ERROR_PURCHASE, "Your hireling must be inside his/her lamp.")
+			end
+			setPendingPurchase(playerInFunction, { kind = "hirelingName", offerId = data.offer.id, price = data.price, hirelingId = hireling:getId() })
+			sendHirelingNameChange(playerIdInFunction, data.offer.id, hireling:getId())
+		end
+
+		local data = { offer = offer, price = GameStore.getOfferPrice(offer) }
+		local hirelings = player:getHirelings()
+		if #hirelings == 1 then
+			return addPlayerEvent(askName, 250, player:getId(), data, hirelings[1])
+		end
+		player:sendHirelingSelectionModal("Choose a Hireling", "Select a hireling below", askName, data)
 	end
+end
+
+-- 0xEC SETHIRELINGNAME (name, offer, hireling) after the 0xDB of processHirelingChangeNamePurchase
+local function concludeHirelingNameChange(player, newHirelingName, offerId, hirelingId)
+	local pending = getPendingPurchase(player)
+	if not pending or pending.kind ~= "hirelingName" or pending.offerId ~= offerId or pending.hirelingId ~= hirelingId then
+		return false
+	end
+	clearPendingPurchase(player)
+
+	local offer = GameStore.getOfferById(offerId)
+	local hireling = getHirelingById(hirelingId)
+	if not offer or not hireling or hireling:getOwnerId() ~= player:getGuid() then
+		return failPending(player, "Your must select a hireling.")
+	end
+	if hireling.active > 0 then
+		return failPending(player, "Your hireling must be inside his/her lamp.")
+	end
+
+	local result = GameStore.canUseHirelingName(newHirelingName)
+	if not result.ability then
+		return failPending(player, result.reason)
+	end
+	newHirelingName = newHirelingName:lower():gsub("(%l)(%w*)", function(a, b)
+		return string.upper(a) .. b
+	end)
+
+	if hasPriceRisen(offer, pending.price) then
+		return failPending(player, GameStore.SALE_ENDED_MESSAGE)
+	end
+
+	local oldName = hireling.name
+	if not player:makeCoinTransaction(offer, oldName .. " to " .. newHirelingName) then
+		return failPending(player, "You don't have enough coins. Your purchase has been cancelled.")
+	end
+	hireling.name = newHirelingName
+
+	local lamp = player:findHirelingLamp(hireling:getId())
+	if lamp then
+		lamp:setAttribute(ITEM_ATTRIBUTE_DESCRIPTION, "This mysterious lamp summons your very own personal hireling.\nThis item cannot be traded.\nThis magic lamp is the home of " .. hireling:getName() .. ".")
+	end
+	sendUpdatedStoreBalances(player:getId())
+	addPlayerEvent(sendStorePurchaseSuccessful, 250, player:getId(), string.format("Your hireling %s is now called %s.", oldName, newHirelingName))
+	return true
 end
 
 local function HandleHirelingSexChange(playerId, offer, price)
@@ -571,6 +672,174 @@ local function processHirelingOutfitPurchase(player, offer)
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "A new hireling outfit has been added to all your hirelings")
 end
 
+-- Character World Transfer (0xE1 type 2). Conditions in the order of the characterworldtransfer_* texts of the
+-- client.exe: not guild leader, no house, no red skull, no black skull, no Tibia Coin offers in the Market.
+local function getWorldTransferConditions(player)
+	local guild = player:getGuild()
+	local isGuildLeader = guild ~= nil and player:getGuildLevel() == 3
+
+	local ownsHouse = false
+	for _, house in ipairs(Game.getHouses()) do
+		if house:getOwnerGuid() == player:getGuid() then
+			ownsHouse = true
+			break
+		end
+	end
+
+	local hasCoinOffers = false
+	local resultId = db.storeQuery("SELECT `id` FROM `market_offers` WHERE `player_id` = " .. player:getGuid() .. " AND `itemtype` = " .. ITEM_STORE_COIN .. " LIMIT 1")
+	if resultId then
+		hasCoinOffers = true
+		Result.free(resultId)
+	end
+
+	local skull = player:getSkull()
+	return {
+		not isGuildLeader,
+		not ownsHouse,
+		skull ~= SKULL_RED,
+		skull ~= SKULL_BLACK,
+		not hasCoinOffers,
+	}
+end
+
+local function processWorldTransferPurchase(player, offer)
+	-- This server runs a single game world: no world to move to, so the list goes empty and the dialog shows
+	-- characterworldtransfer_missing_world_explanation. ASSUMED(15.40): the server only lists target worlds.
+	local data = {
+		express = offer.express == true,
+		worlds = {},
+		conditions = getWorldTransferConditions(player),
+	}
+	setPendingPurchase(player, { kind = "worldTransfer", offerId = offer.id, worlds = data.worlds })
+	addPlayerEvent(sendRequestPurchaseData, 250, player:getId(), offer.id, GameStore.PurchaseDataTypes.WORLD_TRANSFER, data)
+end
+
+local function concludeWorldTransfer(player, pending, worldName)
+	clearPendingPurchase(player)
+	for _, condition in ipairs(getWorldTransferConditions(player)) do
+		if not condition then
+			return failPending(player, "You cannot move this character to another game world.")
+		end
+	end
+	for _, world in ipairs(pending.worlds or {}) do
+		if world.name == worldName then
+			-- no transfer between servers exists here: nothing is charged
+			logger.warn("[concludeWorldTransfer] - {} asked a transfer to {}, which is not supported", player:getName(), worldName)
+			break
+		end
+	end
+	return failPending(player, "This game world is not available.")
+end
+
+-- character_options (player_id, account_id, main, ...) is created by the website; the login web reads "main" as
+-- ismaincharacter. Nothing is written when the table or the column is missing.
+local function hasMainCharacterColumn()
+	local resultId = db.storeQuery("SELECT `COLUMN_NAME` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'character_options' AND `COLUMN_NAME` = 'main'")
+	if not resultId then
+		return false
+	end
+	Result.free(resultId)
+	return true
+end
+
+-- Main Character Change (0xE1 type 4): the other characters of the account, without the current main one
+local function getMainCharacterCandidates(player)
+	local accountId = player:getAccountId()
+	local mainId = 0
+	local resultId = db.storeQuery("SELECT `player_id` FROM `character_options` WHERE `account_id` = " .. accountId .. " AND `main` = 1 LIMIT 1")
+	if resultId then
+		mainId = Result.getNumber(resultId, "player_id")
+		Result.free(resultId)
+	end
+
+	local worldName = configManager.getString(configKeys.SERVER_NAME)
+	local characters = {}
+	resultId = db.storeQuery("SELECT `id`, `name`, `vocation`, `level` FROM `players` WHERE `account_id` = " .. accountId .. " AND `deletion` = 0 ORDER BY `name`")
+	if resultId then
+		repeat
+			local id = Result.getNumber(resultId, "id")
+			if id ~= mainId then
+				local vocation = Vocation(Result.getNumber(resultId, "vocation"))
+				characters[#characters + 1] = {
+					id = id,
+					name = Result.getString(resultId, "name"),
+					world = worldName,
+					vocation = vocation and vocation:getName() or "",
+					level = Result.getNumber(resultId, "level"),
+				}
+			end
+		until not Result.next(resultId)
+		Result.free(resultId)
+	end
+	return characters
+end
+
+local function processMainCharacterChangePurchase(player, offer)
+	if not hasMainCharacterColumn() then
+		return error({ code = 1, message = "The main character cannot be changed on this server." })
+	end
+	local characters = getMainCharacterCandidates(player)
+	setPendingPurchase(player, { kind = "mainCharacter", offerId = offer.id, price = GameStore.getOfferPrice(offer), characters = characters })
+	addPlayerEvent(sendRequestPurchaseData, 250, player:getId(), offer.id, GameStore.PurchaseDataTypes.MAIN_CHARACTER_CHANGE, { characters = characters })
+end
+
+local function concludeMainCharacterChange(player, pending, characterName)
+	clearPendingPurchase(player)
+	local chosen
+	for _, character in ipairs(pending.characters or {}) do
+		if character.name:lower() == characterName:lower() then
+			chosen = character
+			break
+		end
+	end
+	if not chosen then
+		return failPending(player, "You cannot choose this character as your main character.")
+	end
+	local offer = GameStore.getOfferById(pending.offerId)
+	if not offer or not hasMainCharacterColumn() then
+		return failPending(player, "The main character cannot be changed on this server.")
+	end
+	if hasPriceRisen(offer, pending.price) then
+		return failPending(player, GameStore.SALE_ENDED_MESSAGE)
+	end
+	if not player:makeCoinTransaction(offer, chosen.name) then
+		return failPending(player, "You don't have enough coins. Your purchase has been cancelled.")
+	end
+
+	local accountId = player:getAccountId()
+	db.query("UPDATE `character_options` SET `main` = 0 WHERE `account_id` = " .. accountId .. " AND `player_id` <> " .. chosen.id)
+	db.query("INSERT INTO `character_options` (`player_id`, `account_id`, `main`) VALUES (" .. chosen.id .. ", " .. accountId .. ", 1) ON DUPLICATE KEY UPDATE `main` = 1, `account_id` = " .. accountId)
+
+	sendUpdatedStoreBalances(player:getId())
+	addPlayerEvent(sendStorePurchaseSuccessful, 250, player:getId(), string.format("%s is now your main character.", chosen.name))
+	return true
+end
+
+-- 0xE9 STOREEVENT: the answer of the dialog of a pending purchase
+local function concludeStoreEvent(player, eventType, value)
+	local pending = getPendingPurchase(player)
+	if not pending then
+		return false
+	end
+
+	local events = GameStore.StoreEvents
+	if eventType == events.CLOSE then
+		if pending.kind == "worldTransfer" or pending.kind == "mainCharacter" then
+			clearPendingPurchase(player)
+		end
+		return true
+	end
+	if eventType == events.CHOICE then
+		if pending.kind == "worldTransfer" then
+			return concludeWorldTransfer(player, pending, value)
+		elseif pending.kind == "mainCharacter" then
+			return concludeMainCharacterChange(player, pending, value)
+		end
+	end
+	return false
+end
+
 purchases.processItemPurchase = processItemPurchase
 purchases.processChargesPurchase = processChargesPurchase
 purchases.processSingleBlessingPurchase = processSingleBlessingPurchase
@@ -596,5 +865,11 @@ purchases.processHirelingChangeNamePurchase = processHirelingChangeNamePurchase
 purchases.processHirelingChangeSexPurchase = processHirelingChangeSexPurchase
 purchases.processHirelingSkillPurchase = processHirelingSkillPurchase
 purchases.processHirelingOutfitPurchase = processHirelingOutfitPurchase
+purchases.processWorldTransferPurchase = processWorldTransferPurchase
+purchases.processMainCharacterChangePurchase = processMainCharacterChangePurchase
+purchases.concludeHirelingNameChange = concludeHirelingNameChange
+purchases.concludeStoreEvent = concludeStoreEvent
+purchases.clearPendingPurchase = clearPendingPurchase
+purchases.getPendingDialogType = getPendingDialogType
 
 return purchases

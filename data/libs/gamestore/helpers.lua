@@ -27,7 +27,7 @@ function helpers.useOfferConfigure(type)
 	local types = {
 		[constants.OfferTypes.OFFER_TYPE_NAMECHANGE] = constants.ConfigureOffers.SHOW_CONFIGURE,
 		[constants.OfferTypes.OFFER_TYPE_HIRELING] = constants.ConfigureOffers.SHOW_CONFIGURE,
-		[constants.OfferTypes.OFFER_TYPE_HIRELING_NAMECHANGE] = constants.ConfigureOffers.SHOW_CONFIGURE,
+		-- OFFER_TYPE_HIRELING_NAMECHANGE is bought with "Buy": the name is asked afterwards by 0xDB (15.40)
 		[constants.OfferTypes.OFFER_TYPE_HIRELING_SEXCHANGE] = constants.ConfigureOffers.SHOW_CONFIGURE,
 	}
 
@@ -36,6 +36,13 @@ function helpers.useOfferConfigure(type)
 	end
 
 	return types[type]
+end
+
+-- Offers paid only when the dialog opened by the purchase is answered (0xE9 or 0xEC), never by parseBuyStoreOffer
+function helpers.isPaidOnAnswer(type)
+	return type == constants.OfferTypes.OFFER_TYPE_WORLD_TRANSFER
+		or type == constants.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE
+		or type == constants.OfferTypes.OFFER_TYPE_HIRELING_NAMECHANGE
 end
 
 return helpers

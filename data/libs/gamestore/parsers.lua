@@ -3,6 +3,9 @@ local senders = require("gamestore.senders")
 local parsing = {}
 
 local useOfferConfigure = helpers.useOfferConfigure
+local isPaidOnAnswer = helpers.isPaidOnAnswer
+local sendOfferDescription = senders.sendOfferDescription
+local sendTransactionDetails = senders.sendTransactionDetails
 local openStore = senders.openStore
 local sendShowStoreOffers = senders.sendShowStoreOffers
 local sendShowStoreOffersOnOldProtocol = senders.sendShowStoreOffersOnOldProtocol
@@ -41,19 +44,92 @@ local function queueSendStoreAlertToUser(message, delay, playerId, storeErrorCod
 	addPlayerEvent(sendStoreError, delay, playerId, storeErrorCode, message)
 end
 
+-- 0xE8 GETOFFERDESCRIPTION, 15.40 (client.exe 140684d70): u32 offer. Answered with 0xEA (u32 offer, string16).
 local function parseGetOfferDescription(playerId, msg)
-	msg:getU32()
+	local offerId = msg:getU32()
+	local player = Player(playerId)
+	if not player then
+		return
+	end
+
+	local offer = GameStore.getOfferById(offerId)
+	if not offer then
+		return
+	end
+	local description = offer.description
+	if not description or description == "" then
+		description = GameStore.getDefaultDescription(offer.type, offer.count)
+	end
+	sendOfferDescription(player, offerId, description or "")
 end
 
+-- 0xE9 STOREEVENT, 15.40 (client.exe 140686700): u8 event, then by the type of the open dialog (0xE1 type):
+-- 0: u32 only in the dialog of type 2; 1: string16; 2: u8; 3: u32 only in the dialog of type 6; other: nothing.
+-- The type is the one of the pending purchase (GameStore.getPendingDialogType).
+-- ASSUMED(15.40): what each event means (see GameStore.StoreEvents).
 local function parseStoreEvent(playerId, msg)
+	local player = Player(playerId)
+	local dialogType = player and GameStore.getPendingDialogType(player) or nil
 	local eventType = msg:getByte()
-	if eventType == 0 or eventType == 3 then
-		msg:getU32()
+	local value
+	if eventType == 0 then
+		if dialogType == GameStore.PurchaseDataTypes.WORLD_TRANSFER then
+			value = msg:getU32()
+		end
 	elseif eventType == 1 then
-		msg:getString()
+		value = msg:getString()
 	elseif eventType == 2 then
-		msg:getByte()
+		value = msg:getByte()
+	elseif eventType == 3 then
+		if dialogType == GameStore.PurchaseDataTypes.TEXT then
+			value = msg:getU32()
+		end
 	end
+
+	if player then
+		GameStore.concludeStoreEvent(player, eventType, value)
+	end
+end
+
+-- 0xEC SETHIRELINGNAME, 15.40 (client.exe 140685820): string16 name, u32, u32 (the two u32 of the 0xDB)
+local function parseSetHirelingName(playerId, msg)
+	local name = msg:getString()
+	local offerId = msg:getU32()
+	local hirelingId = msg:getU32()
+	local player = Player(playerId)
+	if player then
+		GameStore.concludeHirelingNameChange(player, name, offerId, hirelingId)
+	end
+end
+
+-- 0xC9 GETTRANSACTIONDETAILS, 15.40 (client.exe 140684d70): u32 transaction (the id sent in 0xFD).
+-- Answered with 0xCB. Only coins sold or bought on the Market have details (store_history_market): one row each,
+-- so the answer is always the form of one transaction.
+local function parseGetTransactionDetails(playerId, msg)
+	local transactionId = msg:getU32()
+	local player = Player(playerId)
+	if not player then
+		return
+	end
+
+	local resultId = db.storeQuery("SELECT h.`time`, h.`description`, h.`coin_amount`, m.`character_name`, m.`coins`, m.`piece_price`, m.`total_price` FROM `store_history` h INNER JOIN `store_history_market` m ON m.`history_id` = h.`id` WHERE h.`id` = " .. transactionId .. " AND h.`account_id` = " .. player:getAccountId())
+	if not resultId then
+		return addPlayerEvent(sendStoreError, 250, playerId, GameStore.StoreErrors.STORE_ERROR_HISTORY, "No transaction details available for this transaction.")
+	end
+
+	local sold = Result.getNumber(resultId, "coin_amount") < 0
+	local coins = Result.getNumber(resultId, "coins")
+	local totalPrice = Result.getNumber(resultId, "total_price")
+	local details = {
+		time = Result.getNumber(resultId, "time"),
+		description = Result.getString(resultId, "description"),
+		character = Result.getString(resultId, "character_name"),
+		coins = sold and -coins or coins,
+		piecePrice = Result.getNumber(resultId, "piece_price"),
+		gold = sold and totalPrice or -totalPrice,
+	}
+	Result.free(resultId)
+	sendTransactionDetails(playerId, transactionId, details)
 end
 
 local function parseRequestStoreOffersTail(oldProtocol, msg)
@@ -71,7 +147,10 @@ local function onRecvbyte(player, msg, byte)
 		return false
 	end
 
-	if player:isUIExhausted(250) then
+	-- the answers of a Store dialog (0xC9 transaction details, 0xE9 dialog event, 0xEC hireling name) are not
+	-- throttled: the client waits for the answer, and a dropped one would leave its window open
+	local isDialogAnswer = byte == GameStore.RecivedPackets.C_GetTransactionDetails or byte == GameStore.RecivedPackets.C_StoreEvent or byte == GameStore.RecivedPackets.C_ParseHirelingName
+	if not isDialogAnswer and player:isUIExhausted(250) then
 		player:sendCancelMessage("You are exhausted.")
 		return true
 	end
@@ -80,6 +159,10 @@ local function onRecvbyte(player, msg, byte)
 
 	if byte == GameStore.RecivedPackets.C_GetOfferDescription then
 		parseGetOfferDescription(playerId, msg)
+	elseif byte == GameStore.RecivedPackets.C_GetTransactionDetails then
+		parseGetTransactionDetails(playerId, msg)
+	elseif byte == GameStore.RecivedPackets.C_ParseHirelingName then
+		parseSetHirelingName(playerId, msg)
 	elseif byte == GameStore.RecivedPackets.C_StoreEvent then
 		parseStoreEvent(playerId, msg)
 	elseif byte == GameStore.RecivedPackets.C_TransferCoins then
@@ -296,6 +379,8 @@ local function parseBuyStoreOffer(playerId, msg)
 			and offer.type ~= GameStore.OfferTypes.OFFER_TYPE_HIRELING_SEXCHANGE
 			and offer.type ~= GameStore.OfferTypes.OFFER_TYPE_HIRELING_SKILL
 			and offer.type ~= GameStore.OfferTypes.OFFER_TYPE_HIRELING_OUTFIT
+			and offer.type ~= GameStore.OfferTypes.OFFER_TYPE_WORLD_TRANSFER
+			and offer.type ~= GameStore.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE
 			and not offer.id
 		)
 	then
@@ -399,6 +484,10 @@ local function parseBuyStoreOffer(playerId, msg)
 			GameStore.processHirelingSkillPurchase(player, offer)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_HIRELING_OUTFIT then
 			GameStore.processHirelingOutfitPurchase(player, offer)
+		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_WORLD_TRANSFER then
+			GameStore.processWorldTransferPurchase(player, offer)
+		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE then
+			GameStore.processMainCharacterChangePurchase(player, offer)
 		else
 			-- This should never happen by our convention, but just in case the guarding condition is messed up...
 			error({ code = 0, message = "This offer is unavailable [2]" })
@@ -427,7 +516,7 @@ local function parseBuyStoreOffer(playerId, msg)
 		end
 	end
 	local configure = useOfferConfigure(offer.type)
-	if configure ~= GameStore.ConfigureOffers.SHOW_CONFIGURE then
+	if configure ~= GameStore.ConfigureOffers.SHOW_CONFIGURE and not isPaidOnAnswer(offer.type) then
 		local paid
 		if payWithTokens then
 			paid = player:makeCosmeticTokenTransaction(offer, offerPrice)
@@ -477,6 +566,8 @@ parsing.fuzzySearchOffer = fuzzySearchOffer
 parsing.onRecvbyte = onRecvbyte
 parsing.parseGetOfferDescription = parseGetOfferDescription
 parsing.parseStoreEvent = parseStoreEvent
+parsing.parseSetHirelingName = parseSetHirelingName
+parsing.parseGetTransactionDetails = parseGetTransactionDetails
 parsing.parseTransferableCoins = parseTransferableCoins
 parsing.parseOpenStore = parseOpenStore
 parsing.parseRequestStoreOffers = parseRequestStoreOffers

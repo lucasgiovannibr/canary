@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <modules>
 	<!-- GameStore -->
+	<!-- 0xC9 transaction details and 0xEC hireling name (15.40) -->
+	<module type="recvbyte" byte="201" script="gamestore/gamestore.lua"/>
 	<module type="recvbyte" byte="232" script="gamestore/gamestore.lua"/>
 	<module type="recvbyte" byte="233" script="gamestore/gamestore.lua"/>
+	<module type="recvbyte" byte="236" script="gamestore/gamestore.lua"/>
 	<module type="recvbyte" byte="239" script="gamestore/gamestore.lua"/>
 	<module type="recvbyte" byte="250" delay="600" script="gamestore/gamestore.lua"/>
 	<module type="recvbyte" byte="251" script="gamestore/gamestore.lua"/>
