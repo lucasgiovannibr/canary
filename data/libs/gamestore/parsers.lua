@@ -304,11 +304,17 @@ local function parseBuyStoreOffer(playerId, msg)
 
 	-- At this point the purchase is assumed to be formatted correctly
 	local purchaseExpCount = playerKV:get(GameStore.Kv.expBoostCount) or 0
-	local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.ExpBoostValues[purchaseExpCount] or offer.price
+	local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.ExpBoostValues[purchaseExpCount] or GameStore.getOfferPrice(offer)
 	local offerCoinType = offer.coinType
 	if offer.type == GameStore.OfferTypes.OFFER_TYPE_NAMECHANGE and player:kv():get("namelock") then
 		offerPrice = 0
 	end
+	-- the sale ended while its page was open: nothing is charged and the page is sent again with the new price
+	if GameStore.isAboveShownPrice(player, offer, offerPrice) then
+		queueSendStoreAlertToUser(GameStore.SALE_ENDED_MESSAGE, 250, playerId)
+		return addPlayerEvent(GameStore.resendPage, 300, playerId, offer.id)
+	end
+
 	-- Check if offer can be honored
 	local payWithTokens = productType == GameStore.CosmeticTokens.ProductType
 	if payWithTokens then

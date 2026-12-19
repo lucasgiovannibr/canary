@@ -143,6 +143,9 @@ GameStore.StoreErrors = {
 	STORE_ERROR_INFORMATION = 4,
 }
 
+-- a sale ended between the page the player sees and the purchase; ASSUMED(15.40): the official wording is not known
+GameStore.SALE_ENDED_MESSAGE = "The sale of this product has ended. Your purchase has been cancelled."
+
 GameStore.ServiceTypes = {
 	SERVICE_STANDERD = 0,
 	SERVICE_OUTFITS = 3,

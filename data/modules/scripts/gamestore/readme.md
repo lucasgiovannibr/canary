@@ -112,9 +112,13 @@ cannot be received (for example, an outfit the character already owns).
 ## Examples of the states
 
 `examples.lua` puts states (new, sale, timed, unavailable) over offers of the catalog without editing their files.
-`enabled = false` turns all of them off. A sale needs `price` and `validUntil` (last day, as a day of the month); the price
-of the catalog becomes the old price. When the day passes, only the sale mark disappears: the lower price stays until the
-example is removed.
+`enabled = false` turns all of them off. A sale needs `price` and `validUntil`; the price of the catalog becomes the old price.
+
+## Sales
+
+An offer in `STATE_SALE` needs `basePrice` (old price), a lower `price` and `validUntil`, the last day of the sale: a date
+(`"2026-12-31"`) or a day of the month (the sale comes back every month; 31 = always on). After the last day the offer is
+shown and charged at `basePrice`, without restarting the server (`GameStore.getOfferPrice`).
 
 ## Additional tips
 

@@ -84,8 +84,9 @@ db = {
 		return "'" .. text .. "'"
 	end,
 }
-function addPlayerEvent(callback, _, ...)
-	callback(...)
+-- like data/modules/lib/modules.lua: the callback gets the player, not the id
+function addPlayerEvent(callback, _, playerId, ...)
+	callback(Player(playerId), ...)
 end
 
 -- NetworkMessage with the real bytes
@@ -309,6 +310,8 @@ local function readPage(data)
 			number(1)
 		end
 		number(1)
+	elseif page.name == "Search" then
+		number(1) -- too many results
 	end
 	assert(at == #data + 1, string.format("%s: %d bytes left", page.name, #data + 1 - at))
 	return page
@@ -451,6 +454,178 @@ for _, change in ipairs({ { slots = 1999 }, { capacity = 1999 }, { coins = 59 } 
 	local before = current.coins
 	ok, alert = buy("Hunting Supplies Bundle")
 	assert(not ok and alert and #current.inbox == 0 and current.prey == 0 and current.coins == before, tostring(alert))
+end
+
+-- end of a sale: the clock is moved, the server is not restarted
+local realTime, realDate = os.time, os.date
+local function at(year, month, day, hour)
+	local now = realTime({ year = year, month = month, day = day, hour = hour or 12, min = 0, sec = 0 })
+	os.time = function(date)
+		return date and realTime(date) or now
+	end
+	os.date = function(format, time)
+		return realDate(format, time or now)
+	end
+end
+local function sale(name)
+	return GameStore.getOffersByName(name)[1]
+end
+local function shown(name)
+	local page = category("Bundles").offers[name].quantities[1]
+	local homePage = capture("home", function()
+		sendHomePage(1)
+	end).offers[name].quantities[1]
+	assert(page.price == homePage.price and page.state == homePage.state and page.validUntil == homePage.validUntil)
+	return page
+end
+local packetDumpDir = packetDir
+packetDir = nil
+local archerOffer = sale("Archer Bundle")
+local function check(text, onSale)
+	current = newPlayer(1500)
+	local page = shown("Archer Bundle")
+	assert(page.price == (onSale and 1200 or 1500), text .. ": price shown " .. page.price)
+	assert(page.state == (onSale and S.STATE_SALE or S.STATE_NONE), text .. ": state")
+	if onSale then
+		assert(page.validUntil >= os.time() and page.basePrice == 1500, text .. ": end of the sale")
+	end
+	assert(GameStore.isOnSale(archerOffer) == onSale, text .. ": button of the Store")
+	local bought, reason = buy("Archer Bundle")
+	assert(bought, reason)
+	assert(current.coins == 1500 - page.price, text .. ": charged another price")
+	assert(history[1]:find("-" .. page.price .. ",", 1, true), text .. ": history " .. history[1])
+	-- only the coins of the sale price: enough during the sale, refused after it
+	current = newPlayer(1200)
+	bought = buy("Archer Bundle")
+	assert((bought == true) == onSale and current.coins == (onSale and 0 or 1200), text .. ": 1200 coins")
+end
+archerOffer.validUntil = "2026-12-20"
+at(2026, 12, 20, 23)
+check("last hour of the date", true)
+at(2026, 12, 21, 0)
+check("day after the date", false)
+at(2027, 1, 1)
+check("next month, with a date", false)
+archerOffer.validUntil = 20
+at(2026, 12, 20, 23)
+check("last hour of the day of the month", true)
+at(2026, 12, 21, 0)
+check("after the day of the month", false)
+at(2027, 1, 1)
+check("next month, with a day", true)
+archerOffer.validUntil = 31
+at(2027, 2, 28, 23)
+check("31 in a short month", true)
+os.time, os.date = realTime, realDate
+
+-- midnight with the page open: the purchase is refused, nothing is charged and the page comes again with the new price
+local function pageAfter()
+	local page
+	for _, packet in ipairs(packets) do
+		page = packet:byte(1) == 0xFC and readPage(packet) or page
+	end
+	return page
+end
+for _, open in ipairs({
+	function()
+		sendShowStoreOffers(1, GameStore.getCategoryByName("Bundles"))
+	end,
+	function()
+		sendHomePage(1)
+	end,
+	function()
+		sendShowStoreOffers(1, { name = "Search", offers = { archerOffer } })
+	end,
+}) do
+	archerOffer.validUntil = "2026-12-20"
+	at(2026, 12, 20, 23)
+	current = newPlayer(5000)
+	open()
+	at(2026, 12, 21, 0)
+	local bought, reason = buy("Archer Bundle")
+	assert(not bought and reason == GameStore.SALE_ENDED_MESSAGE, tostring(reason))
+	assert(current.coins == 5000 and next(current.outfits) == nil and #current.inbox == 0 and #history == 0)
+	local page = assert(pageAfter(), "the page was not sent again")
+	assert(page.offers["Archer Bundle"].quantities[1].price == 1500 and page.offers["Archer Bundle"].quantities[1].state == S.STATE_NONE)
+	assert(page.name == "Home" or page.redirect == archerOffer.id, "the product is chosen again")
+	if packetDumpDir and page.name == "Bundles" then
+		local out = {}
+		for _, packet in ipairs(packets) do
+			local code = packet:byte(1)
+			if code == 0xE0 or code == 0xFC or code == 0xEA then
+				out[#out + 1] = packet
+			end
+		end
+		local file = assert(io.open(packetDumpDir .. "/saleended.hex", "wb"))
+		file:write((table.concat(out):gsub(".", function(c)
+			return string.format("%02x", c:byte())
+		end)))
+		file:close()
+	end
+	-- now the player saw the new price: the purchase goes through
+	bought, reason = buy("Archer Bundle")
+	assert(bought and current.coins == 3500, tostring(reason))
+end
+
+-- midnight with the dialog of a hireling open
+local hireling = { name = "Old", active = 0, sex = 0, looktype = 0 }
+hireling.getId = function()
+	return 7
+end
+hireling.getName = function(self)
+	return self.name
+end
+HIRELING_SEX = HIRELING_SEX or { FEMALE = 1, MALE = 2 }
+HIRELING_OUTFIT_DEFAULT = HIRELING_OUTFIT_DEFAULT or { male = 1, female = 2 }
+for _, case in ipairs({
+	function(offer)
+		GameStore.processHirelingChangeSexPurchase(current, offer)
+	end,
+	function(offer)
+		GameStore.processHirelingChangeNamePurchase(current, offer, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE, "new name")
+	end,
+}) do
+	local offer = { id = 900001, name = "Hireling", coinType = archerOffer.coinType, state = S.STATE_SALE, price = 10, basePrice = 20, validUntil = "2026-12-20" }
+	local choose, data, said
+	GameStore.canUseHirelingName = function()
+		return { ability = true }
+	end
+	at(2026, 12, 20, 23)
+	current = newPlayer(100)
+	current.sendHirelingSelectionModal = function(_, _, _, callback, callbackData)
+		choose, data = callback, callbackData
+	end
+	current.findHirelingLamp = function() end
+	current.showInfoModal = function(_, _, message)
+		said = message
+	end
+	case(offer)
+	at(2026, 12, 21, 0)
+	choose(1, data, hireling)
+	assert(said == GameStore.SALE_ENDED_MESSAGE and current.coins == 100 and hireling.name == "Old" and hireling.sex == 0, tostring(said))
+	case(offer)
+	choose(1, data, hireling)
+	assert(current.coins == 80, "new price after the new request")
+	hireling.name, hireling.sex = "Old", 0
+end
+
+-- other offers of the same page are not affected, and a sale that begins charges less than shown
+at(2026, 12, 20, 23)
+current = newPlayer(5000)
+sendShowStoreOffers(1, GameStore.getCategoryByName("Bundles"))
+at(2026, 12, 21, 0)
+assert(buy("Frost Bundle") and current.coins == 3500)
+current = newPlayer(1200)
+sendShowStoreOffers(1, GameStore.getCategoryByName("Bundles"))
+at(2026, 12, 20, 12)
+assert(buy("Archer Bundle") and current.coins == 0)
+os.time, os.date = realTime, realDate
+archerOffer.validUntil = 31
+
+-- a sale without end, with a wrong date or without discount does not load
+for _, wrong in ipairs({ {}, { validUntil = "31/12/2026" }, { validUntil = 31, price = 10 }, { validUntil = 31, basePrice = false } }) do
+	local offer = { name = "x", state = S.STATE_SALE, price = wrong.price or 5, basePrice = wrong.basePrice == nil and 10 or wrong.basePrice, validUntil = wrong.validUntil }
+	assert(not pcall(GameStore.checkSale, offer))
 end
 
 print("test_gamestore_bundles: ok")

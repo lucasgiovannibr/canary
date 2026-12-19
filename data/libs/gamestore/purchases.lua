@@ -6,6 +6,11 @@ local sendStorePurchaseSuccessful = senders.sendStorePurchaseSuccessful
 local sendRequestPurchaseData = senders.sendRequestPurchaseData
 local sendUpdatedStoreBalances = senders.sendUpdatedStoreBalances
 
+-- price: the one when the purchase began; true when a sale ended while its dialog was open
+local function hasPriceRisen(offer, price)
+	return GameStore.getOfferPrice(offer) > price
+end
+
 local function processItemPurchase(player, offerId, offerCount, movable, setOwner)
 	local canReceive, errorMsg = player:canReceiveStoreItems(offerId, offerCount)
 	if not canReceive then
@@ -314,7 +319,7 @@ local function processNameChangePurchase(player, offer, productType, newName)
 		local message
 		if not namelockReason then
 			player:makeCoinTransaction(offer)
-			message = string.format("You have purchased %s for %d coins.", offer.name, offer.price)
+			message = string.format("You have purchased %s for %d coins.", offer.name, GameStore.getOfferPrice(offer))
 		else
 			message = "Your character has been renamed successfully."
 		end
@@ -406,7 +411,7 @@ local function processHirelingPurchase(player, offer, productType, hirelingName,
 end
 
 -- Hireling Helpers
-local function HandleHirelingNameChange(playerId, offer, newHirelingName)
+local function HandleHirelingNameChange(playerId, offer, price, newHirelingName)
 	local player = Player(playerId)
 	if not player then
 		return
@@ -426,6 +431,10 @@ local function HandleHirelingNameChange(playerId, offer, newHirelingName)
 			return playerInFunction:showInfoModal("Error", "Your hireling must be inside his/her lamp.")
 		end
 
+		if hasPriceRisen(data.offer, data.price) then
+			return playerInFunction:showInfoModal("Error", GameStore.SALE_ENDED_MESSAGE)
+		end
+
 		local oldName = hireling.name
 		hireling.name = data.newHirelingName
 
@@ -441,7 +450,7 @@ local function HandleHirelingNameChange(playerId, offer, newHirelingName)
 		sendUpdatedStoreBalances(playerIdInFunction)
 	end
 
-	player:sendHirelingSelectionModal("Choose a Hireling", "Select a hireling below", functionCallback, { offer = offer, newHirelingName = newHirelingName })
+	player:sendHirelingSelectionModal("Choose a Hireling", "Select a hireling below", functionCallback, { offer = offer, price = price, newHirelingName = newHirelingName })
 end
 
 local function processHirelingChangeNamePurchase(player, offer, productType, newHirelingName)
@@ -465,13 +474,13 @@ local function processHirelingChangeNamePurchase(player, offer, productType, new
 		local message = "Close the store window to select which hireling should be renamed to " .. newHirelingName
 		local playerId = player:getId()
 		addPlayerEvent(sendStorePurchaseSuccessful, 200, playerId, message)
-		addPlayerEvent(HandleHirelingNameChange, 550, playerId, offer, newHirelingName)
+		addPlayerEvent(HandleHirelingNameChange, 550, playerId, offer, GameStore.getOfferPrice(offer), newHirelingName)
 	else
 		return addPlayerEvent(sendRequestPurchaseData, 250, player:getId(), offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE)
 	end
 end
 
-local function HandleHirelingSexChange(playerId, offer)
+local function HandleHirelingSexChange(playerId, offer, price)
 	local player = Player(playerId)
 	if not player then
 		return
@@ -489,6 +498,10 @@ local function HandleHirelingSexChange(playerId, offer)
 
 		if hireling.active > 0 then
 			return playerInFunction:showInfoModal("Error", "Your hireling must be inside his/her lamp.")
+		end
+
+		if hasPriceRisen(data.offer, data.price) then
+			return playerInFunction:showInfoModal("Error", GameStore.SALE_ENDED_MESSAGE)
 		end
 
 		if not playerInFunction:makeCoinTransaction(data.offer, hireling:getName()) then
@@ -513,7 +526,7 @@ local function HandleHirelingSexChange(playerId, offer)
 		sendUpdatedStoreBalances(playerIdInFunction)
 	end
 
-	player:sendHirelingSelectionModal("Choose a Hireling", "Select a hireling below", functionCallback, { offer = offer })
+	player:sendHirelingSelectionModal("Choose a Hireling", "Select a hireling below", functionCallback, { offer = offer, price = price })
 end
 
 local function processHirelingChangeSexPurchase(player, offer)
@@ -527,7 +540,7 @@ local function processHirelingChangeSexPurchase(player, offer)
 	local message = "Close the store window to select which hireling should have the sex changed."
 	local playerId = player:getId()
 	addPlayerEvent(sendStorePurchaseSuccessful, 200, playerId, message)
-	addPlayerEvent(HandleHirelingSexChange, 550, playerId, offer)
+	addPlayerEvent(HandleHirelingSexChange, 550, playerId, offer, GameStore.getOfferPrice(offer))
 end
 
 local function processHirelingSkillPurchase(player, offer)

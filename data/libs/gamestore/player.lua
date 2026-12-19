@@ -288,18 +288,19 @@ local function makeCoinTransaction(self, offer, desc)
 		playerKV:set(GameStore.Kv.expBoostCount, expBoostCount + 1)
 	end
 
-	if offer.coinType == GameStore.CoinType.Coin and self:canRemoveCoins(offer.price) then
-		op = self:removeCoinsBalance(offer.price)
-	elseif offer.coinType == GameStore.CoinType.Transferable and self:canPayForOffer(offer.price, offer.coinType, offer.transferableOnly) then
+	local price = GameStore.getOfferPrice(offer)
+	if offer.coinType == GameStore.CoinType.Coin and self:canRemoveCoins(price) then
+		op = self:removeCoinsBalance(price)
+	elseif offer.coinType == GameStore.CoinType.Transferable and self:canPayForOffer(price, offer.coinType, offer.transferableOnly) then
 		if offer.transferableOnly then
-			op = self:removeTransferableCoinsBalance(offer.price)
+			op = self:removeTransferableCoinsBalance(price)
 		else
-			op = removeCombinedCoinsBalance(self, offer.price)
+			op = removeCombinedCoinsBalance(self, price)
 		end
 	end
 
 	if op then
-		GameStore.insertHistory(self:getAccountId(), GameStore.HistoryTypes.HISTORY_TYPE_NONE, desc, offer.price * -1, offer.coinType)
+		GameStore.insertHistory(self:getAccountId(), GameStore.HistoryTypes.HISTORY_TYPE_NONE, desc, price * -1, offer.coinType)
 	end
 
 	return op

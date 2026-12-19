@@ -186,6 +186,10 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 		msg:addU16(0) -- Collection Name
 	end
 
+	GameStore.rememberPage(player, category.offers or {}, function(id, offerId)
+		senders.sendShowStoreOffers(id, category, offerId)
+	end)
+
 	if not category.offers then
 		msg:addU16(0) -- Disable reasons
 		msg:addU16(0) -- Offers
@@ -270,7 +274,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 
 				msg:addU32(off.id)
 				msg:addU16(off.count or off.charges)
-				msg:addU32(xpBoostPrice or nameLockPrice or off.price)
+				msg:addU32(xpBoostPrice or nameLockPrice or GameStore.getOfferPrice(off))
 				msg:addByte(off.coinType or 0x00)
 
 				msg:addByte((off.disabledReadonIndex ~= nil) and 1 or 0)
@@ -280,22 +284,12 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 					off.disabledReadonIndex = nil -- Reseting the table to nil disable reason
 				end
 
-				if off.state then
-					if off.state == GameStore.States.STATE_SALE then
-						local daySub = off.validUntil - os.date("*t").day
-						if daySub >= 0 then
-							msg:addByte(off.state)
-							msg:addU32(os.time() + daySub * 86400)
-							msg:addU32(off.basePrice)
-							haveSaleOffer = 1
-						else
-							msg:addByte(GameStore.States.STATE_NONE)
-						end
-					else
-						msg:addByte(off.state)
-					end
-				else
-					msg:addByte(GameStore.States.STATE_NONE)
+				local state = GameStore.getOfferState(off)
+				msg:addByte(state)
+				if state == GameStore.States.STATE_SALE then
+					msg:addU32(GameStore.getSaleEnd(off))
+					msg:addU32(off.basePrice)
+					haveSaleOffer = 1
 				end
 				if not oldProtocol and player:getClient().version >= 1540 then
 					-- 15.40: after the state, a bool (assumed: the offer can be paid with Cosmetic Tokens)
@@ -377,38 +371,20 @@ local function sendShowStoreOffersOnOldProtocol(playerId, category)
 			end
 
 			name = name .. (offer.name or "Something Special")
-			local newPrice = nil
-			if offer.state == GameStore.States.STATE_SALE then
-				local daySub = offer.validUntil - os.sdate("*t").day
-				if daySub < 0 then
-					newPrice = offer.basePrice
-				end
-			end
-
 			local disabled, disabledReason = player:canBuyOffer(offer).disabled, player:canBuyOffer(offer).disabledReason
 			local playerKV = player:kv()
 			local purchaseExpCount = playerKV:get(GameStore.Kv.expBoostCount) or 0
-			local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.ExpBoostValues[purchaseExpCount] or (newPrice or offer.price or 0xFFFF)
+			local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.ExpBoostValues[purchaseExpCount] or (GameStore.getOfferPrice(offer) or 0xFFFF)
 			msg:addU32(offer.id and offer.id or 0xFFFF)
 			msg:addString(name, "sendShowStoreOffersOnOldProtocol - name")
 			msg:addString(offer.description or GameStore.getDefaultDescription(offer.type, offer.count), "sendShowStoreOffersOnOldProtocol - offer.description or GameStore.getDefaultDescription(offer.type, offer.count)")
 			msg:addU32(offerPrice)
-			if offer.state then
-				if offer.state == GameStore.States.STATE_SALE then
-					local daySub = offer.validUntil - os.sdate("*t").day
-					if daySub >= 0 then
-						msg:addByte(offer.state)
-						msg:addU32(os.stime() + daySub * 86400)
-						msg:addU32(offer.basePrice)
-						haveSaleOffer = 1
-					else
-						msg:addByte(GameStore.States.STATE_NONE)
-					end
-				else
-					msg:addByte(offer.state)
-				end
-			else
-				msg:addByte(GameStore.States.STATE_NONE)
+			local state = GameStore.getOfferState(offer)
+			msg:addByte(state)
+			if state == GameStore.States.STATE_SALE then
+				msg:addU32(GameStore.getSaleEnd(offer))
+				msg:addU32(offer.basePrice)
+				haveSaleOffer = 1
 			end
 
 			msg:addByte(disabled)
@@ -619,6 +595,9 @@ local function sendHomePage(playerId)
 
 	local disableReasons = {}
 	local homeOffers = getHomeOffers(player:getId())
+	GameStore.rememberPage(player, homeOffers, function(id)
+		senders.sendHomePage(id)
+	end)
 	for _, offer in pairs(homeOffers) do
 		local canBuy = player:canBuyOffer(offer)
 		if canBuy.disabled == 1 then
@@ -644,7 +623,7 @@ local function sendHomePage(playerId)
 	for _, offer in pairs(homeOffers) do
 		local playerKV = player:kv()
 		local purchaseExpCount = playerKV:get(GameStore.Kv.expBoostCount) or 0
-		local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.ExpBoostValues[purchaseExpCount] or offer.price
+		local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.ExpBoostValues[purchaseExpCount] or GameStore.getOfferPrice(offer)
 		if offer.type == GameStore.OfferTypes.OFFER_TYPE_NAMECHANGE and player:kv():get("namelock") then
 			offerPrice = 0
 		end
@@ -664,24 +643,12 @@ local function sendHomePage(playerId)
 		end
 
 		local official1540 = player:getClient().version >= 1540
-		if offer.state then
-			if offer.state == GameStore.States.STATE_SALE then
-				local daySub = offer.validUntil - os.date("*t").day
-				if daySub >= 0 then
-					msg:addByte(offer.state)
-					if official1540 then
-						-- 15.40: the sale state is followed by the end of the sale and the base price
-						msg:addU32(os.time() + daySub * 86400)
-						msg:addU32(offer.basePrice or offerPrice)
-					end
-				else
-					msg:addByte(GameStore.States.STATE_NONE)
-				end
-			else
-				msg:addByte(offer.state)
-			end
-		else
-			msg:addByte(GameStore.States.STATE_NONE)
+		local state = GameStore.getOfferState(offer)
+		msg:addByte(state)
+		if state == GameStore.States.STATE_SALE and official1540 then
+			-- 15.40: the sale state is followed by the end of the sale and the base price
+			msg:addU32(GameStore.getSaleEnd(offer))
+			msg:addU32(offer.basePrice)
 		end
 		if official1540 then
 			msg:addByte(offer.cosmeticTokens and 1 or 0)

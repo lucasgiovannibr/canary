@@ -1,5 +1,5 @@
 -- Packet 0x19 (15.40, two bools): flags "sale" and "new" over the Store button of the client.
--- Sale: some offer in state SALE that has not expired (same rule the Store pages use, validUntil = day of the month);
+-- Sale: some offer in state SALE that has not expired (GameStore.isOnSale, the rule of the Store pages);
 -- new: some offer in state NEW.
 local PACKET_STORE_BUTTON_INDICATORS = 0x19
 
@@ -17,12 +17,11 @@ local DEEPLINK_SERVICE_TYPE = 0
 
 local function getStoreButtonIndicators()
 	local isSale, isNew = false, false
-	local today = tonumber(os.date("*t").day)
 	for _, category in ipairs(GameStore and GameStore.Categories or {}) do
 		for _, offer in ipairs(category.offers or {}) do
 			if offer.state == GameStore.States.STATE_NEW then
 				isNew = true
-			elseif offer.state == GameStore.States.STATE_SALE and offer.validUntil and offer.validUntil - today >= 0 then
+			elseif GameStore.isOnSale(offer) then
 				isSale = true
 			end
 		end
@@ -32,12 +31,11 @@ end
 
 -- the first offer on sale (same rule as above), else the first new one
 local function getFeaturedOfferId()
-	local today = tonumber(os.date("*t").day)
 	local newOfferId
 	for _, category in ipairs(GameStore and GameStore.Categories or {}) do
 		for _, offer in ipairs(category.offers or {}) do
 			if type(offer.id) == "number" and offer.id > 0 then
-				if offer.state == GameStore.States.STATE_SALE and offer.validUntil and offer.validUntil - today >= 0 then
+				if GameStore.isOnSale(offer) then
 					return offer.id
 				elseif offer.state == GameStore.States.STATE_NEW and not newOfferId then
 					newOfferId = offer.id

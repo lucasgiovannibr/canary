@@ -2,7 +2,8 @@
 -- enabled = false turns all of them off and brings back the prices and states of the catalog.
 --   offer, count: which offer (name and, when sold in more than one amount, the amount)
 --   state: STATE_NEW, STATE_SALE (needs price, lower than the one of the catalog) or STATE_TIMED
---   validUntil: last day of the sale, as a day of the month (31 = always on)
+--   validUntil: last day of the sale: a date ("2026-12-31") or a day of the month, for a sale that comes back every
+--     month (31 = always on). After it the offer goes back to the price of the catalog by itself
 --   disabledReason: the offer is shown greyed out, with this text
 --   home: also shown on the Home page
 return {

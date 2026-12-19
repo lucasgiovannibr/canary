@@ -31,7 +31,7 @@ return {
 			name = "Archer Bundle",
 			price = 1200,
 			basePrice = 1500,
-			validUntil = 31, -- day of the month
+			validUntil = 31, -- day of the month, or a date such as "2026-12-31"
 			group = "Cosmetics",
 			products = {
 				{ offer = "Full Armoured Archer Outfit" },

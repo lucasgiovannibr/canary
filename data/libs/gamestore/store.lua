@@ -152,12 +152,10 @@ local function applyExamples(examples)
 			error(string.format("Store example: there is no offer %s", tostring(example.offer)))
 		end
 		if example.state == GameStore.States.STATE_SALE then
-			if not example.price or example.price >= offer.price or not example.validUntil then
-				error(string.format("Store example: the sale of %s needs validUntil and a price below %d", offer.name, offer.price))
-			end
-			offer.basePrice, offer.price, offer.validUntil = offer.price, example.price, example.validUntil
+			offer.basePrice, offer.price, offer.validUntil = offer.price, example.price or offer.price, example.validUntil
 		end
 		offer.state = GameStore.resolveState(example.state or offer.state, offer.name)
+		GameStore.checkSale(offer)
 		offer.home = example.home or offer.home
 		if example.disabledReason then
 			offer.disabled, offer.disabledReason = true, example.disabledReason
@@ -308,6 +306,89 @@ local function resolveState(state, context)
 	error(message .. ": " .. tostring(state))
 end
 
+-- Last second of a sale. validUntil: a date "2026-12-31" (the sale ends for good) or a day of the month (the sale
+-- comes back every month from day 1 to that day; 31 = always on).
+local function getSaleEnd(offer)
+	local validUntil = offer.validUntil
+	if type(validUntil) == "string" then
+		local year, month, day = validUntil:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+		if not year then
+			return nil
+		end
+		return os.time({ year = tonumber(year), month = tonumber(month), day = tonumber(day), hour = 23, min = 59, sec = 59 })
+	elseif type(validUntil) == "number" then
+		local today = os.date("*t")
+		return os.time({ year = today.year, month = today.month, day = validUntil, hour = 23, min = 59, sec = 59 })
+	end
+	return nil
+end
+
+local function isOnSale(offer)
+	if offer.state ~= GameStore.States.STATE_SALE or not offer.basePrice then
+		return false
+	end
+	local saleEnd = getSaleEnd(offer)
+	return saleEnd ~= nil and os.time() <= saleEnd
+end
+
+-- the price to show and to charge: the sale price only while the sale lasts, then the base price again
+local function getOfferPrice(offer)
+	if offer.state == GameStore.States.STATE_SALE and offer.basePrice and not isOnSale(offer) then
+		return offer.basePrice
+	end
+	return offer.price
+end
+
+-- The page each player has on screen (by player id): the sale prices it shows and how to send it again. The buy packet
+-- does not carry a price, so this is how a purchase is never charged above what the player was seeing when a sale ends.
+local shownPages = {}
+
+local function rememberPage(player, offers, resend)
+	local prices = {}
+	for _, offer in ipairs(offers) do
+		-- the price of the XP Boost follows how many were bought, not the catalog
+		if isOnSale(offer) and offer.type ~= GameStore.OfferTypes.OFFER_TYPE_EXPBOOST then
+			prices[offer.id] = offer.price
+		end
+	end
+	shownPages[player:getId()] = { prices = prices, resend = resend }
+end
+
+-- whether price is above the one on the page of the player (only offers shown on sale can become more expensive)
+local function isAboveShownPrice(player, offer, price)
+	local page = shownPages[player:getId()]
+	local shown = page and page.prices[offer.id]
+	return shown ~= nil and price > shown
+end
+
+-- called by addPlayerEvent, which hands over the player and not its id
+local function resendPage(player, offerId)
+	local page = shownPages[player:getId()]
+	if page then
+		page.resend(player:getId(), offerId)
+	end
+end
+
+-- the state to show: none after the end of the sale
+local function getOfferState(offer)
+	if offer.state == GameStore.States.STATE_SALE and not isOnSale(offer) then
+		return GameStore.States.STATE_NONE
+	end
+	return offer.state or GameStore.States.STATE_NONE
+end
+
+local function checkSale(offer)
+	if offer.state ~= GameStore.States.STATE_SALE then
+		return
+	end
+	if type(offer.basePrice) ~= "number" or offer.price >= offer.basePrice then
+		error(string.format("The sale of %s needs a price below basePrice", tostring(offer.name)))
+	end
+	if not getSaleEnd(offer) then
+		error(string.format('The sale of %s needs validUntil: a date "YYYY-MM-DD" or a day of the month', tostring(offer.name)))
+	end
+end
+
 local function normalizeOffer(offer)
 	if type(offer.type) ~= "number" then
 		offer.type = GameStore.OfferTypes.OFFER_TYPE_NONE
@@ -329,6 +410,7 @@ local function normalizeOffer(offer)
 	end
 
 	offer.state = GameStore.resolveState(offer.state)
+	GameStore.checkSale(offer)
 
 	local description = offer.description
 	if description == nil or description == "" then
@@ -495,6 +577,14 @@ store.retrieveHistoryEntries = retrieveHistoryEntries
 store.getDefaultDescription = getDefaultDescription
 store.resolveState = resolveState
 store.normalizeOffer = normalizeOffer
+store.getSaleEnd = getSaleEnd
+store.isOnSale = isOnSale
+store.getOfferPrice = getOfferPrice
+store.getOfferState = getOfferState
+store.rememberPage = rememberPage
+store.isAboveShownPrice = isAboveShownPrice
+store.resendPage = resendPage
+store.checkSale = checkSale
 store.canUseHirelingName = canUseHirelingName
 store.canChangeToName = canChangeToName
 
