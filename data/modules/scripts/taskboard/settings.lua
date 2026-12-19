@@ -345,9 +345,9 @@ return function(api)
 	end
 
 	function api.isOtClient(player)
+		-- the OTClient logs in with the official OS value; it is told apart by the OTCR hello (client.otcr)
 		local client = player and type(player.getClient) == "function" and player:getClient()
-		local os = client and tonumber(client.os) or 0
-		return os >= 10 and os <= 12
+		return client ~= nil and client.otcr == true
 	end
 
 	function api.getDifficultyForLevel(level)

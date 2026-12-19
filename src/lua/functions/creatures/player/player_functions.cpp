@@ -3694,17 +3694,20 @@ int PlayerFunctions::luaPlayerIsPzLocked(lua_State* L) {
 
 /***
  * @function Player:getClient
- * @return {version:integer,versionString:string,os:integer}|nil
+ * @return {version:integer,versionString:string,os:integer,otcr:boolean}|nil
  */
 int PlayerFunctions::luaPlayerGetClient(lua_State* L) {
 	// player:getClient()
 	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 	if (player) {
-		lua_createtable(L, 0, 3);
+		lua_createtable(L, 0, 4);
 		Lua::setField(L, "version", player->getProtocolVersion());
 		const auto &client = player->getClient();
 		Lua::setField(L, "versionString", client ? client->getClientVersionString() : std::string {});
 		Lua::setField(L, "os", player->getOperatingSystem());
+		// OTClient Redemption: set by its hello after the login, not by the OS (the OTClient sends the official one)
+		Lua::pushBoolean(L, client && client->isOTCRClient());
+		lua_setfield(L, -2, "otcr");
 	} else {
 		lua_pushnil(L);
 	}

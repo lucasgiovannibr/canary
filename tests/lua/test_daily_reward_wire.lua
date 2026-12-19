@@ -99,7 +99,7 @@ local function makePlayer(version, streak, jokers, taken)
 		return false
 	end
 	function player:getClient()
-		return { version = version, os = 10 }
+		return { version = version, os = 10, otcr = true }
 	end
 	currentPlayer = player
 	return player

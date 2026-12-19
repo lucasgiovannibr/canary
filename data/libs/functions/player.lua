@@ -48,12 +48,15 @@ function Player.sendCancelMessage(self, message)
 	return self:sendTextMessage(MESSAGE_FAILURE, message)
 end
 
+-- The OTClient logs in with the official OS value and says who it is after the login (0x32 opcode 0 "OTCR");
+-- getClient().otcr is true from then on. Nothing changes for the official client.
 function Player.isUsingOtClient(self)
-	return self:getClient().os >= CLIENTOS_OTCLIENT_LINUX
+	local client = self:getClient()
+	return client ~= nil and client.otcr == true
 end
 
 function Player.isUsingOTCR(self)
-	return self:getClient().os >= CLIENTOS_OTCLIENT_LINUX and self:getClient().os < CLIENTOS_OTCLIENT_MAC
+	return self:isUsingOtClient()
 end
 
 function Player.sendExtendedOpcode(self, opcode, buffer)

@@ -135,6 +135,11 @@ public:
 		return protocolProfile;
 	}
 
+	// true after the OTClient hello (0x32 opcode 0 "OTCR"), see parseExtendedOpcode
+	[[nodiscard]] bool isOTCRClient() const {
+		return isOTCR;
+	}
+
 private:
 	ProtocolGame_ptr getThis() {
 		return std::static_pointer_cast<ProtocolGame>(shared_from_this());
@@ -564,6 +569,7 @@ private:
 	void sendFeatures();
 	// OTCR
 	void sendOTCRFeatures();
+	void resendOTCRVisibleData();
 	void sendAttachedEffect(const std::shared_ptr<Creature> &creature, uint16_t effectId);
 	void sendDetachEffect(const std::shared_ptr<Creature> &creature, uint16_t effectId);
 	void sendShader(const std::shared_ptr<Creature> &creature, const std::string &shaderName);
@@ -594,6 +600,7 @@ private:
 	void sendShapedPerkReshapeOffers(uint16_t weaponId, uint8_t level, uint8_t perkPosition, const std::vector<ShapedPerkOffer> &offers);
 
 	void sendClientLoginPreamble(OperatingSystem_t operatingSystem);
+	void sendExtendedOpcodeEnable();
 	void castViewerLogin(const std::string &name, const std::string &password, OperatingSystem_t operatingSystem);
 	void sendLivestreamViewerAppear(const std::shared_ptr<Player> &foundPlayer);
 	void syncLivestreamViewerOpenContainers(const std::shared_ptr<Player> &foundPlayer);

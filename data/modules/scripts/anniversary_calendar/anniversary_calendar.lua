@@ -179,7 +179,7 @@ end
 
 local function isOtClient(player)
 	local client = player:getClient()
-	return client.os >= CLIENTOS_OTCLIENT_LINUX and client.os <= CLIENTOS_OTCLIENT_MAC and client.version >= 1540
+	return client.otcr == true and client.version >= 1540
 end
 
 local function claimedDays(player)

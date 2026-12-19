@@ -1892,7 +1892,7 @@ local function elitePlayer(name, premium)
 			return 500
 		end,
 		getClient = function()
-			return { version = 1525, os = 10 }
+			return { version = 1525, os = 10, otcr = true }
 		end,
 		getGuid = function()
 			return 5

@@ -234,7 +234,7 @@ end
 ---@return boolean
 function BD.isWindowClient(player)
 	local client = player:getClient()
-	return client.os >= CLIENTOS_OTCLIENT_LINUX and client.os <= CLIENTOS_OTCLIENT_MAC and client.version >= 1540
+	return client.otcr == true and client.version >= 1540
 end
 
 ---@param players Player[]

@@ -117,8 +117,8 @@ local function isRewardPremium(player)
 end
 
 local function isOtClient(player)
-	local os = player:getClient().os
-	return os >= CLIENTOS_OTCLIENT_LINUX and os <= CLIENTOS_OTCLIENT_MAC
+	-- set by the OTClient hello after the login (0x32 opcode 0 "OTCR"), not by the OS
+	return player:getClient().otcr == true
 end
 
 function Player.getCosmeticTokens(self)

@@ -1735,6 +1735,22 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 			case 0xA1:
 				sendCancelTarget();
 				break;
+			case 0x32: {
+				// OTClient hello of a livestream viewer (project extension, not in 15.40). The broadcaster packets are
+				// forwarded raw, so the viewer only turns on the OTCR layout when the broadcaster also uses it;
+				// otherwise both stay in the official 15.40 format. Other extended opcodes of a viewer are ignored.
+				const uint8_t opcode = msg.getByte();
+				const std::string buffer = msg.getString();
+				if (opcode == 0 && buffer == "OTCR" && !isOTC && otclientV8 == 0 && !oldProtocol) {
+					const auto &broadcasterClient = player ? player->getClient() : nullptr;
+					if (broadcasterClient && broadcasterClient->isOTCRClient()) {
+						isOTC = true;
+						sendOTCRFeatures();
+						sendExtendedOpcodeEnable();
+					}
+				}
+				break;
+			}
 			case 0xFA:
 			case 0xFB:
 			case 0xFC:
@@ -11001,10 +11017,51 @@ void ProtocolGame::AddShopItem(NetworkMessage &msg, const ShopBlock &shopBlock) 
 
 void ProtocolGame::parseExtendedOpcode(NetworkMessage &msg) {
 	uint8_t opcode = msg.getByte();
-	const std::string &buffer = msg.getString();
+	const std::string buffer = msg.getString();
+
+	// OTClient hello (project extension, not in 15.40): the OTClient logs in with the official OS value and sends
+	// opcode 0 "OTCR" once, after the 0x17. Only then the OTCR extensions (0x43 features) are turned on.
+	if (opcode == 0 && buffer == "OTCR") {
+		if (!isOTC && otclientV8 == 0 && !oldProtocol) {
+			isOTC = true;
+			sendOTCRFeatures();
+			sendExtendedOpcodeEnable();
+			resendOTCRVisibleData();
+		}
+		return;
+	}
 
 	// process additional opcodes via lua script event
 	g_game().parsePlayerExtendedOpcode(player->getID(), opcode, buffer);
+}
+
+// The hello only arrives after the login burst (map, creatures, the player), which went in the official format.
+// Resend the OTCR-only data of what is already on screen: outfit with wings/aura/effect/shader (0x8E), creature
+// shader (0x36), attached effects (0x34) and the map shader (0x37).
+void ProtocolGame::resendOTCRVisibleData() {
+	if (!isOTCR || !player) {
+		return;
+	}
+
+	for (const uint32_t creatureId : knownCreatureSet) {
+		const auto &creature = g_game().getCreatureByID(creatureId);
+		if (!creature || !canSee(creature)) {
+			continue;
+		}
+		sendCreatureOutfit(creature, creature->getCurrentOutfit());
+		const std::string &shader = creature->getShader();
+		if (!shader.empty()) {
+			sendShader(creature, shader);
+		}
+		for (const uint16_t effectId : creature->getAttachedEffectList()) {
+			sendAttachedEffect(creature, effectId);
+		}
+	}
+
+	const std::string &mapShader = player->attachedEffects().getMapShader();
+	if (!mapShader.empty()) {
+		sendMapShader(mapShader);
+	}
 }
 
 // OTCv8
@@ -12066,7 +12123,8 @@ void ProtocolGame::parseSaveWheel(NetworkMessage &msg) {
 }
 
 void ProtocolGame::sendDisableLoginMusic() {
-	if (oldProtocol || !player || player->getOperatingSystem() >= CLIENTOS_OTCLIENT_LINUX) {
+	// official 0x85 (15.40 client.exe 140677c20: u8 type, u16 id); the OTClient reads it too
+	if (oldProtocol || !player) {
 		return;
 	}
 
@@ -12751,22 +12809,23 @@ void ProtocolGame::sendWeaponProficiencyWindow(uint16_t weaponId) {
 }
 
 void ProtocolGame::sendClientLoginPreamble(OperatingSystem_t operatingSystem) {
+	// The OTClient is no longer told apart by the OS of the 0x0A: it sends the official value and the hello
+	// (parseExtendedOpcode, opcode 0 "OTCR") after the login. OTCv8 keeps its own probe.
+	(void)operatingSystem;
 	if (otclientV8 > 0) {
-		sendFeatures();
-	}
-
-	if (operatingSystem >= CLIENTOS_OTCLIENT_LINUX) {
 		isOTC = true;
-		if (otclientV8 == 0) {
-			sendOTCRFeatures();
-		}
-
-		NetworkMessage opcodeMessage;
-		opcodeMessage.addByte(0x32);
-		opcodeMessage.addByte(0x00);
-		opcodeMessage.add<uint16_t>(0x00);
-		writeToOutputBuffer(opcodeMessage);
+		sendFeatures();
+		sendExtendedOpcodeEnable();
 	}
+}
+
+// 0x32 opcode 0 with an empty text: turns on the extended opcodes in the OTClient (project extension)
+void ProtocolGame::sendExtendedOpcodeEnable() {
+	NetworkMessage opcodeMessage;
+	opcodeMessage.addByte(0x32);
+	opcodeMessage.addByte(0x00);
+	opcodeMessage.add<uint16_t>(0x00);
+	writeToOutputBuffer(opcodeMessage);
 }
 
 void ProtocolGame::castViewerLogin(const std::string &name, const std::string &password, OperatingSystem_t operatingSystem) {
