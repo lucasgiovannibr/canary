@@ -72,7 +72,10 @@ Here is a breakdown of the `events.json` structure:
 - **name**: The name of the event.
 - **startdate**: The start date of the event in the format `mm/dd/yyyy`.
 - **enddate**: The end date of the event in the format `mm/dd/yyyy`.
+- **hour**: Hour of the start and of the end, `hh:mm` (optional). The events of this file use `06:00`, the server save, so they start and end with the restart of their days. Without it an event goes from 00:00 of the first day to 23:59:59 of the last one. `starthour` and `endhour` set each one apart.
 - **script**: The script to be executed during the event (optional).
+
+The file is read when the server starts: an event only starts or ends at the next restart. Two events on the same day multiply their rates, except when the rate is the same (then only one counts and a warning is logged).
 
 ### In-game Attributes (`ingame`)
 
@@ -81,6 +84,12 @@ Here is a breakdown of the `events.json` structure:
 - **bosslootrate**: The boss loot rate during the event.
 - **spawnrate**: The spawn rate of monsters during the event.
 - **skillrate**: The skill rate during the event.
+- **forgechance**: Percentage points over 100 added to the success chance of a fusion (`120` = +20).
+- **doublebestiary**, **doublebosstiary**: `true` to count every kill twice.
+- **fastexercise**: `true` to train twice as fast with exercise weapons.
+- **bosscooldown**: Read from the file, but nothing uses it yet.
+
+Events without `ingame` are only shown in the calendar; they do not start raids or quests.
 
 ### Description
 
@@ -94,7 +103,7 @@ Here is a breakdown of the `events.json` structure:
 ### Event Details (`details`)
 
 - **displaypriority**: The priority level for displaying the event.
-- **isseasonal**: Indicates whether the event is seasonal (`0` for no, `1` for yes).
+- **isseasonal**: Indicates whether the event is seasonal (`0` for no, `1` for yes). The client shows a seasonal event as an icon beside the day, without a line.
 - **specialevent**: Indicates whether the event is considered a special event (`0` for no, `1` for yes).
 
 ## How to Add a New Event
