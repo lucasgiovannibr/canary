@@ -168,6 +168,8 @@ public:
 	 */
 	uint16_t getWheelPoints(bool includeExtraPoints = true) const;
 	uint16_t getExtraPoints() const;
+	// 15.40 (client.exe, 0x5F): u16 of promotion points bought in the Hunting Task Shop
+	uint16_t getHuntingTaskShopPoints() const;
 	uint8_t getMaxPointsPerSlot(WheelSlots_t slot) const;
 	uint16_t getUnusedPoints() const;
 
@@ -247,6 +249,7 @@ private:
 	 */
 	bool canOpenWheel() const;
 	bool hasCompletedMonkQuest() const;
+	uint16_t getTaskBoardPromotionPoints(const std::string &scope) const;
 
 	/**
 	 * @brief Get the options available to the player for changing points.

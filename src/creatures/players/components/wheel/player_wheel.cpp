@@ -1770,9 +1770,11 @@ void PlayerWheel::sendOpenWheelWindow(NetworkMessage &msg, uint32_t ownerId) {
 	const auto monkQuestBonus = std::max<int32_t>(0, g_configManager().getNumber(WHEEL_MONK_QUEST_BONUS));
 	const bool hasMonkQuestBonus = hasCompletedMonkQuest() && monkQuestBonus > 0;
 	if (usesOfficialSkillWheelPayload) {
-		// Current clients read a quest flag plus a u16 bonus before the gem lists.
-		msg.addByte(hasMonkQuestBonus ? 1 : 0); // The Way of the Monk quest bonus
-		msg.add<uint16_t>(hasMonkQuestBonus ? static_cast<uint16_t>(std::min<int32_t>(monkQuestBonus, 0xFFFF)) : 0);
+		// 15.40 (client.exe, 0x5F): bool Shrines of Insight (Monk quest) bonus (+0x8c), then u16 points bought in
+		// the Hunting Task Shop (+0x90, SkillWheelPage.qml huntingTaskSkillPoints). The quest bonus itself is not
+		// in this u16: it is already counted in the extra points above.
+		msg.addByte(hasMonkQuestBonus ? 1 : 0);
+		msg.add<uint16_t>(getHuntingTaskShopPoints());
 	} else {
 		msg.addByte(hasMonkQuestBonus ? static_cast<uint8_t>(std::min<int32_t>(monkQuestBonus, 0xFF)) : 0);
 	}
@@ -2163,6 +2165,30 @@ bool PlayerWheel::saveDBPlayerSlotPointsOnLogout() const {
 	return true;
 }
 
+uint16_t PlayerWheel::getTaskBoardPromotionPoints(const std::string &scope) const {
+	const auto taskBoardMultiplier = m_player.kv()->scoped("task-board")->scoped(scope)->get("multiplier");
+	if (!taskBoardMultiplier.has_value()) {
+		return 0;
+	}
+	const auto configuredMultiplier = taskBoardMultiplier->getNumber();
+	if (!std::isfinite(configuredMultiplier)) {
+		return 0;
+	}
+	// The persisted value is the next purchasable offer, so 51 represents
+	// the terminal state after all 50 Promotion Points were purchased.
+	const auto normalizedMultiplier = std::clamp(configuredMultiplier, 1.0, 51.0);
+	return static_cast<uint16_t>(std::floor(normalizedMultiplier) - 1.0);
+}
+
+uint16_t PlayerWheel::getHuntingTaskShopPoints() const {
+	// ASSUMED(15.40): the 0x5F u16 counts only the points bought with Hunting Task Points ("wheel");
+	// the Elite Bounty Points offer ("elite-wheel") stays out of it.
+	if (m_player.getLevel() < 51) {
+		return 0;
+	}
+	return getTaskBoardPromotionPoints("wheel");
+}
+
 uint16_t PlayerWheel::getExtraPoints() const {
 	if (m_player.getLevel() < 51) {
 		return 0;
@@ -2178,21 +2204,8 @@ uint16_t PlayerWheel::getExtraPoints() const {
 	}
 
 	// Bought with Hunting Task Points and, separately, with Elite Bounty Points
-	for (const auto &scope : { "wheel", "elite-wheel" }) {
-		const auto taskBoardMultiplier = m_player.kv()->scoped("task-board")->scoped(scope)->get("multiplier");
-		if (!taskBoardMultiplier.has_value()) {
-			continue;
-		}
-		const auto configuredMultiplier = taskBoardMultiplier->getNumber();
-		if (std::isfinite(configuredMultiplier)) {
-			// The persisted value is the next purchasable offer, so 51 represents
-			// the terminal state after all 50 Promotion Points were purchased.
-			const auto normalizedMultiplier = std::clamp(configuredMultiplier, 1.0, 51.0);
-			if (normalizedMultiplier > 1.0) {
-				totalBonus += static_cast<uint16_t>(std::floor(normalizedMultiplier) - 1.0);
-			}
-		}
-	}
+	totalBonus += getHuntingTaskShopPoints();
+	totalBonus += getTaskBoardPromotionPoints("elite-wheel");
 
 	if (hasCompletedMonkQuest()) {
 		const auto monkQuestBonus = std::max<int32_t>(0, g_configManager().getNumber(WHEEL_MONK_QUEST_BONUS));
