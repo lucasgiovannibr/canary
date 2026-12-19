@@ -39,6 +39,9 @@
 	<!-- Social: friends system (0x81) -->
 	<module type="recvbyte" byte="129" script="friends/friends.lua" />
 
+	<!-- Cyclopedia Map (0xDB) -->
+	<module type="recvbyte" byte="219" script="cyclopedia_map/cyclopedia_map.lua" />
+
 	<!-- Hireling Outfit Helper -->
 	<module type="recvbyte" byte="211" script="hirelings/hireling_module.lua" />
 </modules>
