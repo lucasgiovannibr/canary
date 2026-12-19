@@ -1512,11 +1512,14 @@ return {
 		{
 			icons = { "Podium_of_Renown.png" },
 			name = "Podium of Renown",
-			price = 500,
+			price = 400,
+			basePrice = 500,
+			validUntil = 31,
 			itemtype = 35973,
 			count = 1,
 			description = "{house}\n{box}\n{storeinbox}\n{use}\n{backtoinbox}",
 			type = GameStore.OfferTypes.OFFER_TYPE_HOUSE,
+			state = GameStore.States.STATE_SALE,
 		},
 		{
 			icons = { "Podium_of_Tenacity.png" },

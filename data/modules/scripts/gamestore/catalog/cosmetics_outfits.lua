@@ -106,6 +106,8 @@ return {
 			addon = 3,
 			description = "{character}\n{info} colours can be changed using the Outfit dialog\n{info} includes basic outfit and 2 addons which can be selected individually\n\n<i>A Dragon Knight is ready for everything, channeling the primordial might of the winged, ancient beasts into weapons and armour. Their imposing demeanour and impressive appearance are often enough to quell any animosity towards them, and those who still dare oppose them are not long for this world.</i>",
 			type = GameStore.OfferTypes.OFFER_TYPE_OUTFIT,
+			state = GameStore.States.STATE_TIMED,
+			home = true,
 		},
 		{
 			icons = { "Outfit_Entrepreneur_Male_Addon_3.png", "Outfit_Entrepreneur_Female_Addon_3.png" },
@@ -119,11 +121,14 @@ return {
 		{
 			icons = { "Outfit_Evoker_Male_Addon_3.png", "Outfit_Evoker_Female_Addon_3.png" },
 			name = "Full Evoker Outfit",
-			price = 840,
+			price = 630,
+			basePrice = 840,
+			validUntil = 31,
 			sexId = { female = 724, male = 725 },
 			addon = 3,
 			description = "{character}\n{info} colours can be changed using the Outfit dialog\n{info} includes basic outfit and 2 addons which can be selected individually\n\n<i>Dance around flickering fires in the Evoker outfit while singing unholy chants to praise witchcraft and wizardry. Your faithful bat will always be by your side.</i>",
 			type = GameStore.OfferTypes.OFFER_TYPE_OUTFIT,
+			state = GameStore.States.STATE_SALE,
 		},
 		{
 			icons = { "Outfit_Fencer_Male_Addon_3.png", "Outfit_Fencer_Female_Addon_3.png" },

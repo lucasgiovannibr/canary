@@ -109,10 +109,15 @@ category by name (`offer`) and, when the name is sold in several amounts, by `co
 `GameStore.BundleProductTypes`. Everything is delivered or nothing is: the purchase is refused when one of the products
 cannot be received (for example, an outfit the character already owns).
 
-## Examples of the states
+## States of an offer
 
-`examples.lua` puts states (new, sale, timed, unavailable) over offers of the catalog without editing their files.
-`enabled = false` turns all of them off. A sale needs `price` and `validUntil`; the price of the catalog becomes the old price.
+Set directly in the offer, in its file of `catalog/`:
+
+- `state = GameStore.States.STATE_NEW`: "New" flag (`Great Mana Potion`, 100x).
+- `state = GameStore.States.STATE_SALE`: sale, see below (`Blazing Unicorn`).
+- `state = GameStore.States.STATE_TIMED`: limited time (`Doombringer`).
+- `disabled = true` and `disabledReason = "..."`: greyed out, with the reason (see `Batcat`).
+- `home = true`: also shown on the Home page.
 
 ## Sales
 

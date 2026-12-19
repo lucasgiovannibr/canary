@@ -349,7 +349,7 @@ current = newPlayer(100000)
 
 -- Bundles page: every state, the products with their own visual, the groups of the menu
 local bundles = category("Bundles")
-assert(#bundles.offers == 4 and table.concat(bundles.groups, ",") == "Cosmetics,Supplies")
+assert(#bundles.offers == 5 and #bundles.offers["Winter Bundle"].products == 4 and #bundles.offers["Potion Bundle"].products == 2 and table.concat(bundles.groups, ",") == "Cosmetics,Supplies")
 local frost, archer, supplies, winter = bundles.offers["Frost Bundle"], bundles.offers["Archer Bundle"], bundles.offers["Hunting Supplies Bundle"], bundles.offers["Winter Bundle"]
 assert(frost.quantities[1].state == S.STATE_NEW and frost.newUntil > os.time())
 assert(archer.quantities[1].state == S.STATE_SALE and archer.quantities[1].price == 1200 and archer.quantities[1].basePrice == 1500)
@@ -363,7 +363,7 @@ for _, offer in ipairs(bundles.offers) do
 	assert(offer.quantities[1].tokens == 0, "bundles do not take Cosmetic Tokens")
 end
 
--- the examples over the catalog
+-- the states set in the catalog
 local mounts, outfits, potions = category("Mounts"), category("Outfits"), category("Potions")
 local unicorn = mounts.offers["Blazing Unicorn"].quantities[1]
 assert(unicorn.state == S.STATE_SALE and unicorn.price == 609 and unicorn.basePrice == 870 and unicorn.validUntil >= os.time())
@@ -388,11 +388,6 @@ if packetDir then
 	file:close()
 end
 
--- examples switched off: nothing changes
-local plain = { name = "Batcat", price = 1 }
-GameStore.applyExamples({ enabled = false, offers = { { offer = "no such offer" } } })
-assert(not pcall(GameStore.applyExamples, { enabled = true, offers = { { offer = "no such offer" } } }))
-assert(plain.price == 1)
 
 -- purchases
 local function alertOf(packet)

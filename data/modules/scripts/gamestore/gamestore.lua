@@ -117,6 +117,5 @@ for _, category in ipairs(GameStore.Categories) do
 	end
 end
 
--- States shown as examples (examples.lua, off with enabled = false) and the products of the bundles
-_G.GameStore.applyExamples(dofile(CORE_DIRECTORY .. "/modules/scripts/gamestore/examples.lua"))
+-- The products of the bundles, now that every category is loaded
 _G.GameStore.resolveBundles()

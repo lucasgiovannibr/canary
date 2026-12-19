@@ -29,6 +29,8 @@ return {
 			id = 77,
 			description = "{character}\n{speedboost}\n\n<i>Rumour has it that many years ago elder witches had gathered to hold a magical feast high up in the mountains. They had crossbred Batcat to easily conquer rocky canyons and deep valleys. Nobody knows what happened on their way up but only the mount has been seen ever since.</i>",
 			type = GameStore.OfferTypes.OFFER_TYPE_MOUNT,
+			disabled = true,
+			disabledReason = "This product is currently not available.",
 		},
 		{
 			icons = { "Battle_Badger.png" },
@@ -57,10 +59,14 @@ return {
 		{
 			icons = { "Blazing_Unicorn.png" },
 			name = "Blazing Unicorn",
-			price = 870,
+			price = 609,
+			basePrice = 870,
+			validUntil = 31,
 			id = 113,
 			description = "{character}\n{speedboost}\n\n<i>The Blazing Unicorn lives in a deep rivalry with its cousin the Arctic Unicorn. Even though they were born in completely different areas, they somehow share the same bloodline. The eternal battle between fire and ice continues. Who will win? Crystal blue vs. tangerine! The choice is yours!</i>",
 			type = GameStore.OfferTypes.OFFER_TYPE_MOUNT,
+			state = GameStore.States.STATE_SALE,
+			home = true,
 		},
 		{
 			icons = { "Bloodcurl.png" },
@@ -257,6 +263,7 @@ return {
 			id = 53,
 			description = "{character}\n{speedboost}\n\n<i>Once captured and held captive by a mad hunter, the Doombringer is the result of sick experiments. Fed only with demon dust and concentrated demonic blood it had to endure a dreadful transformation. The demonic blood that is now running through its veins, however, provides it with incredible strength and endurance.</i>",
 			type = GameStore.OfferTypes.OFFER_TYPE_MOUNT,
+			state = GameStore.States.STATE_TIMED,
 		},
 		{
 			icons = { "Dreadhare.png" },

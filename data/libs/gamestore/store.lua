@@ -141,28 +141,6 @@ local function resolveBundles()
 	end
 end
 
--- examples.lua: states put over offers of the catalog
-local function applyExamples(examples)
-	if not examples.enabled then
-		return
-	end
-	for _, example in ipairs(examples.offers) do
-		local offer = findOffer(example.offer, example.count)
-		if not offer then
-			error(string.format("Store example: there is no offer %s", tostring(example.offer)))
-		end
-		if example.state == GameStore.States.STATE_SALE then
-			offer.basePrice, offer.price, offer.validUntil = offer.price, example.price or offer.price, example.validUntil
-		end
-		offer.state = GameStore.resolveState(example.state or offer.state, offer.name)
-		GameStore.checkSale(offer)
-		offer.home = example.home or offer.home
-		if example.disabledReason then
-			offer.disabled, offer.disabledReason = true, example.disabledReason
-		end
-	end
-end
-
 local function haveCategoryRook()
 	for Cat_k, category in ipairs(GameStore.Categories) do
 		if category.offers and category.rookgaard then
@@ -566,7 +544,6 @@ store.getOfferIdByOutfitLookType = getOfferIdByOutfitLookType
 store.getOfferById = getOfferById
 store.getOffersByName = getOffersByName
 store.resolveBundles = resolveBundles
-store.applyExamples = applyExamples
 store.haveCategoryRook = haveCategoryRook
 store.haveOfferRook = haveOfferRook
 store.insertHistory = insertHistory
