@@ -89,7 +89,8 @@ local function creatureSayCallback(npc, creature, type, message)
 	elseif message:lower() == "percht" then
 		npcHandler:say("Nasty creatures especially their queen that sits frozzen on her throne beneath this island.", npc, creature)
 	elseif MsgContains(message, "yes") then
-		if talkState[playerId] >= Storage.Percht1 and talkState[playerId] <= Storage.Percht3 then
+		local state = talkState[playerId] or 0
+		if state >= Storage.Percht1 and state <= Storage.Percht3 then
 			local items_number = 0
 			if table.maxn(sleightInfo[rtnt[playerId]].items) > 0 then
 				for i = 1, table.maxn(sleightInfo[rtnt[playerId]].items) do

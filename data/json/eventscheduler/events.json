@@ -75,7 +75,8 @@
 			"startdate": "12/22/2026",
 			"enddate": "01/11/2027",
 			"hour": "06:00",
-			"description": "The longest night of the year has come. Celebrate the Winterlight Solstice.",
+			"script": "winterlight_solstice.lua",
+			"description": "The longest night of the year has come. A boat north of the ship of Svargrond sails to the island of the perchts.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -1366,7 +1367,8 @@
 			"startdate": "12/22/2027",
 			"enddate": "01/11/2028",
 			"hour": "06:00",
-			"description": "The longest night of the year has come. Celebrate the Winterlight Solstice.",
+			"script": "winterlight_solstice.lua",
+			"description": "The longest night of the year has come. A boat north of the ship of Svargrond sails to the island of the perchts.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"

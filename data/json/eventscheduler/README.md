@@ -73,7 +73,7 @@ Here is a breakdown of the `events.json` structure:
 - **startdate**: The start date of the event in the format `mm/dd/yyyy`.
 - **enddate**: The end date of the event in the format `mm/dd/yyyy`.
 - **hour**: Hour of the start and of the end, `hh:mm` (optional). The events of this file use `06:00`, the server save, so they start and end with the restart of their days. Without it an event goes from 00:00 of the first day to 23:59:59 of the last one. `starthour` and `endhour` set each one apart.
-- **script**: The script to be executed during the event (optional).
+- **script**: File of the `scripts` folder, loaded only on the days of the event (optional). `winterlight_solstice.lua` opens the boat to the island.
 
 The file is read when the server starts: an event only starts or ends at the next restart. Two events on the same day multiply their rates, except when the rate is the same (then only one counts and a warning is logged).
 
@@ -89,7 +89,7 @@ The file is read when the server starts: an event only starts or ends at the nex
 - **fastexercise**: `true` to train twice as fast with exercise weapons.
 - **bosscooldown**: Cooldown of the bosses in percent, from `0` to `255` (`50` = half the time, `100` = normal). It counts for the fights of the event; a cooldown that was already running does not change. With two different values on the same day, the last one in the file counts.
 
-Events without `ingame` are only shown in the calendar; they do not start raids or quests.
+Events without `ingame` and `script` are only shown in the calendar; they do not start raids or quests.
 
 ### Description
 
