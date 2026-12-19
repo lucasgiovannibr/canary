@@ -56,13 +56,19 @@ void PlayerVIP::notifyStatusChange(const std::shared_ptr<Player> &loginPlayer, V
 
 	m_player.client->sendUpdatedVIPStatus(loginPlayer->getGUID(), vipStatus);
 
+	// the current client writes "has logged in." itself when the state changes
+	const bool sendText = m_player.isOldProtocol();
 	if (message) {
 		if (vipStatus == VipStatus_t::Online) {
 			m_player.sendSingleSoundEffect(m_player.getPosition(), SoundEffect_t::ACTION_VIP_LOGIN, SourceEffect_t::OWN);
-			m_player.sendTextMessage(TextMessage(MESSAGE_FAILURE, fmt::format("{} has logged in.", loginPlayer->getName())));
+			if (sendText) {
+				m_player.sendTextMessage(TextMessage(MESSAGE_FAILURE, fmt::format("{} has logged in.", loginPlayer->getName())));
+			}
 		} else if (vipStatus == VipStatus_t::Offline) {
 			m_player.sendSingleSoundEffect(m_player.getPosition(), SoundEffect_t::ACTION_VIP_LOGOUT, SourceEffect_t::OWN);
-			m_player.sendTextMessage(TextMessage(MESSAGE_FAILURE, fmt::format("{} has logged out.", loginPlayer->getName())));
+			if (sendText) {
+				m_player.sendTextMessage(TextMessage(MESSAGE_FAILURE, fmt::format("{} has logged out.", loginPlayer->getName())));
+			}
 		}
 	}
 }

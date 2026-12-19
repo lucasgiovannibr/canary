@@ -215,6 +215,11 @@ namespace {
 
 }
 
+// "(note, note)" at the end of a damage message
+static std::string formatDamageNotes(const std::string &notes) {
+	return notes.empty() ? std::string {} : fmt::format(" ({})", notes);
+}
+
 namespace InternalGame {
 	constexpr uint64_t TELEPORT_SPAM_WINDOW_MS = 1000;
 	constexpr uint16_t TELEPORT_SPAM_LIMIT = 10;
@@ -8153,11 +8158,8 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 					} else {
 						damageReflected.primary.type = damage.primary.type;
 					}
-					if (!damageReflected.exString.empty()) {
-						damageReflected.exString += ", ";
-					}
 					damageReflected.extension = true;
-					damageReflected.exString += " (damage reflection)";
+					damageReflected.addNote("damage reflection");
 					damageReflectedParams.combatType = damage.primary.type;
 					damageReflectedParams.aggressive = true;
 					canReflect = true;
@@ -8207,11 +8209,8 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 					int32_t reflectLimit = std::ceil(attacker->getMaxHealth() * 0.01);
 					damageReflected.primary.value = std::max(-reflectLimit, reflectFlat + reflectPercent);
 					damageReflected.primary.type = damage.secondary.type;
-					if (!damageReflected.exString.empty()) {
-						damageReflected.exString += ", ";
-					}
 					damageReflected.extension = true;
-					damageReflected.exString += " (damage reflection)";
+					damageReflected.addNote("damage reflection");
 					damageReflectedParams.combatType = damage.primary.type;
 					damageReflectedParams.aggressive = true;
 					canReflect = true;
@@ -8231,17 +8230,11 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 	}
 
 	if (damageAbsorbMessage) {
-		if (!damage.exString.empty()) {
-			damage.exString += ", ";
-		}
-		damage.exString += "active elemental resiliance";
+		damage.addNote("active elemental resilience");
 	}
 
 	if (damageIncreaseMessage) {
-		if (!damage.exString.empty()) {
-			damage.exString += ", ";
-		}
-		damage.exString += "active elemental amplification";
+		damage.addNote("active elemental amplification");
 	}
 
 	if (canReflect) {
@@ -8763,10 +8756,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 						totalDamage += damageY;
 					}
 					damage.primary.value += totalDamage;
-					if (!damage.exString.empty()) {
-						damage.exString += ", ";
-					}
-					damage.exString += "perfect shot";
+					damage.addNote("perfect shot");
 				}
 			}
 		}
@@ -8852,7 +8842,8 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			}
 		}
 
-		std::string attackMsg = fmt::format("{} attack", damage.critical ? "critical " : " ");
+		const std::string attackMsg = damage.critical ? "critical attack" : "attack";
+		const std::string attackArticle = damage.critical ? "a" : "an";
 		std::stringstream ss;
 
 		if (target->hasCondition(CONDITION_MANASHIELD) && damage.primary.type != COMBAT_UNDEFINEDDAMAGE) {
@@ -8908,9 +8899,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 						ss.str({});
 						ss << ucfirst(target->getNameDescription()) << " loses " << damageString + " mana due to your " << attackMsg << ".";
 
-						if (!damage.exString.empty()) {
-							ss << " (" << damage.exString << ")";
-						}
+						ss << formatDamageNotes(damage.exString);
 						message.type = MESSAGE_DAMAGE_DEALT;
 						message.text = ss.str();
 					} else if (tmpPlayer == targetPlayer) {
@@ -8921,7 +8910,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 						} else if (targetPlayer == attackerPlayer) {
 							ss << " due to your own " << attackMsg << ".";
 						} else {
-							ss << " due to an " << attackMsg << " by " << attacker->getNameDescription() << '.';
+							ss << " due to " << attackArticle << " " << attackMsg << " by " << attacker->getNameDescription() << '.';
 						}
 						message.type = MESSAGE_DAMAGE_RECEIVED;
 						message.text = ss.str();
@@ -8934,7 +8923,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 								if (attacker == target) {
 									ss << (targetPlayer ? targetPlayer->getPossessivePronoun() : "its") << " own attack";
 								} else {
-									ss << "an " << attackMsg << " by " << attacker->getNameDescription();
+									ss << attackArticle << " " << attackMsg << " by " << attacker->getNameDescription();
 								}
 							}
 							ss << '.';
@@ -9148,7 +9137,7 @@ void Game::buildMessageAsSpectator(
 		}
 		ss << '.';
 		if (damage.extension) {
-			ss << " " << damage.exString;
+			ss << formatDamageNotes(damage.exString);
 		}
 		spectatorMessage = ss.str();
 	}
@@ -9177,12 +9166,14 @@ void Game::buildMessageAsTarget(
 	} else {
 		ss << " due to " << article << " " << attackMsg << "attack by " << attacker->getNameDescription() << '.';
 	}
+	CombatDamage notes;
 	if (damage.extension) {
-		ss << " " << damage.exString;
+		notes.addNote(damage.exString);
 	}
 	if (handleSoulPit && damage.critical) {
-		ss << " (Soulpit Crit)";
+		notes.addNote("Soulpit Crit");
 	}
+	ss << formatDamageNotes(notes.exString);
 	message.type = MESSAGE_DAMAGE_RECEIVED;
 	message.text = ss.str();
 }
@@ -9192,30 +9183,32 @@ void Game::buildMessageAsAttacker(
 	std::stringstream &ss, const std::string &damageString, bool amplified, const std::shared_ptr<Player> &attackerPlayer
 ) const {
 	ss.str({});
-	ss << ucfirst(target->getNameDescription()) << " loses " << damageString << " due to your " << (damage.critical ? "critical " : " ") << "attack.";
+	ss << ucfirst(target->getNameDescription()) << " loses " << damageString << " due to your " << (damage.critical ? "critical " : "") << "attack.";
 
+	CombatDamage notes;
 	if (damage.critical && target->getMonster() && attackerPlayer) {
 		const auto &targetMonster = target->getMonster();
-		static const std::pair<charmRune_t, std::string_view> charms[] = {
-			{ CHARM_LOW, " (low blow charm)" },
-			{ CHARM_SAVAGE, " (savage blow charm)" }
+		static const std::pair<charmRune_t, std::string> charms[] = {
+			{ CHARM_LOW, "low blow charm" },
+			{ CHARM_SAVAGE, "savage blow charm" }
 		};
 
 		for (const auto &[charmType, charmText] : charms) {
 			if (targetMonster->checkCanApplyCharm(attackerPlayer, charmType)) {
-				ss << charmText;
+				notes.addNote(charmText);
 				break;
 			}
 		}
 	}
 
 	if (damage.extension) {
-		ss << " " << damage.exString;
+		notes.addNote(damage.exString);
 	}
 
 	if (damage.fatal) {
-		ss << (amplified ? " (Amplified Onslaught)" : " (Onslaught)");
+		notes.addNote(amplified ? "Amplified Onslaught" : "Onslaught");
 	}
+	ss << formatDamageNotes(notes.exString);
 	message.type = MESSAGE_DAMAGE_DEALT;
 	message.text = ss.str();
 }
@@ -9383,7 +9376,7 @@ bool Game::combatChangeMana(const std::shared_ptr<Creature> &attacker, const std
 		realManaChange = target->getMana() - realManaChange;
 
 		if (realManaChange > 0 && !target->isInGhostMode()) {
-			std::string damageString = fmt::format("{} mana", realManaChange);
+			std::string damageString = fmt::format("{} mana.", realManaChange);
 
 			std::string spectatorMessage;
 			if (!attacker) {
@@ -9412,12 +9405,13 @@ bool Game::combatChangeMana(const std::shared_ptr<Creature> &attacker, const std
 				}
 
 				if (tmpPlayer == attackerPlayer && attackerPlayer != targetPlayer) {
-					message.type = MESSAGE_HEALED;
+					message.type = MESSAGE_MANA;
 					message.text = "You restored " + target->getNameDescription() + " for " + damageString;
 				} else if (tmpPlayer == targetPlayer) {
-					message.type = MESSAGE_HEALED;
+					// ASSUMED(15.40): the mode; the official text was seen, its packet was not
+					message.type = MESSAGE_MANA;
 					if (!attacker) {
-						message.text = "You were restored for " + damageString;
+						message.text = "You gained " + damageString;
 					} else if (targetPlayer == attackerPlayer) {
 						message.text = "You restore yourself for " + damageString;
 					} else {
@@ -9526,13 +9520,13 @@ bool Game::combatChangeMana(const std::shared_ptr<Creature> &attacker, const std
 				message.text = ss.str();
 			} else if (tmpPlayer == targetPlayer) {
 				ss.str({});
-				ss << "You lose " << damageString << "";
+				ss << "You lose " << damageString << " mana";
 				if (!attacker) {
 					ss << '.';
 				} else if (targetPlayer == attackerPlayer) {
 					ss << " due to your own attack.";
 				} else {
-					ss << " mana due to an attack by " << attacker->getNameDescription() << '.';
+					ss << " due to an attack by " << attacker->getNameDescription() << '.';
 				}
 				message.type = MESSAGE_DAMAGE_RECEIVED;
 				message.text = ss.str();

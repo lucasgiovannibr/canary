@@ -308,10 +308,7 @@ void Weapon::internalUseWeapon(const std::shared_ptr<Player> &player, const std:
 		if (cleavePercent != 0) {
 			damage.extension = true;
 			damagePercent = cleavePercent;
-			if (!damage.exString.empty()) {
-				damage.exString += ", ";
-			}
-			damage.exString += "cleave damage";
+			damage.addNote("cleave damage");
 			damage.primary.value = (damage.primary.value * damagePercent) / 100;
 			damage.secondary.value = (damage.secondary.value * damagePercent) / 100;
 		}

@@ -643,6 +643,7 @@ bool LivestreamManager::isForwardableTextMessage(const NetworkMessage &message) 
 		case MESSAGE_DAMAGE_DEALT:
 		case MESSAGE_DAMAGE_RECEIVED:
 		case MESSAGE_DAMAGE_OTHERS:
+		case MESSAGE_MANA:
 		case MESSAGE_HEALED:
 		case MESSAGE_HEALED_OTHERS:
 		case MESSAGE_EXPERIENCE:

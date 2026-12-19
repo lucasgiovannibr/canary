@@ -1761,6 +1761,17 @@ struct CombatDamage {
 
 	CombatDamage() = default;
 
+	// Notes of the damage message, without parentheses: the message shows them all in one pair, separated by commas
+	void addNote(const std::string &note) {
+		if (note.empty()) {
+			return;
+		}
+		if (!exString.empty()) {
+			exString += ", ";
+		}
+		exString += note;
+	}
+
 	bool isEmpty() const {
 		return primary.type == COMBAT_NONE && primary.value == 0 && secondary.type == COMBAT_NONE && secondary.value == 0 && origin == ORIGIN_NONE && critical == false && affected == 1 && extension == false && exString.empty() && fatal == false && criticalDamage == 0 && criticalChance == 0 && damageMultiplier == 0 && damageMultiplierHalf == 0 && damageReductionMultiplier == 0 && healingMultiplier == 0 && manaLeech == 0 && manaLeechChance == 0 && lifeLeech == 0 && lifeLeechChance == 0 && healingLink == 0 && instantSpellName.empty() && runeSpellName.empty();
 	}

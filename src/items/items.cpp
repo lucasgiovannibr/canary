@@ -21,6 +21,64 @@
 
 #include <appearances.pb.h>
 
+std::string getPluralForm(const std::string &name) {
+	static constexpr std::array<std::string_view, 6> separators = { " of ", " with ", " for ", " full of ", " in ", " to " };
+	// nouns without a plural of their own; matched as the whole last word
+	static constexpr std::array<std::string_view, 9> unchanged = { "fish", "grass", "moss", "rubbish", "trash", "pottery", "energy", "beef", "floss" };
+	static constexpr std::array<std::pair<std::string_view, std::string_view>, 6> irregular = { {
+		{ "leaf", "leaves" },
+		{ "hoof", "hooves" },
+		{ "knife", "knives" },
+		{ "tooth", "teeth" },
+		{ "foot", "feet" },
+		{ "gingerbreadman", "gingerbreadmen" },
+	} };
+
+	// "vial of blood", "butterfly soul core (blue)": the plural goes in the first noun
+	size_t headEnd = name.find(" (");
+	// "acolyte of the cult soul core": here the noun is the last one
+	if (headEnd == std::string::npos && !name.ends_with(" soul core")) {
+		for (const auto separator : separators) {
+			headEnd = std::min(headEnd, name.find(separator));
+		}
+	}
+
+	std::string head = name.substr(0, headEnd);
+	const std::string tail = headEnd == std::string::npos ? std::string {} : name.substr(headEnd);
+	if (head.empty()) {
+		return name;
+	}
+
+	const auto lastSpace = head.rfind(' ');
+	const size_t wordStart = lastSpace == std::string::npos ? 0 : lastSpace + 1;
+	std::string word = head.substr(wordStart);
+	std::ranges::transform(word, word.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+	// "demon claws" and "some leaves" are already plural ("bass" and "compass" are not)
+	const bool alreadyPlural = head.starts_with("some ") || head == "one" || (word.ends_with('s') && !word.ends_with("ss"));
+	if (alreadyPlural || word.ends_with("fish") || std::ranges::find(unchanged, word) != unchanged.end()) {
+		return name;
+	}
+
+	for (const auto &[singular, plural] : irregular) {
+		if (word == singular) {
+			return head.substr(0, wordStart) + std::string(plural) + tail;
+		}
+	}
+
+	const auto isVowel = [](char c) {
+		return std::string_view("aeiou").find(c) != std::string_view::npos;
+	};
+	if (word.size() > 1 && word.back() == 'y' && !isVowel(word[word.size() - 2])) {
+		head.pop_back();
+		return head + "ies" + tail;
+	}
+	if (word.ends_with("ss") || word.ends_with('x') || word.ends_with('z') || word.ends_with("ch") || word.ends_with("sh")) {
+		return head + "es" + tail;
+	}
+	return head + "s" + tail;
+}
+
 Items::Items() = default;
 
 void Items::clear() {

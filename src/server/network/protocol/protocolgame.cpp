@@ -6441,6 +6441,7 @@ void ProtocolGame::sendTextMessage(const TextMessage &message) {
 			msg.addByte(message.secondary.color);
 			break;
 		}
+		case MESSAGE_MANA:
 		case MESSAGE_HEALED:
 		case MESSAGE_HEALED_OTHERS: {
 			if (!oldProtocol) {

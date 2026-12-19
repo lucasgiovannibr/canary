@@ -15,6 +15,9 @@
 #include "utils/utils_definitions.hpp"
 #include "enums/item_attribute.hpp"
 
+// English plural of an item name, for the items without "plural" in items.xml ("small ruby", "vial of blood")
+std::string getPluralForm(const std::string &name);
+
 struct Abilities {
 	std::array<ConditionType_t, ConditionType_t::CONDITION_COUNT> conditionImmunities = {};
 	std::array<ConditionType_t, ConditionType_t::CONDITION_COUNT> conditionSuppressions = {};
@@ -245,11 +248,7 @@ public:
 			return name;
 		}
 
-		std::string str;
-		str.reserve(name.length() + 1);
-		str.assign(name);
-		str += 's';
-		return str;
+		return getPluralForm(name);
 	}
 
 	[[nodiscard]] std::string parseAugmentDescription(bool inspect = false) const;

@@ -5624,11 +5624,13 @@ void Player::parseAttackRecvHazardSystem(CombatDamage &damage, const std::shared
 	uint16_t stage = 0;
 	auto chance = static_cast<uint16_t>(normal_random(1, 10000));
 	auto critChance = g_configManager().getNumber(HAZARD_CRITICAL_CHANCE);
+	bool hazardCritical = false;
 	// Critical chance
 	if (monster->getHazardSystemCrit() && (lastHazardSystemCriticalHit + g_configManager().getNumber(HAZARD_CRITICAL_INTERVAL)) <= OTSYS_TIME() && chance <= critChance && !damage.critical) {
+		hazardCritical = true;
 		damage.critical = true;
 		damage.extension = true;
-		damage.exString = "(Hazard)";
+		damage.addNote("Hazard");
 
 		stage = (points - 1) * static_cast<uint16_t>(g_configManager().getNumber(HAZARD_CRITICAL_MULTIPLIER));
 		damage.primary.value += static_cast<int32_t>(std::ceil((static_cast<double>(damage.primary.value) * (5000 + stage)) / 10000));
@@ -5641,7 +5643,9 @@ void Player::parseAttackRecvHazardSystem(CombatDamage &damage, const std::shared
 		stage = points * static_cast<uint16_t>(g_configManager().getNumber(HAZARD_DAMAGE_MULTIPLIER));
 		if (stage != 0) {
 			damage.extension = true;
-			damage.exString = "(Hazard)";
+			if (!hazardCritical) {
+				damage.addNote("Hazard");
+			}
 			damage.primary.value += static_cast<int32_t>(std::ceil((static_cast<double>(damage.primary.value) * stage) / 10000));
 			if (damage.secondary.value != 0) {
 				damage.secondary.value += static_cast<int32_t>(std::ceil((static_cast<double>(damage.secondary.value) * stage) / 10000));
@@ -5695,7 +5699,7 @@ void Player::parseAttackDealtHazardSystem(CombatDamage &damage, const std::share
 	if (monster->getHazardSystemDefenseBoost()) {
 		stage = points * static_cast<uint16_t>(g_configManager().getNumber(HAZARD_DEFENSE_MULTIPLIER));
 		if (stage != 0) {
-			damage.exString = fmt::format("(hazard -{}%)", stage / 100.);
+			damage.addNote(fmt::format("hazard -{}%", stage / 100.));
 			damage.primary.value -= static_cast<int32_t>(std::ceil((static_cast<double>(damage.primary.value) * stage) / 10000));
 			if (damage.secondary.value != 0) {
 				damage.secondary.value -= static_cast<int32_t>(std::ceil((static_cast<double>(damage.secondary.value) * stage) / 10000));
@@ -6694,7 +6698,6 @@ void Player::onPlacedCreature() {
 			}
 		}
 		g_logger().info("[{}] Active EventScheduler: {}", getName(), eventsList);
-		sendTextMessage(MESSAGE_BOOSTED_CREATURE, fmt::format("Active EventScheduler: {}", eventsList));
 	}
 }
 

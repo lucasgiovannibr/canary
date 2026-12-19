@@ -24,11 +24,8 @@ void IOBestiary::parseOffensiveCharmCombatDamage(const std::shared_ptr<Charm> &c
 	charmDamage.primary.type = charm->damageType;
 	charmDamage.primary.value = damage;
 	charmDamage.extension = true;
-	if (!charmDamage.exString.empty()) {
-		charmDamage.exString += ", ";
-	}
 	if (charm->logMessage) {
-		charmDamage.exString += fmt::format("({} charm)", asLowerCaseString(charm->name));
+		charmDamage.addNote(fmt::format("{} charm", asLowerCaseString(charm->name)));
 	}
 
 	charmParams.impactEffect = charm->effect;
@@ -125,11 +122,8 @@ bool IOBestiary::parseDefensiveCharmCombat(const std::shared_ptr<Charm> &charm, 
 			charmDamage.primary.type = COMBAT_NEUTRALDAMAGE;
 			charmDamage.primary.value = -realDamage;
 			charmDamage.extension = true;
-			if (!charmDamage.exString.empty()) {
-				charmDamage.exString += ", ";
-			}
 			if (charm->logMessage) {
-				charmDamage.exString += fmt::format("({} charm)", asLowerCaseString(charm->name));
+				charmDamage.addNote(fmt::format("{} charm", asLowerCaseString(charm->name)));
 			}
 			charmParams.aggressive = true;
 			charmParams.blockedByArmor = checkArmor;
