@@ -106,6 +106,65 @@ local function getOffersByName(name)
 	return offers
 end
 
+-- offer of the catalog by its name and, when the name is sold in more than one amount, by the amount
+local function findOffer(name, count)
+	for _, offer in ipairs(GameStore.getOffersByName(name)) do
+		if count == nil or (offer.count or offer.charges or 1) == count then
+			return offer
+		end
+	end
+	return nil
+end
+
+-- turns the products of the bundles (names) into the offers they point to; called once, after the catalog is loaded
+local function resolveBundles()
+	for _, category in ipairs(GameStore.Categories) do
+		for _, bundle in ipairs(category.offers or {}) do
+			if bundle.type == GameStore.OfferTypes.OFFER_TYPE_BUNDLE then
+				if type(bundle.products) ~= "table" or #bundle.products == 0 then
+					error(string.format("Bundle %s has no products", bundle.name))
+				end
+				for _, product in ipairs(bundle.products) do
+					local offer = type(product.offer) == "table" and product.offer or findOffer(product.offer, product.count)
+					if not offer then
+						error(string.format("Bundle %s: there is no offer %s (%s)", bundle.name, tostring(product.offer), tostring(product.count or "any amount")))
+					end
+					if not GameStore.BundleProductTypes[offer.type] then
+						error(string.format("Bundle %s: %s cannot be part of a bundle", bundle.name, offer.name))
+					end
+					product.offer = offer
+					local amount = offer.type ~= GameStore.OfferTypes.OFFER_TYPE_CHARGES and offer.count or 1
+					product.name = product.name or (amount > 1 and amount .. "x " or "") .. offer.name
+				end
+			end
+		end
+	end
+end
+
+-- examples.lua: states put over offers of the catalog
+local function applyExamples(examples)
+	if not examples.enabled then
+		return
+	end
+	for _, example in ipairs(examples.offers) do
+		local offer = findOffer(example.offer, example.count)
+		if not offer then
+			error(string.format("Store example: there is no offer %s", tostring(example.offer)))
+		end
+		if example.state == GameStore.States.STATE_SALE then
+			if not example.price or example.price >= offer.price or not example.validUntil then
+				error(string.format("Store example: the sale of %s needs validUntil and a price below %d", offer.name, offer.price))
+			end
+			offer.basePrice, offer.price, offer.validUntil = offer.price, example.price, example.validUntil
+		end
+		offer.state = GameStore.resolveState(example.state or offer.state, offer.name)
+		offer.home = example.home or offer.home
+		if example.disabledReason then
+			offer.disabled, offer.disabledReason = true, example.disabledReason
+		end
+	end
+end
+
 local function haveCategoryRook()
 	for Cat_k, category in ipairs(GameStore.Categories) do
 		if category.offers and category.rookgaard then
@@ -424,6 +483,8 @@ store.getCategoryByOffer = getCategoryByOffer
 store.getOfferIdByOutfitLookType = getOfferIdByOutfitLookType
 store.getOfferById = getOfferById
 store.getOffersByName = getOffersByName
+store.resolveBundles = resolveBundles
+store.applyExamples = applyExamples
 store.haveCategoryRook = haveCategoryRook
 store.haveOfferRook = haveOfferRook
 store.insertHistory = insertHistory

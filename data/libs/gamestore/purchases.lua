@@ -233,6 +233,60 @@ local function processMountPurchase(player, offerId)
 	player:addMount(offerId)
 end
 
+-- Bundle: canBuyOffer already refused it when one of the products cannot be received, so that nothing is delivered
+-- in part; here the room in the Store inbox and the capacity are checked for all the products together.
+local function processBundlePurchase(player, bundle)
+	local types = GameStore.OfferTypes
+	local slots, weight = 0, 0
+	for _, product in ipairs(bundle.products) do
+		local offer = product.offer
+		if offer.type == types.OFFER_TYPE_HOUSE then
+			local kits = (type(offer.itemtype) == "table" and #offer.itemtype or 1) * (offer.count or 1)
+			slots = slots + kits
+			weight = weight + ItemType(ITEM_DECORATION_KIT):getWeight(1) * kits
+		elseif offer.type == types.OFFER_TYPE_STACKABLE then
+			local itemType = ItemType(offer.itemtype)
+			slots = slots + math.ceil(offer.count / itemType:getStackSize())
+			weight = weight + itemType:getWeight(offer.count)
+		elseif offer.type == types.OFFER_TYPE_CHARGES then
+			slots = slots + 1
+			weight = weight + ItemType(offer.itemtype):getWeight(1)
+		end
+	end
+	if slots > 0 then
+		local inbox = player:getStoreInbox()
+		if not inbox then
+			return error({ code = 0, message = "No store inbox found." })
+		end
+		local free = inbox:getMaxCapacity() - #inbox:getItems(true)
+		if slots > free then
+			return error({ code = 0, message = string.format("Not enough free slots in your store inbox. You need %d more slot(s).", slots - free) })
+		end
+		if player:getFreeCapacity() < weight then
+			return error({ code = 0, message = "Please make sure you have enough free capacity to hold these items." })
+		end
+	end
+
+	for _, product in ipairs(bundle.products) do
+		local offer = product.offer
+		if offer.type == types.OFFER_TYPE_OUTFIT then
+			processOutfitPurchase(player, offer.sexId, offer.addon)
+		elseif offer.type == types.OFFER_TYPE_MOUNT then
+			processMountPurchase(player, offer.id)
+		elseif offer.type == types.OFFER_TYPE_HOUSE then
+			processHouseRelatedPurchase(player, offer)
+		elseif offer.type == types.OFFER_TYPE_STACKABLE then
+			processStackablePurchase(player, offer.itemtype, offer.count, offer.name, offer.movable, offer.setOwner)
+		elseif offer.type == types.OFFER_TYPE_CHARGES then
+			processChargesPurchase(player, offer.itemtype, offer.name, offer.charges, offer.movable, offer.setOwner)
+		elseif offer.type == types.OFFER_TYPE_PREYBONUS then
+			player:addPreyCards(offer.count)
+		else
+			error({ code = 0, message = "This offer is unavailable [3]" })
+		end
+	end
+end
+
 local function processNameChangePurchase(player, offer, productType, newName)
 	if productType == GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE then
 		local tile = Tile(player:getPosition())
@@ -516,6 +570,7 @@ purchases.processStackablePurchase = processStackablePurchase
 purchases.processHouseRelatedPurchase = processHouseRelatedPurchase
 purchases.processOutfitPurchase = processOutfitPurchase
 purchases.processMountPurchase = processMountPurchase
+purchases.processBundlePurchase = processBundlePurchase
 purchases.processNameChangePurchase = processNameChangePurchase
 purchases.processSexChangePurchase = processSexChangePurchase
 purchases.processExpBoostPurchase = processExpBoostPurchase

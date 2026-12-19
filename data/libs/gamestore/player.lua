@@ -94,6 +94,18 @@ local function canBuyOffer(self, offer)
 				disabled = 1
 				disabledReason = "You already have this mount."
 			end
+		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_BUNDLE then
+			-- ASSUMED(15.40): a bundle is refused when any of its products cannot be received (one already owned, for example)
+			for _, product in ipairs(offer.products) do
+				local entry = product.offer
+				local canBuy = self:canBuyOffer(entry)
+				local tooMany = entry.type == GameStore.OfferTypes.OFFER_TYPE_PREYBONUS and self:getPreyCards() + entry.count > GameStore.ItemLimit.PREY_WILDCARD
+				if canBuy.disabled == 1 or tooMany then
+					disabled = 1
+					disabledReason = product.name .. ": " .. (canBuy.disabled == 1 and canBuy.disabledReason or "You cannot own more than " .. GameStore.ItemLimit.PREY_WILDCARD .. " prey wildcards.")
+					break
+				end
+			end
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_INSTANT_REWARD_ACCESS then
 			if self:getCollectionTokens() >= GameStore.ItemLimit.INSTANT_REWARD_ACCESS then
 				disabled = 1

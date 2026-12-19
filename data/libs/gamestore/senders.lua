@@ -100,6 +100,51 @@ local function sendOfferDescription(player, offerId, description)
 	msg:sendToPlayer(player)
 end
 
+-- Visual of an offer (15.40, client.exe 140657e70): u8 type, then the data of the type. A bundle shows its first
+-- product. Returns 1 when the client can try the product on.
+local function addVisual(msg, player, offer)
+	if offer.type == GameStore.OfferTypes.OFFER_TYPE_BUNDLE then
+		offer = offer.products[1].offer
+	end
+
+	local type = convertType(offer.type)
+	msg:addByte(type)
+	if type == GameStore.ConverType.SHOW_NONE then
+		msg:addString(offer.icons[1], "addVisual - offer.icons[1]")
+	elseif type == GameStore.ConverType.SHOW_MOUNT then
+		local mount = Mount(offer.id)
+		msg:addU16(mount and mount:getClientId() or 0)
+		return 1
+	elseif type == GameStore.ConverType.SHOW_ITEM then
+		msg:addU16(offer.itemtype)
+	elseif type == GameStore.ConverType.SHOW_OUTFIT or type == GameStore.ConverType.SHOW_HIRELING then
+		if type == GameStore.ConverType.SHOW_HIRELING then
+			msg:addByte(player:getSex() == PLAYERSEX_MALE and 1 or 2)
+			msg:addU16(offer.sexId.male)
+			msg:addU16(offer.sexId.female)
+		else
+			msg:addU16(player:getSex() == PLAYERSEX_FEMALE and offer.sexId.female or offer.sexId.male)
+		end
+		local outfit = player:getOutfit()
+		msg:addByte(outfit.lookHead)
+		msg:addByte(outfit.lookBody)
+		msg:addByte(outfit.lookLegs)
+		msg:addByte(outfit.lookFeet)
+		return type == GameStore.ConverType.SHOW_OUTFIT and 1 or 0
+	end
+	return 0
+end
+
+-- last field of an offer (15.40): u16 n x {string16 name, Visual}, the products of a bundle
+local function addBundleProducts(msg, player, offer)
+	local products = offer.type == GameStore.OfferTypes.OFFER_TYPE_BUNDLE and player:getClient().version >= 1540 and offer.products or {}
+	msg:addU16(#products)
+	for _, product in ipairs(products) do
+		msg:addString(product.name, "addBundleProducts - product.name")
+		addVisual(msg, player, product.offer)
+	end
+end
+
 local function sendShowStoreOffers(playerId, category, redirectId)
 	local player = Player(playerId)
 	if not player then
@@ -167,6 +212,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 			offers[name].description = offer.description
 			offers[name].group = offer.group
 			offers[name].newUntil = offer.newUntil
+			offers[name].products = offer.products
 			if offer.sexId then
 				offers[name].sexId = offer.sexId
 			end
@@ -257,43 +303,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 				end
 			end
 
-			local tryOnType = 0
-			local type = convertType(offer.type)
-
-			msg:addByte(type)
-			if type == GameStore.ConverType.SHOW_NONE then
-				msg:addString(offer.icons[1], "sendShowStoreOffers - offer.icons[1]")
-			elseif type == GameStore.ConverType.SHOW_MOUNT then
-				local mount = Mount(offer.id)
-				msg:addU16(mount:getClientId())
-
-				tryOnType = 1
-			elseif type == GameStore.ConverType.SHOW_ITEM then
-				msg:addU16(offer.itemtype)
-			elseif type == GameStore.ConverType.SHOW_OUTFIT then
-				msg:addU16(player:getSex() == PLAYERSEX_FEMALE and offer.sexId.female or offer.sexId.male)
-				local outfit = player:getOutfit()
-				msg:addByte(outfit.lookHead)
-				msg:addByte(outfit.lookBody)
-				msg:addByte(outfit.lookLegs)
-				msg:addByte(outfit.lookFeet)
-
-				tryOnType = 1
-			elseif type == GameStore.ConverType.SHOW_HIRELING then
-				if player:getSex() == PLAYERSEX_MALE then
-					msg:addByte(1)
-				else
-					msg:addByte(2)
-				end
-				msg:addU16(offer.sexId.male)
-				msg:addU16(offer.sexId.female)
-				local outfit = player:getOutfit()
-				msg:addByte(outfit.lookHead)
-				msg:addByte(outfit.lookBody)
-				msg:addByte(outfit.lookLegs)
-				msg:addByte(outfit.lookFeet)
-			end
-
+			local tryOnType = addVisual(msg, player, offer)
 			msg:addByte(tryOnType) -- TryOn Type
 			if not oldProtocol and player:getClient().version >= 1540 then
 				msg:addString(offer.group or "", "sendShowStoreOffers - offer.group") -- the group (same bytes as u16 0 when empty)
@@ -310,7 +320,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 				msg:addByte(0)
 			end
 
-			msg:addU16(0) -- Products Capacity (unnused)
+			addBundleProducts(msg, player, offer)
 		end
 	end
 
@@ -677,35 +687,14 @@ local function sendHomePage(playerId)
 			msg:addByte(offer.cosmeticTokens and 1 or 0)
 		end
 
-		local type = convertType(offer.type)
-
-		msg:addByte(type)
-		if type == GameStore.ConverType.SHOW_NONE then
-			msg:addString(offer.icons[1], "sendHomePage - offer.icons[1]")
-		elseif type == GameStore.ConverType.SHOW_MOUNT then
-			local mount = Mount(offer.id)
-			if not mount then
-				msg:addU16(0)
-			else
-				msg:addU16(mount:getClientId())
-			end
-		elseif type == GameStore.ConverType.SHOW_ITEM then
-			msg:addU16(offer.itemtype)
-		elseif type == GameStore.ConverType.SHOW_OUTFIT then
-			msg:addU16(player:getSex() == PLAYERSEX_FEMALE and offer.sexId.female or offer.sexId.male)
-			local outfit = player:getOutfit()
-			msg:addByte(outfit.lookHead)
-			msg:addByte(outfit.lookBody)
-			msg:addByte(outfit.lookLegs)
-			msg:addByte(outfit.lookFeet)
-		end
+		addVisual(msg, player, offer)
 
 		msg:addByte(0)
 		msg:addU16(0)
 		msg:addU16(0)
 		msg:addU32(0)
 		msg:addByte(0)
-		msg:addU16(0)
+		addBundleProducts(msg, player, offer)
 	end
 
 	local banner = HomeBanners

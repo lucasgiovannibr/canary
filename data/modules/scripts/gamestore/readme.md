@@ -102,6 +102,20 @@ Each category accepts the fields below (all validated by the *loader*):
 | `OFFER_TYPE_SEXCHANGE`    |               |
 | `OFFER_TYPE_PROMOTION`    |               |
 
+## Bundles
+
+`catalog/bundles.lua`: an offer of type `OFFER_TYPE_BUNDLE` with `products`, each one pointing to an offer of another
+category by name (`offer`) and, when the name is sold in several amounts, by `count`. Types allowed inside a bundle:
+`GameStore.BundleProductTypes`. Everything is delivered or nothing is: the purchase is refused when one of the products
+cannot be received (for example, an outfit the character already owns).
+
+## Examples of the states
+
+`examples.lua` puts states (new, sale, timed, unavailable) over offers of the catalog without editing their files.
+`enabled = false` turns all of them off. A sale needs `price` and `validUntil` (last day, as a day of the month); the price
+of the catalog becomes the old price. When the day passes, only the sale mark disappears: the lower price stays until the
+example is removed.
+
 ## Additional tips
 
 - The helper `useOfferConfigure` remains globally available to manipulate offers dynamically.

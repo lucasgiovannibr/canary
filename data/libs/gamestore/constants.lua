@@ -35,6 +35,18 @@ GameStore.OfferTypes = {
 	OFFER_TYPE_ITEM_BED = 26,
 	OFFER_TYPE_ITEM_UNIQUE = 27,
 	OFFER_TYPE_DEATH_REDEMPTION = 28,
+	-- several offers of the catalog for one price (offer.products)
+	OFFER_TYPE_BUNDLE = 31,
+}
+
+-- what a bundle may contain: types delivered without asking anything to the player
+GameStore.BundleProductTypes = {
+	[GameStore.OfferTypes.OFFER_TYPE_OUTFIT] = true,
+	[GameStore.OfferTypes.OFFER_TYPE_MOUNT] = true,
+	[GameStore.OfferTypes.OFFER_TYPE_HOUSE] = true,
+	[GameStore.OfferTypes.OFFER_TYPE_STACKABLE] = true,
+	[GameStore.OfferTypes.OFFER_TYPE_CHARGES] = true,
+	[GameStore.OfferTypes.OFFER_TYPE_PREYBONUS] = true,
 }
 
 GameStore.SubActions = {

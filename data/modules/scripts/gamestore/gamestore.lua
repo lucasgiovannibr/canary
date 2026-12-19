@@ -61,6 +61,8 @@ for index, moduleEntry in ipairs(catalogModules) do
 end
 
 GameStore.Categories = catalogLoader.getCategories()
+-- the local GameStore is the table of constants.lua; the functions of the Store read the global one
+_G.GameStore.Categories = GameStore.Categories
 
 -- Each outfit must be uniquely identified to distinguish between addons.
 -- Here we dynamically assign ids for outfits. These ids must be unique.
@@ -114,3 +116,7 @@ for _, category in ipairs(GameStore.Categories) do
 		end
 	end
 end
+
+-- States shown as examples (examples.lua, off with enabled = false) and the products of the bundles
+_G.GameStore.applyExamples(dofile(CORE_DIRECTORY .. "/modules/scripts/gamestore/examples.lua"))
+_G.GameStore.resolveBundles()

@@ -7,6 +7,7 @@ local modules = {
 	"consumables_kegs",
 	"consumables_potions",
 	"consumables_runes",
+	"bundles",
 	"cosmetics",
 	"cosmetics_mounts",
 	"cosmetics_outfits",
