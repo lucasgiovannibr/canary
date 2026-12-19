@@ -101,6 +101,7 @@ public:
 	void addPlayerDamage(const std::shared_ptr<Player> &player, uint64_t amount);
 	void addPlayerHealing(const std::shared_ptr<Player> &player, uint64_t amount);
 	void switchAnalyzerPriceType();
+	void setAnalyzerPriceType(uint8_t newPriceType);
 	void resetAnalyzer();
 	void reloadPrices() const;
 

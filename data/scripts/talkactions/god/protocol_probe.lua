@@ -498,7 +498,9 @@ local probes = {
 		opcode = 0xA3,
 		usage = "/protocolprobe update-target [creatureId]",
 		build = function(msg, args)
+			-- 0xA3 (client.exe 15.40) is always two u32; the second goes as 0
 			msg:addU32(readU32(args[2], 0))
+			msg:addU32(0)
 		end,
 	},
 	["update-target-candidate"] = {

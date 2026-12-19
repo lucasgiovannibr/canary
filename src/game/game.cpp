@@ -11666,7 +11666,11 @@ void Game::playerBosstiarySlot(uint32_t playerId, uint8_t slotId, uint32_t selec
 	    selectedBossId == 0 && bossIdSlot != boostedBossId) {
 		uint8_t removeTimes = player->getRemoveTimes();
 		uint32_t removePrice = g_ioBosstiary().calculteRemoveBoss(removeTimes);
-		g_game().removeMoney(player, removePrice, 0, true);
+		// the boss only leaves the slot when the removal is paid (backpack and bank)
+		if (!g_game().removeMoney(player, removePrice, 0, true)) {
+			player->sendCancelMessage("You do not have enough gold.");
+			return;
+		}
 		g_metrics().addCounter("balance_decrease", removePrice, { { "player", player->getName() }, { "context", "bosstiary_remove" } });
 		player->addRemoveTime();
 	}

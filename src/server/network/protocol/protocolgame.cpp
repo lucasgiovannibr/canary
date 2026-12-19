@@ -2566,7 +2566,11 @@ void ProtocolGame::parseSetOutfit(NetworkMessage &msg) {
 	}
 
 	uint16_t startBufferPosition = msg.getBufferPosition();
-	(void)g_modules().executeOnRecvbyte(player, msg, 0xD3);
+	// Only the hireling window sends type 1; the hireling module reads the whole packet, so it gets only type 1.
+	// A stale hireling flag (window closed with Close, nothing sent) must not eat the player's own type 0 change.
+	if (!oldProtocol && msg.getUnreadBytes() >= 1 && msg.getBuffer()[startBufferPosition] == 1) {
+		(void)g_modules().executeOnRecvbyte(player, msg, 0xD3);
+	}
 
 	if (msg.getBufferPosition() == startBufferPosition) {
 		uint8_t outfitType = !oldProtocol ? msg.getByte() : 0;
@@ -2833,7 +2837,9 @@ void ProtocolGame::parseSay(NetworkMessage &msg) {
 		return;
 	}
 
-	// 15.40: aim option of the cast (0 facing, 1 crosshair, 2 cursor, 3 target, 4 self), with a position for 1 and 2
+	// 15.40: aim option of the cast (0 facing, 1 crosshair, 2 cursor, 3 target, 4 self), with a position for 1 and 2.
+	// ASSUMED(15.40): the byte and the position after the text; the official 0x96 writer was not found in client.exe,
+	// so the read stays tolerant (a client that ends after the text still works).
 	uint8_t aimOption = 0;
 	Position aimPosition;
 	if (msg.canRead(1)) {
@@ -3168,6 +3174,7 @@ void ProtocolGame::parseHighscores(NetworkMessage &msg) {
 	uint16_t page = 1;
 	const std::string worldName = msg.getString();
 	msg.getByte(); // Game World Category
+	msg.getByte(); // ASSUMED(15.40): 15.40 (client.exe 140687dc0) writes 3 u8 after the world; meaning unknown
 	msg.getByte(); // BattlEye World Type
 	if (type == HIGHSCORE_GETENTRIES) {
 		page = std::max<uint16_t>(1, msg.get<uint16_t>());
@@ -3376,6 +3383,8 @@ void ProtocolGame::parseSetClientOptions(NetworkMessage &msg) {
 		return;
 	}
 
+	// 15.40 (client.exe 140688e60): u8 option id, bool value
+	// ASSUMED(15.40): option 0 is "Allow All to Inspect Me" (the only server option in the options pages); not stored yet
 	msg.getByte(true);
 	msg.getByte(true);
 }
@@ -3834,13 +3843,26 @@ void ProtocolGame::parseBestiarysendMonsterData(NetworkMessage &msg) {
 	newmsg.add<uint16_t>(mtype->info.bestiaryFirstUnlock);
 	newmsg.add<uint16_t>(mtype->info.bestiarySecondUnlock);
 	newmsg.add<uint16_t>(mtype->info.bestiaryToUnlock);
+	newmsg.addByte(0x00); // 15.40 (client.exe 1406652e0): bool (+0x7c) after the three limits; ASSUMED(15.40): meaning unknown
+
+	// 15.40 (client.exe 1406652e0): stars, occurrence and loot only from level 1; the charm block from level 2;
+	// elements and locations from level 3
+	if (currentLevel == 0) {
+		writeToOutputBuffer(newmsg);
+		return;
+	}
 
 	newmsg.addByte(mtype->info.bestiaryStars);
 	newmsg.addByte(mtype->info.bestiaryOccurrence);
 
 	const std::vector<LootBlock> &lootList = mtype->info.lootItems;
-	newmsg.addByte(lootList.size());
+	const auto lootCount = static_cast<uint8_t>(std::min<size_t>(lootList.size(), std::numeric_limits<uint8_t>::max()));
+	newmsg.addByte(lootCount);
+	uint8_t lootWritten = 0;
 	for (const LootBlock &loot : lootList) {
+		if (lootWritten++ == lootCount) {
+			break;
+		}
 		int8_t difficult = g_iobestiary().calculateDifficult(loot.chance);
 		bool shouldAddItem = false;
 
@@ -3896,9 +3918,10 @@ void ProtocolGame::parseBestiarysendMonsterData(NetworkMessage &msg) {
 		newmsg.addByte(elements.size());
 		for (auto &element : elements) {
 			newmsg.addByte(element.first);
-			newmsg.add<uint16_t>(element.second);
+			newmsg.add<int16_t>(element.second); // 15.40 (client.exe 1406652e0): s16
 		}
 
+		// 15.40: u16 n x {string16}; the Canary keeps the locations in one string
 		newmsg.add<uint16_t>(1);
 		newmsg.addString(mtype->info.bestiaryLocations);
 	}
@@ -3956,17 +3979,26 @@ void ProtocolGame::sendTeamFinderList() {
 	msg.addByte(0x2D);
 	msg.addByte(0x00); // Bool value, with 'true' the player exceed packets for second.
 	const auto &teamFinder = g_game().getTeamFinderList();
-	msg.add<uint16_t>(teamFinder.size());
+	// 15.40 (client.exe 140674310): u16 n and exactly n teams; a team without leader online or data is left out and
+	// the real count is written at the end
+	const auto countPosition = msg.getBufferPosition();
+	msg.skipBytes(2);
+	uint16_t teamCount = 0;
 	for (const auto &it : teamFinder) {
 		const auto &leader = g_game().getPlayerByGUID(it.first);
 		if (!leader) {
-			return;
+			continue;
 		}
 
 		const auto &teamAssemble = it.second;
 		if (!teamAssemble) {
-			return;
+			continue;
 		}
+
+		if (teamCount == std::numeric_limits<uint16_t>::max()) {
+			break;
+		}
+		++teamCount;
 
 		uint8_t status = 0;
 		uint16_t membersSize = 0;
@@ -3977,7 +4009,7 @@ void ProtocolGame::sendTeamFinderList() {
 		msg.addByte(teamAssemble->vocationIDs);
 		msg.add<uint16_t>(teamAssemble->teamSlots);
 		for (auto itt : teamAssemble->membersMap) {
-			std::shared_ptr<Player> member = g_game().getPlayerByGUID(it.first);
+			std::shared_ptr<Player> member = g_game().getPlayerByGUID(itt.first);
 			if (member) {
 				if (itt.first == player->getGUID()) {
 					status = itt.second;
@@ -4014,6 +4046,11 @@ void ProtocolGame::sendTeamFinderList() {
 
 		msg.addByte(status);
 	}
+
+	const auto endPosition = msg.getBufferPosition();
+	msg.setBufferPosition(countPosition);
+	msg.add<uint16_t>(teamCount);
+	msg.setBufferPosition(endPosition);
 	writeToOutputBuffer(msg);
 }
 
@@ -4024,6 +4061,12 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 
 	const auto &teamAssemble = g_game().getTeamFinder(player);
 	if (!teamAssemble) {
+		return;
+	}
+
+	// the leader goes first in the member list: without him the packet is not built (no return halfway)
+	std::shared_ptr<Player> leader = reset ? nullptr : g_game().getPlayerByGUID(teamAssemble->leaderGuid);
+	if (!reset && !leader) {
 		return;
 	}
 
@@ -4063,19 +4106,11 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 			break;
 	}
 
+	// 15.40 (client.exe 1406740e0): u16 n, n x {u32, string16, u16, u8, u8}, no other count. The leader is the first
+	// entry (ASSUMED(15.40)); the count is the number of entries really written, put in at the end.
+	const auto countPosition = msg.getBufferPosition();
+	msg.skipBytes(2);
 	uint16_t membersSize = 1;
-	for (const auto &[memberGUID, memberStatus] : teamAssemble->membersMap) {
-		std::shared_ptr<Player> member = g_game().getPlayerByGUID(memberGUID);
-		if (member) {
-			membersSize += 1;
-		}
-	}
-
-	msg.add<uint16_t>(membersSize);
-	std::shared_ptr<Player> leader = g_game().getPlayerByGUID(teamAssemble->leaderGuid);
-	if (!leader) {
-		return;
-	}
 
 	msg.add<uint32_t>(leader->getGUID());
 	msg.addString(leader->getName());
@@ -4083,24 +4118,12 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 	msg.addByte(leader->getVocation()->getClientId());
 	msg.addByte(3);
 
-	uint8_t count = 0;
-
 	for (const auto &[memberGUID, memberStatus] : teamAssemble->membersMap) {
 		auto member = g_game().getPlayerByGUID(memberGUID);
-		if (!member) {
+		if (!member || membersSize == std::numeric_limits<uint16_t>::max()) {
 			continue;
 		}
-
-		++count;
-	}
-
-	msg.addByte(count);
-
-	for (const auto &[memberGUID, memberStatus] : teamAssemble->membersMap) {
-		auto member = g_game().getPlayerByGUID(memberGUID);
-		if (!member) {
-			continue;
-		}
+		++membersSize;
 		msg.add<uint32_t>(member->getGUID());
 		msg.addString(member->getName());
 		msg.add<uint16_t>(member->getLevel());
@@ -4108,6 +4131,10 @@ void ProtocolGame::sendLeaderTeamFinder(bool reset) {
 		msg.addByte(memberStatus);
 	}
 
+	const auto endPosition = msg.getBufferPosition();
+	msg.setBufferPosition(countPosition);
+	msg.add<uint16_t>(membersSize);
+	msg.setBufferPosition(endPosition);
 	writeToOutputBuffer(msg);
 }
 
@@ -4187,7 +4214,8 @@ void ProtocolGame::parsePartyAnalyzerAction(NetworkMessage &msg) const {
 	if (action == PARTYANALYZERACTION_RESET) {
 		party->resetAnalyzer();
 	} else if (action == PARTYANALYZERACTION_PRICETYPE) {
-		party->switchAnalyzerPriceType();
+		// 15.40 (client.exe): action 1 carries u8 price type (+0x2c); ASSUMED(15.40): 0 Market, 1 Leader
+		party->setAnalyzerPriceType(msg.getByte());
 	} else if (action == PARTYANALYZERACTION_PRICEVALUE) {
 		auto size = msg.get<uint16_t>();
 		for (uint16_t i = 1; i <= size; i++) {
@@ -4307,9 +4335,10 @@ void ProtocolGame::parseSendBuyCharmRune(NetworkMessage &msg) {
 		return;
 	}
 
+	// 15.40 (client.exe 140685c20): u8 action; action != 3: u8 charm; action == 1: u16 race
 	uint8_t action = msg.getByte();
-	auto charmId = static_cast<charmRune_t>(msg.getByte());
-	uint16_t raceId = msg.get<uint16_t>();
+	auto charmId = static_cast<charmRune_t>(action != 3 ? msg.getByte() : 0);
+	uint16_t raceId = action == 1 ? msg.get<uint16_t>() : 0;
 	g_iobestiary().sendBuyCharmRune(player, action, charmId, raceId);
 }
 
@@ -4433,9 +4462,12 @@ void ProtocolGame::sendBestiaryCharms() {
 		}
 	}
 
+	// 15.40 (client.exe 140665870): u16 n x {u16 race, bool, bool; second bool: u8}
 	msg.add<uint16_t>(finishedMonstersSet.size());
 	for (uint16_t tmpRaceId : finishedMonstersSet) {
-		msg.add<uint32_t>(tmpRaceId);
+		msg.add<uint16_t>(tmpRaceId);
+		msg.addByte(0x01); // ASSUMED(15.40): the race can take a charm
+		msg.addByte(0x00); // ASSUMED(15.40): second bool off, so no u8 follows
 	}
 
 	writeToOutputBuffer(msg);
@@ -4504,9 +4536,12 @@ void ProtocolGame::parseBestiarySendCreatures(NetworkMessage &msg) {
 			}
 		}
 
+		// 15.40 (client.exe 1406650d0): u16 race, bool (+0x2c), u8 progress; progress != 0: u8 (+0x30), u8 (+0x28); u16
+		newmsg.addByte(0x00); // bool, ASSUMED(15.40): meaning unknown
 		if (progress > 0) {
 			newmsg.addByte(progress);
-			newmsg.addByte(occurrence);
+			newmsg.addByte(occurrence); // ASSUMED(15.40): the first u8 is the occurrence
+			newmsg.addByte(0x00); // ASSUMED(15.40): meaning of the second u8 unknown
 		} else {
 			newmsg.addByte(0);
 		}
@@ -4525,12 +4560,20 @@ void ProtocolGame::parseBestiarySendCreatures(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseBugReport(NetworkMessage &msg) {
+	// 15.40 (client.exe 1406865a0): u8 category, string16 text; category 0: position; category 1: string16, string16
 	uint8_t category = msg.getByte();
 	std::string message = msg.getString();
 
 	Position position;
 	if (category == BUG_CATEGORY_MAP) {
 		position = msg.getPosition();
+	} else if (category == BUG_CATEGORY_TYPO) {
+		// ASSUMED(15.40): the two strings are the wrong text and the correction; kept with the report text
+		const std::string typoText = msg.getString();
+		const std::string typoCorrection = msg.getString();
+		if (!typoText.empty() || !typoCorrection.empty()) {
+			message += fmt::format("\nTypo: {}\nCorrection: {}", typoText, typoCorrection);
+		}
 	}
 
 	g_game().playerReportBug(player->getID(), message, position, category);
@@ -4859,7 +4902,9 @@ void ProtocolGame::sendCreatureLight(const std::shared_ptr<Creature> &creature) 
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::addCreatureIcon(NetworkMessage &msg, const std::shared_ptr<Creature> &creature) {
+// 15.40 (client.exe 1406571a0 and 14065f5c0 type 0xe): u8 n x {u8 icon, u8 category, u16 value, bool flag};
+// in the creature structure (withExtraList) a second list follows: u8 m x {u8}
+void ProtocolGame::addCreatureIcon(NetworkMessage &msg, const std::shared_ptr<Creature> &creature, bool withExtraList) {
 	if (!creature || !player || oldProtocol) {
 		return;
 	}
@@ -4889,6 +4934,10 @@ void ProtocolGame::addCreatureIcon(NetworkMessage &msg, const std::shared_ptr<Cr
 		msg.addByte(icon.serialize());
 		msg.addByte(static_cast<uint8_t>(icon.category));
 		msg.add<uint16_t>(icon.count);
+		msg.addByte(0x00); // flag, ASSUMED(15.40): meaning unknown
+	}
+	if (withExtraList) {
+		msg.addByte(0x00); // extra list (u8 values), ASSUMED(15.40): meaning unknown, sent empty
 	}
 }
 
@@ -4902,7 +4951,7 @@ void ProtocolGame::sendCreatureIcon(const std::shared_ptr<Creature> &creature) {
 	msg.add<uint32_t>(creature->getID());
 	// Type 14 for this
 	msg.addByte(14);
-	addCreatureIcon(msg, creature);
+	addCreatureIcon(msg, creature, false);
 	writeToOutputBuffer(msg);
 }
 
@@ -5154,11 +5203,17 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats() {
 		if (specializedMagicLevel > 0) {
 			++total;
 			msg.addByte(getCipbiaElement(indexToCombatType(i)));
-			msg.add<uint16_t>(specializedMagicLevel);
+			msg.add<int16_t>(specializedMagicLevel); // 15.40 (client.exe 140665ab0): s16
 		}
 	}
+	const auto endPosition = msg.getBufferPosition();
 	msg.setBufferPosition(bufferPosition);
 	msg.addByte(total);
+	msg.setBufferPosition(endPosition);
+	// 15.40 (client.exe 140665ab0): three u16 close the type 1 (+0x94, +0x98 and one more); ASSUMED(15.40): meaning unknown
+	msg.add<uint16_t>(0);
+	msg.add<uint16_t>(0);
+	msg.add<uint16_t>(0);
 	writeToOutputBuffer(msg);
 }
 
@@ -8249,7 +8304,7 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.highestPrice));
 				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.lowestPrice));
 			} else {
-				msg.add<uint64_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.totalPrice));
+				msg.add<uint64_t>(saleStatistics.totalPrice); // 15.40 (client.exe): u64, not cut at UINT32_MAX
 				msg.add<uint64_t>(saleStatistics.highestPrice);
 				msg.add<uint64_t>(saleStatistics.lowestPrice);
 			}
@@ -8460,6 +8515,10 @@ void ProtocolGame::sendCancelTarget() {
 	NetworkMessage msg;
 	msg.addByte(0xA3);
 	msg.add<uint32_t>(0x00);
+	if (isCurrentProtocolProfile(protocolProfile)) {
+		// 15.40 (client.exe): 0xA3 UPDATETARGET has a second u32 (+0x1c); ASSUMED(15.40): meaning unknown
+		msg.add<uint32_t>(0x00);
+	}
 	writeToOutputBuffer(msg);
 }
 
@@ -9398,9 +9457,9 @@ void ProtocolGame::sendOutfitWindow() {
 	if (currentShader) {
 		currentOutfit.lookShader = currentShader->id;
 	}
-	AddOutfit(msg, currentOutfit);
 
 	if (oldProtocol) {
+		AddOutfit(msg, currentOutfit);
 		std::vector<ProtocolOutfit> protocolOutfits;
 		const auto outfits = Outfits::getInstance().getOutfits(player->getSex());
 		protocolOutfits.reserve(outfits.size());
@@ -9445,12 +9504,23 @@ void ProtocolGame::sendOutfitWindow() {
 		return;
 	}
 
-	if (currentOutfit.lookMount == 0) {
-		msg.addByte(isSupportOutfit || !currentOutfitSupportsMount ? 0 : currentOutfit.lookMountHead);
-		msg.addByte(isSupportOutfit || !currentOutfitSupportsMount ? 0 : currentOutfit.lookMountBody);
-		msg.addByte(isSupportOutfit || !currentOutfitSupportsMount ? 0 : currentOutfit.lookMountLegs);
-		msg.addByte(isSupportOutfit || !currentOutfitSupportsMount ? 0 : currentOutfit.lookMountFeet);
+	// 15.40 (client.exe 140663560): visual(1, 1, 0) = u16 looktype; when not 0, four colours and addons; when 0,
+	// nothing (no item id). Then u16 mount and its four colours always, u16 familiar. The OTCR block (feature 118)
+	// goes only after the official end of the packet.
+	msg.add<uint16_t>(currentOutfit.lookType);
+	if (currentOutfit.lookType != 0) {
+		msg.addByte(currentOutfit.lookHead);
+		msg.addByte(currentOutfit.lookBody);
+		msg.addByte(currentOutfit.lookLegs);
+		msg.addByte(currentOutfit.lookFeet);
+		msg.addByte(currentOutfit.lookAddons);
 	}
+	const bool noMountColours = isSupportOutfit || !currentOutfitSupportsMount;
+	msg.add<uint16_t>(currentOutfit.lookMount);
+	msg.addByte(noMountColours ? 0 : currentOutfit.lookMountHead);
+	msg.addByte(noMountColours ? 0 : currentOutfit.lookMountBody);
+	msg.addByte(noMountColours ? 0 : currentOutfit.lookMountLegs);
+	msg.addByte(noMountColours ? 0 : currentOutfit.lookMountFeet);
 	msg.add<uint16_t>(currentOutfit.lookFamiliarsType);
 
 	auto startOutfits = msg.getBufferPosition();
@@ -9586,8 +9656,11 @@ void ProtocolGame::sendOutfitWindow() {
 	// Version 12.81 - Random mount 'bool'
 	msg.addByte(isSupportOutfit || !currentOutfitSupportsMount ? 0x00 : (player->isRandomMounted() ? 0x01 : 0x00));
 
+	// OTClient extension (feature 118, GameWingsAurasEffectsShader), after the official end: current wing, aura,
+	// effect and shader, then the four lists
 	if (isOTCR) {
-		sendOutfitWindowCustomOTCR(msg); // g_game.enableFeature(GameWingsAurasEffectsShader)
+		AddOutfitCustomOTCR(msg, currentOutfit);
+		sendOutfitWindowCustomOTCR(msg);
 	}
 	writeToOutputBuffer(msg);
 }
@@ -9611,10 +9684,19 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 		msg.add<uint16_t>(0);
 	}
 
-	if (lookMount) {
-		addOutfitAndMountBytes(msg, podium, lookMount, "LookMountHead", "LookMountBody", "LookMountLegs", "LookMountFeet");
+	// 0xC8 (client.exe 15.40): u16 mount followed by cores() always, even when the mount is 0
+	const auto podiumMount = lookMount ? lookMount->getAttribute<uint16_t>() : 0;
+	msg.add<uint16_t>(podiumMount);
+	if (podiumMount != 0) {
+		const auto mountHead = podium->getCustomAttribute("LookMountHead");
+		const auto mountBody = podium->getCustomAttribute("LookMountBody");
+		const auto mountLegs = podium->getCustomAttribute("LookMountLegs");
+		const auto mountFeet = podium->getCustomAttribute("LookMountFeet");
+		msg.addByte(mountHead ? mountHead->getAttribute<uint8_t>() : 0);
+		msg.addByte(mountBody ? mountBody->getAttribute<uint8_t>() : 0);
+		msg.addByte(mountLegs ? mountLegs->getAttribute<uint8_t>() : 0);
+		msg.addByte(mountFeet ? mountFeet->getAttribute<uint8_t>() : 0);
 	} else {
-		msg.add<uint16_t>(0);
 		msg.addByte(0);
 		msg.addByte(0);
 		msg.addByte(0);
@@ -9684,6 +9766,19 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 	msg.addByte(podiumVisible ? podiumVisible->getAttribute<uint8_t>() : 0x01);
 	msg.addByte(lookType ? 0x01 : 0x00);
 	msg.addByte(lookDirection ? lookDirection->getAttribute<uint8_t>() : 2);
+
+	// OTClient extension (feature 118), after the official end as in every 0xC8: no wing, aura, effect or shader on a
+	// podium, and empty lists
+	if (isOTCR) {
+		msg.add<uint16_t>(0); // wing
+		msg.add<uint16_t>(0); // aura
+		msg.add<uint16_t>(0); // effect
+		msg.add<uint16_t>(0); // shader: empty string16
+		msg.addByte(0x00); // wings
+		msg.addByte(0x00); // auras
+		msg.addByte(0x00); // effects
+		msg.addByte(0x00); // shaders
+	}
 	writeToOutputBuffer(msg);
 }
 
@@ -10054,7 +10149,7 @@ void ProtocolGame::AddCreature(NetworkMessage &msg, const std::shared_ptr<Creatu
 	msg.add<uint16_t>(creature->getStepSpeed());
 
 	if (!cipsoft860) {
-		addCreatureIcon(msg, creature);
+		addCreatureIcon(msg, creature, true);
 	}
 
 	msg.addByte(player->getSkullClient(creature));
@@ -10208,6 +10303,12 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 	if (!oldProtocol) {
 		msg.add<uint32_t>(player->getManaShield()); // remaining mana shield
 		msg.add<uint32_t>(player->getMaxManaShield()); // total mana shield
+		if (isCurrentProtocolProfile(protocolProfile)) {
+			// 15.40 (client.exe 14065fdc0): three u16 close the 0xA0 (+0x70, +0x74 and one more); ASSUMED(15.40): meaning unknown
+			msg.add<uint16_t>(0);
+			msg.add<uint16_t>(0);
+			msg.add<uint16_t>(0);
+		}
 	}
 }
 
@@ -10817,8 +10918,10 @@ void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount) {
 		msg.addByte(ANALYZER_HEAL);
 		msg.add<uint32_t>(amount);
 	} else {
+		// 15.40 (client.exe 1406646a0): type 1 = u32 value, u32 (+0x2c), u8 element
 		msg.addByte(ANALYZER_DAMAGE_DEALT);
 		msg.add<uint32_t>(amount);
+		msg.add<uint32_t>(0); // ASSUMED(15.40): meaning unknown
 		msg.addByte(clientElement);
 	}
 	writeToOutputBuffer(msg);
@@ -11800,14 +11903,19 @@ void ProtocolGame::parseBosstiarySlot(NetworkMessage &msg) {
 }
 
 void ProtocolGame::sendPodiumDetails(NetworkMessage &msg, const std::vector<uint16_t> &toSendMonsters, bool isBoss) const {
-	auto toSendMonstersSize = static_cast<uint16_t>(toSendMonsters.size());
-	msg.add<uint16_t>(toSendMonstersSize);
+	// 15.40 (client.exe 140663a60): u16 n and exactly n entries. Races without a monster type are dropped
+	// before the count is written, so the count never includes a skipped race.
+	std::vector<std::pair<uint16_t, std::shared_ptr<MonsterType>>> entries;
+	entries.reserve(toSendMonsters.size());
 	for (const auto &raceId : toSendMonsters) {
-		const auto mType = g_monsters().getMonsterTypeByRaceId(raceId, isBoss);
-		if (!mType) {
-			continue;
+		auto mType = g_monsters().getMonsterTypeByRaceId(raceId, isBoss);
+		if (mType && entries.size() < std::numeric_limits<uint16_t>::max()) {
+			entries.emplace_back(raceId, std::move(mType));
 		}
+	}
 
+	msg.add<uint16_t>(static_cast<uint16_t>(entries.size()));
+	for (const auto &[raceId, mType] : entries) {
 		// Podium of tenacity only need raceId
 		if (!isBoss) {
 			msg.add<uint16_t>(raceId);
@@ -11824,6 +11932,7 @@ void ProtocolGame::sendPodiumDetails(NetworkMessage &msg, const std::vector<uint
 		} else {
 			msg.addString(mType->name);
 		}
+		// visual: u16 looktype; 0 -> u16 item id (ASSUMED(15.40): the visual reader at vtable +0xb0 reads the item id)
 		msg.add<uint16_t>(monsterOutfit.lookType);
 		if (isLookType) {
 			msg.addByte(monsterOutfit.lookHead);
@@ -11872,7 +11981,7 @@ void ProtocolGame::sendMonsterPodiumWindow(const std::shared_ptr<Item> &podium, 
 		auto lookAddons = podium->getCustomAttribute("LookAddons");
 		msg.addByte(lookAddons ? static_cast<uint8_t>(lookAddons->getInteger()) : 0);
 	} else {
-		msg.add<uint16_t>(0); // Boss LookType
+		msg.add<uint16_t>(0); // item id of the look (ASSUMED(15.40): the visual reader at vtable +0xb0 reads it when looktype is 0)
 	}
 	msg.add<uint16_t>(0); // Size of an unknown list. (No ingame visual effect)
 

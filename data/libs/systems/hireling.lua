@@ -602,28 +602,18 @@ end
 function Player:sendHirelingOutfitWindow(hireling)
 	local outfit = hireling:getOutfit()
 	local msg = NetworkMessage()
-	-- 'ProtocolGame::sendOutfitWindow()' header
+	-- 0xC8 in the 15.40 layout (client.exe 140663560), mode 3 (hireling)
 	msg:addByte(0xC8)
+	-- visual(1, 1, 0): u16 looktype; when not 0, four colours and addons; when 0, nothing
 	msg:addU16(outfit.lookType)
-
-	if outfit.lookType == 0 then
-		msg:addU16(outfit.lookTypeEx)
-	else
+	if outfit.lookType ~= 0 then
 		msg:addByte(outfit.lookHead)
 		msg:addByte(outfit.lookBody)
 		msg:addByte(outfit.lookLegs)
 		msg:addByte(outfit.lookFeet)
 		msg:addByte(outfit.lookAddons)
 	end
-	msg:addU16(outfit.lookMount)
-
-	if self:isUsingOTCR() then
-		msg:addU16(0) -- lookWing
-		msg:addU16(0) -- lookAura
-		msg:addU16(0) -- lookEffect
-		msg:addU16(0) -- lookShader
-	end
-
+	msg:addU16(0x00) -- Mount
 	msg:addByte(0x00) -- Mount head
 	msg:addByte(0x00) -- Mount body
 	msg:addByte(0x00) -- Mount legs
@@ -636,16 +626,21 @@ function Player:sendHirelingOutfitWindow(hireling)
 		msg:addU16(outfit.lookType)
 		msg:addString(outfit.name, "Player:sendHirelingOutfitWindow - outfit.name")
 		msg:addByte(0x00) -- addons
-		msg:addByte(0x00) -- Store bool
+		msg:addByte(0x00) -- mode: available
 	end
 
 	msg:addU16(0x00) -- Mounts count
 	msg:addU16(0x00) -- Familiar count
-	msg:addByte(0x00) -- Try outfit bool
+	msg:addByte(0x03) -- mode: hireling
 	msg:addByte(0x00) -- Is mounted bool
-	msg:addByte(0x00) -- Random outfit bool
+	msg:addU32(hireling:getId()) -- ASSUMED(15.40): the u32 of mode 3 is the hireling id (the client sends it back in 0xD3 type 1)
 
+	-- OTClient extension (feature 118), after the official end: current wing, aura, effect, shader and the four lists
 	if self:isUsingOTCR() then
+		msg:addU16(0) -- lookWing
+		msg:addU16(0) -- lookAura
+		msg:addU16(0) -- lookEffect
+		msg:addU16(0) -- lookShader: empty string16
 		msg:addByte(0) -- Wings
 		msg:addByte(0) -- Auras
 		msg:addByte(0) -- Effects

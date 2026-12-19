@@ -1003,6 +1003,18 @@ void Party::switchAnalyzerPriceType() {
 	updateTrackerAnalyzer();
 }
 
+// 0x2B action 1 (15.40): the client sends the price type chosen; ASSUMED(15.40): 0 Market, 1 Leader
+void Party::setAnalyzerPriceType(uint8_t newPriceType) {
+	const auto &leader = getLeader();
+	if (!leader) {
+		return;
+	}
+
+	priceType = newPriceType == LEADER_PRICE ? LEADER_PRICE : MARKET_PRICE;
+	reloadPrices();
+	updateTrackerAnalyzer();
+}
+
 void Party::resetAnalyzer() {
 	trackerTime = time(nullptr);
 	membersData.clear();
