@@ -154,9 +154,11 @@ local function newPlayer(coins)
 	returns("getAccountId", 7)
 	returns("getSex", PLAYERSEX_MALE)
 	returns("getOutfit", { lookHead = 10, lookBody = 20, lookLegs = 30, lookFeet = 40 })
-	returns("getVocation", { getId = function()
-		return 4
-	end })
+	returns("getVocation", {
+		getId = function()
+			return 4
+		end,
+	})
 	returns("getTibiaCoins", 0)
 	returns("getReservedCoins", 0)
 	returns("getXpBoostTime", 0)
@@ -387,7 +389,6 @@ if packetDir then
 	end)))
 	file:close()
 end
-
 
 -- purchases
 local function alertOf(packet)
