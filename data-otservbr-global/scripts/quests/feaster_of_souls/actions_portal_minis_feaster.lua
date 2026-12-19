@@ -87,7 +87,7 @@ function teleportBoss.onStepIn(creature, item, position, fromPosition)
 			if not creature:canFightBoss(value.bossName) then
 				creature:teleportTo(fromPosition, true)
 				creature:getPosition():sendMagicEffect(CONST_ME_TELEPORT)
-				creature:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have to wait " .. value.timeToFightAgain .. " hours to face " .. value.bossName .. " again!")
+				creature:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have to wait " .. Game.getTimeInWords(creature:getBossCooldown(value.bossName) - os.time()) .. " to face " .. value.bossName .. " again!")
 				return true
 			end
 			spec:removeMonsters()

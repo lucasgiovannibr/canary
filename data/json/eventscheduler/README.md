@@ -87,7 +87,7 @@ The file is read when the server starts: an event only starts or ends at the nex
 - **forgechance**: Percentage points over 100 added to the success chance of a fusion (`120` = +20).
 - **doublebestiary**, **doublebosstiary**: `true` to count every kill twice.
 - **fastexercise**: `true` to train twice as fast with exercise weapons.
-- **bosscooldown**: Read from the file, but nothing uses it yet.
+- **bosscooldown**: Cooldown of the bosses in percent, from `0` to `255` (`50` = half the time, `100` = normal). It counts for the fights of the event; a cooldown that was already running does not change. With two different values on the same day, the last one in the file counts.
 
 Events without `ingame` are only shown in the calendar; they do not start raids or quests.
 

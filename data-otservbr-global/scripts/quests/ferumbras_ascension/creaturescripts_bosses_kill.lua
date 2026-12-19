@@ -96,16 +96,6 @@ end
 
 local ascendantBossesKill = CreatureEvent("AscendantBossesDeath")
 
-local function formatCooldownMessage(cooldownHours)
-	local days = math.floor(cooldownHours / 24)
-	local hours = cooldownHours % 24
-	if days > 0 then
-		return string.format("%d days and %d hours", days, hours)
-	else
-		return string.format("%d hours", hours)
-	end
-end
-
 function ascendantBossesKill.onDeath(creature)
 	local bossConfig = bosses[creature:getName():lower()]
 	if not bossConfig then
@@ -115,11 +105,11 @@ function ascendantBossesKill.onDeath(creature)
 	onDeathForDamagingPlayers(creature, function(creature, player)
 		local bossName = creature:getName():lower()
 		if bossConfig.storage then
-			local cooldownTime = bossConfig.cooldown * 3600
+			local cooldownTime = Game.getBossCooldownTime(bossConfig.cooldown * 3600)
 			local nextAvailableTime = os.time() + cooldownTime
 			player:setStorageValue(bossConfig.storage, nextAvailableTime)
 
-			local cooldownMessage = formatCooldownMessage(bossConfig.cooldown)
+			local cooldownMessage = Game.getTimeInWords(cooldownTime)
 			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have defeated " .. bossName .. ". You can challenge this boss again in " .. cooldownMessage .. ".")
 		end
 	end)

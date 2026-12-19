@@ -139,6 +139,25 @@
 			}
 		},
 		{
+			"name": "Reduced Boss Cooldown",
+			"startdate": "01/08/2027",
+			"enddate": "01/11/2027",
+			"hour": "06:00",
+			"ingame": {
+				"bosscooldown": 50
+			},
+			"description": "The time to wait before facing a boss again is halved for fights during the event.",
+			"colors": {
+				"colordark": "#1d4a5a",
+				"colorlight": "#2c6e86"
+			},
+			"details": {
+				"displaypriority": 2,
+				"isseasonal": 0,
+				"specialevent": 0
+			}
+		},
+		{
 			"name": "Full Moon",
 			"startdate": "01/12/2027",
 			"enddate": "01/16/2027",
@@ -596,6 +615,25 @@
 			}
 		},
 		{
+			"name": "Reduced Boss Cooldown",
+			"startdate": "05/28/2027",
+			"enddate": "05/31/2027",
+			"hour": "06:00",
+			"ingame": {
+				"bosscooldown": 50
+			},
+			"description": "The time to wait before facing a boss again is halved for fights during the event.",
+			"colors": {
+				"colordark": "#1d4a5a",
+				"colorlight": "#2c6e86"
+			},
+			"details": {
+				"displaypriority": 2,
+				"isseasonal": 0,
+				"specialevent": 0
+			}
+		},
+		{
 			"name": "Flower Month",
 			"startdate": "06/01/2027",
 			"enddate": "07/01/2027",
@@ -911,6 +949,25 @@
 			"colors": {
 				"colordark": "#002d00",
 				"colorlight": "#1f6b1f"
+			},
+			"details": {
+				"displaypriority": 2,
+				"isseasonal": 0,
+				"specialevent": 0
+			}
+		},
+		{
+			"name": "Reduced Boss Cooldown",
+			"startdate": "09/10/2027",
+			"enddate": "09/13/2027",
+			"hour": "06:00",
+			"ingame": {
+				"bosscooldown": 50
+			},
+			"description": "The time to wait before facing a boss again is halved for fights during the event.",
+			"colors": {
+				"colordark": "#1d4a5a",
+				"colorlight": "#2c6e86"
 			},
 			"details": {
 				"displaypriority": 2,

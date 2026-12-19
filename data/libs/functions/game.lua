@@ -134,6 +134,13 @@ function Game.setStorageValue(key, value)
 	globalStorageTable[key] = value
 end
 
+-- Cooldown of a boss in seconds with the "bosscooldown" of today's events (events.json), in percent:
+-- 50 halves it, 100 or no event keeps it
+function Game.getBossCooldownTime(seconds)
+	local rate = tonumber(KV.scoped("eventscheduler"):get("boss-cooldown")) or 100
+	return math.floor(seconds * rate / 100)
+end
+
 function Game.getTimeInWords(seconds)
 	local days = math.floor(seconds / (24 * 3600))
 	seconds = seconds % (24 * 3600)

@@ -124,7 +124,7 @@ function movements_asura_elemental_portals.onStepIn(creature, item, position, fr
 					if player:getStorageValue(k.storage) < os.time() then
 						startBattle(player:getId(), k.toPosition, k.bossName, k.bossPos)
 						addEvent(expelPlayerFromRoom, 6000000, player:getId(), k.fromPos, k.toPos, k.exit)
-						player:setStorageValue(k.storage, os.time() + (20 * 3600))
+						player:setStorageValue(k.storage, os.time() + Game.getBossCooldownTime(20 * 3600))
 					else
 						player:sendCancelMessage("You are still exhausted from your last battle.")
 						player:teleportTo(fromPosition, true)

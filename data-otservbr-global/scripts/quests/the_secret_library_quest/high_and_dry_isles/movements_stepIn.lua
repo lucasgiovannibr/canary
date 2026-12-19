@@ -74,7 +74,7 @@ function movements_isle_stepIn.onStepIn(creature, item, position, fromPosition)
 		if resetRoom(raxias.bossPos) then
 			if player:getStorageValue(raxias.storage) < os.time() then
 				startBattle(player:getId(), raxias.toPosition, raxias.bossName, raxias.bossPos)
-				player:setStorageValue(raxias.storage, os.time() + 20 * 60 * 60)
+				player:setStorageValue(raxias.storage, os.time() + Game.getBossCooldownTime(20 * 60 * 60))
 				addEvent(function(cid)
 					local p = Player(cid)
 					if p then

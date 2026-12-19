@@ -49,7 +49,7 @@ function count_vlarkorth_transform.onHealthChange(creature, attacker, primaryDam
 	for _, player in pairs(players) do
 		if player:isPlayer() then
 			if player:getStorageValue(config.timer) < os.time() then
-				player:setStorageValue(config.timer, os.time() + 20 * 3600)
+				player:setStorageValue(config.timer, os.time() + Game.getBossCooldownTime(20 * 3600))
 			end
 			if player:getStorageValue(config.room) < os.time() then
 				player:setStorageValue(config.room, os.time() + 30 * 60)

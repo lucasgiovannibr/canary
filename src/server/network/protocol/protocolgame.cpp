@@ -12046,8 +12046,7 @@ void ProtocolGame::sendBosstiaryCooldownTimer() {
 		}
 
 		// The kv keeps the absolute end of the cooldown (os.time() + duration), the same value Player:canFightBoss
-		// checks. It goes as is: scaling an absolute time by the boss-cooldown event rate (and cutting it to
-		// uint32) sent a wrong time, and the rate is not applied to the real cooldown anyway.
+		// checks. It goes as is: the boss-cooldown rate of an event is already in it (Player:setBossCooldown).
 		const auto timer = timerValue->getNumber();
 		const uint64_t sendTimer = timer > 0 ? static_cast<uint64_t>(timer) : 0;
 		msg.add<uint32_t>(bossRaceId); // bossRaceId

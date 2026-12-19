@@ -627,10 +627,15 @@ function Player:getBossCooldown(bossNameOrId)
 	return self:kv():get(scope) or 0
 end
 
+-- time is the end of the normal cooldown (os.time() + seconds); an event of the calendar can shorten it
 function Player:setBossCooldown(bossNameOrId, time)
 	local scope = bossKVScope(bossNameOrId)
 	if not scope then
 		return false
+	end
+	local now = os.time()
+	if time > now then
+		time = now + Game.getBossCooldownTime(time - now)
 	end
 	local result = self:kv():set(scope, time)
 	self:sendBosstiaryCooldownTimer()

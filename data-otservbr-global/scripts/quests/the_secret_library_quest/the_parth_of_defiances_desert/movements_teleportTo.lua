@@ -116,7 +116,7 @@ function movements_desert_teleportTo.onStepIn(creature, item, position, fromPosi
 						addEvent(function(cid)
 							local p = Player(cid)
 							if p then
-								p:setStorageValue(scorpionTimer, os.time() + 20 * 60 * 60)
+								p:setStorageValue(scorpionTimer, os.time() + Game.getBossCooldownTime(20 * 60 * 60))
 							end
 						end, 1000, player:getId())
 					else

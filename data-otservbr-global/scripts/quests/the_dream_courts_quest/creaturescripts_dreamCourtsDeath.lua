@@ -110,7 +110,7 @@ function creaturescripts_dreamCourtsDeath.onDeath(creature, corpse, killer, most
 					if attackerPlayer:getStorageValue(k.storageQuestline) <= k.maxValue then
 						attackerPlayer:setStorageValue(k.storageQuestline, attackerPlayer:getStorageValue(k.storageQuestline) + 1)
 					end
-					attackerPlayer:setStorageValue(k.storageTimer, os.time() + 20 * 60 * 60)
+					attackerPlayer:setStorageValue(k.storageTimer, os.time() + Game.getBossCooldownTime(20 * 60 * 60))
 				end
 			end
 

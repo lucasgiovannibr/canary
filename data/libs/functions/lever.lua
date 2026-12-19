@@ -198,12 +198,12 @@ function Lever.setCooldownAllPlayers(self, bossName, value)
 	end
 end
 
-function Lever.canUseLever(self, player, bossName, timeToFightAgain)
+function Lever.canUseLever(self, player, bossName)
 	local info = self:getInfoPositions()
 	for _, v in pairs(info) do
 		local newPlayer = v.creature
 		if newPlayer and not newPlayer:canFightBoss(bossName) then
-			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You or a member in your team have to wait " .. timeToFightAgain .. " hours to face " .. bossName .. " again!")
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You or a member in your team have to wait " .. Game.getTimeInWords(newPlayer:getBossCooldown(bossName) - os.time()) .. " to face " .. bossName .. " again!")
 			newPlayer:getPosition():sendMagicEffect(CONST_ME_POFF)
 			return false
 		end

@@ -7,7 +7,7 @@ function riverTeleport.onStepIn(creature, item, position, fromPosition)
 	end
 
 	if not player:canFightBoss("The Sandking") then
-		player:sendCancelMessage("You need to wait for 10 hours to face this boss again.")
+		player:sendCancelMessage("You need to wait for " .. Game.getTimeInWords(player:getBossCooldown("The Sandking") - os.time()) .. " to face this boss again.")
 		player:teleportTo(fromPosition)
 		return false
 	end
