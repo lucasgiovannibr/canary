@@ -7056,6 +7056,16 @@ void Player::addOutfit(uint16_t lookType, uint8_t addons) {
 	outfits.emplace_back(lookType, addons);
 }
 
+bool Player::getUnlockedOutfitEntry(uint16_t lookType, uint8_t &addons) const {
+	for (const auto &outfitEntry : outfits) {
+		if (outfitEntry.lookType == lookType) {
+			addons = outfitEntry.addons;
+			return true;
+		}
+	}
+	return false;
+}
+
 bool Player::removeOutfit(uint16_t lookType) {
 	for (auto it = outfits.begin(), end = outfits.end(); it != end; ++it) {
 		const auto &entry = *it;
@@ -8782,6 +8792,18 @@ void Player::sendOpenStash(bool isNpc) const {
 void Player::sendTakeScreenshot(Screenshot_t screenshotType, uint8_t skillId, uint16_t skillLevel, const std::string &achievementName, uint16_t raceId, uint8_t bestiaryStep) const {
 	if (client) {
 		client->sendTakeScreenshot(screenshotType, skillId, skillLevel, achievementName, raceId, bestiaryStep);
+	}
+}
+
+void Player::sendEditGuildMessage(const std::string &text) const {
+	if (client) {
+		client->sendEditGuildMessage(text);
+	}
+}
+
+void Player::sendGameEvent(uint8_t type, uint16_t id, int32_t value, const std::string &text, uint8_t flag) const {
+	if (client) {
+		client->sendGameEvent(type, id, value, text, flag);
 	}
 }
 

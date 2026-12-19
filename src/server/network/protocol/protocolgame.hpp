@@ -215,6 +215,7 @@ private:
 	void sendCharacterTradeData(const std::vector<uint8_t> &payload);
 	void parseJoinAggression(NetworkMessage &msg);
 	void parseEditGuildMessage(NetworkMessage &msg);
+	void sendEditGuildMessage(const std::string &text);
 	void parseGetTextForReport(NetworkMessage &msg);
 	void parseClientDetails(NetworkMessage &msg);
 	void parseBossDifficultySelection(NetworkMessage &msg);
@@ -679,6 +680,7 @@ private:
 	void sendMusicSoundEffect(const SoundMusicEffect_t id);
 
 	void sendTakeScreenshot(Screenshot_t screenshotType, uint8_t skillId = 0, uint16_t skillLevel = 0, const std::string &achievementName = "", uint16_t raceId = 0, uint8_t bestiaryStep = 0);
+	void sendGameEvent(uint8_t type, uint16_t id = 0, int32_t value = 0, const std::string &text = "", uint8_t flag = 0);
 	void sendDisableLoginMusic();
 
 	uint8_t m_playerDeathTime = 0;

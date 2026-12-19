@@ -445,6 +445,8 @@ public:
 	void playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t outfit, bool setMount, uint8_t isMountRandomized = 0);
 	void playerChangeOutfit(uint32_t playerId, Outfit_t outfit, bool setMount, uint8_t isMountRandomized = 0);
 	void playerJoinAggression(uint32_t playerId, uint32_t allyId);
+	void playerRequestEditGuildMessage(uint32_t playerId);
+	void playerEditGuildMessage(uint32_t playerId, const std::string &text);
 	void playerInviteToParty(uint32_t playerId, uint32_t invitedId);
 	void playerJoinParty(uint32_t playerId, uint32_t leaderId);
 	void playerRevokePartyInvitation(uint32_t playerId, uint32_t invitedId);

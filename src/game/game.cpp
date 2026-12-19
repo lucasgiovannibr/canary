@@ -10083,6 +10083,60 @@ void Game::playerEnableSharedPartyExperience(uint32_t playerId, bool sharedExpAc
 	party->setSharedExperience(player, sharedExpActive);
 }
 
+namespace {
+	// Guild message rule: the leader and the vice-leaders edit it (tibiaqa.com "how to change guild channel
+	// message", version of the source unknown: ASSUMED(15.40)). Canary rank levels: 3 leader, 2 vice-leader.
+	bool canEditGuildMessage(const std::shared_ptr<Player> &player) {
+		const auto &rank = player->getGuildRank();
+		return player->getGuild() && rank && rank->level >= 2;
+	}
+
+	// guilds.motd is varchar(255)
+	constexpr size_t GUILD_MESSAGE_MAX_LENGTH = 255;
+}
+
+void Game::playerRequestEditGuildMessage(uint32_t playerId) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player) {
+		return;
+	}
+
+	if (!canEditGuildMessage(player)) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		return;
+	}
+
+	player->sendEditGuildMessage(player->getGuild()->getMotd());
+}
+
+void Game::playerEditGuildMessage(uint32_t playerId, const std::string &text) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player) {
+		return;
+	}
+
+	if (!canEditGuildMessage(player)) {
+		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		return;
+	}
+
+	const auto &guild = player->getGuild();
+	std::string motd = text.substr(0, GUILD_MESSAGE_MAX_LENGTH);
+	guild->setMotd(motd);
+	IOGuild::saveGuildMotd(guild->getId(), motd);
+
+	// the guild channel shows the new message to the members that have it open
+	const auto &channel = g_chat().getGuildChannelById(guild->getId());
+	if (!channel) {
+		return;
+	}
+	for (const auto &[userId, user] : channel->getUsers()) {
+		if (user) {
+			sendGuildMotd(userId);
+		}
+	}
+}
+
 void Game::sendGuildMotd(uint32_t playerId) {
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {

@@ -734,6 +734,34 @@ enum class GameFeature_t : uint8_t {
 	LastGameFeature = 130
 };
 
+// 0x75 GAMEEVENT types, 15.40 (client.exe 1406717b0; meaning from InfoBannerWrapper.qml). Types 1, 2 and 4 to 6
+// go through ProtocolGame::sendTakeScreenshot; the others through ProtocolGame::sendGameEvent.
+enum GameEvent_t : uint8_t {
+	GAME_EVENT_SIMPLE = 1,
+	GAME_EVENT_ACHIEVEMENT = 2,
+	GAME_EVENT_TITLE = 3, // string16 title name
+	GAME_EVENT_LEVEL = 4,
+	GAME_EVENT_SKILL = 5,
+	GAME_EVENT_BESTIARY = 6,
+	GAME_EVENT_BOSSTIARY = 7, // u16 race id, u8 stage
+	GAME_EVENT_QUEST = 8, // string16 quest name, u8 0 started / 1 completed
+	GAME_EVENT_COSMETIC = 9, // u16 look type, string16 name, u8 0 outfit / 1 addon 1 / 2 addon 2 / 3 mount (ASSUMED(15.40) order)
+	GAME_EVENT_PROFICIENCY = 10, // u16 item id, string16 name
+	GAME_EVENT_BOUNTY_TASK = 11, // u16
+	GAME_EVENT_WEEKLY_TASK = 12, // u16 race id
+	GAME_EVENT_SPELL_UNLOCKED = 13, // s32 spell id
+	GAME_EVENT_LEADER_MONSTER_KILLED = 14, // u16 race id, s32 charm points
+	GAME_EVENT_SUBAREA_UNLOCKED = 15, // u16
+	GAME_EVENT_AREA_UNLOCKED = 16, // u16
+};
+
+enum GameEventCosmetic_t : uint8_t {
+	GAME_EVENT_COSMETIC_OUTFIT = 0,
+	GAME_EVENT_COSMETIC_ADDON1 = 1,
+	GAME_EVENT_COSMETIC_ADDON2 = 2,
+	GAME_EVENT_COSMETIC_MOUNT = 3,
+};
+
 enum OperatingSystem_t : uint8_t {
 	CLIENTOS_NONE = 0,
 

@@ -4157,7 +4157,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 
 #### `Player:getClient()`
 
-- Returns: `{version:integer,versionString:string,os:integer}|nil`
+- Returns: `{version:integer,versionString:string,os:integer,otcr:boolean}|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:getContainerById(id: number)`
@@ -4988,6 +4988,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:sendDoubleSoundEffect(mainSoundId: SoundEffect, secondarySoundId: SoundEffect, actor?: boolean)`
 
 - Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:sendGameEvent()`
+
+- Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:sendHouseWindow(house: House, listId: number)`

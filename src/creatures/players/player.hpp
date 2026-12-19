@@ -977,6 +977,8 @@ public:
 
 	bool canWear(uint16_t lookType, uint8_t addons) const;
 	void addOutfit(uint16_t lookType, uint8_t addons);
+	// addons of the outfit entry the player unlocked; false when there is no entry
+	bool getUnlockedOutfitEntry(uint16_t lookType, uint8_t &addons) const;
 	bool removeOutfit(uint16_t lookType);
 	bool removeOutfitAddon(uint16_t lookType, uint8_t addons);
 	bool getOutfitAddons(const std::shared_ptr<Outfit> &outfit, uint8_t &addons) const;
@@ -1229,6 +1231,8 @@ public:
 	void sendOpenStash(bool isNpc = false) const;
 
 	void sendTakeScreenshot(Screenshot_t screenshotType, uint8_t skillId = 0, uint16_t skillLevel = 0, const std::string &achievementName = "", uint16_t raceId = 0, uint8_t bestiaryStep = 0) const;
+	void sendEditGuildMessage(const std::string &text) const;
+	void sendGameEvent(uint8_t type, uint16_t id = 0, int32_t value = 0, const std::string &text = "", uint8_t flag = 0) const;
 
 	void onThink(uint32_t interval) override;
 

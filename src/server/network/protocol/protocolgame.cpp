@@ -1982,6 +1982,10 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 		case 0x9A:
 			parseOpenPrivateChannel(msg);
 			break;
+		case 0x9B:
+			// 0x9B GUILDMESSAGE (15.40): opcode only, asks for the current guild message (answer 0xAE)
+			g_game().playerRequestEditGuildMessage(player->getID());
+			break;
 		case 0x9C:
 			parseEditGuildMessage(msg);
 			break;
@@ -3511,7 +3515,21 @@ void ProtocolGame::parseJoinAggression(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseEditGuildMessage(NetworkMessage &msg) {
-	msg.getString();
+	// 0x9C EDITGUILDMESSAGE, 15.40 (client.exe 140685200): string16 new guild message
+	const std::string text = msg.getString();
+	g_game().playerEditGuildMessage(player->getID(), text);
+}
+
+void ProtocolGame::sendEditGuildMessage(const std::string &text) {
+	// 0xAE EDITGUILDMESSAGE, 15.40 (client.exe 140662060): string16 current guild message
+	if (oldProtocol) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0xAE);
+	msg.addString(text);
+	writeToOutputBuffer(msg);
 }
 
 void ProtocolGame::parseGetTextForReport(NetworkMessage &msg) {
@@ -12166,14 +12184,46 @@ void ProtocolGame::sendTakeScreenshot(Screenshot_t screenshotType, uint8_t skill
 				msg.addByte(0x04);
 				msg.add<uint16_t>(std::min<uint32_t>(player ? player->getLevel() : 0, 0xFFFF));
 				break;
-			case SCREENSHOT_TYPE_SKILLUP:
+			case SCREENSHOT_TYPE_SKILLUP: {
 				if (skillId == 0 || skillLevel == 0) {
 					return;
 				}
+				// The callers pass the CipbiaSkills_t id; the 15.40 client.exe (1406717b0, event 5) reads its own id
+				// 1..8 on the wire: 1 magic, 2 sword, 3 club, 4 axe, 5 fist, 6 distance, 7 shielding, 8 fishing.
+				uint8_t wireSkill = 0;
+				switch (static_cast<CipbiaSkills_t>(skillId)) {
+					case CipbiaSkills_t::MagicLevel:
+						wireSkill = 1;
+						break;
+					case CipbiaSkills_t::Sword:
+						wireSkill = 2;
+						break;
+					case CipbiaSkills_t::Club:
+						wireSkill = 3;
+						break;
+					case CipbiaSkills_t::Axe:
+						wireSkill = 4;
+						break;
+					case CipbiaSkills_t::Fist:
+						wireSkill = 5;
+						break;
+					case CipbiaSkills_t::Distance:
+						wireSkill = 6;
+						break;
+					case CipbiaSkills_t::Shield:
+						wireSkill = 7;
+						break;
+					case CipbiaSkills_t::Fishing:
+						wireSkill = 8;
+						break;
+					default:
+						return;
+				}
 				msg.addByte(0x05);
-				msg.addByte(skillId);
+				msg.addByte(wireSkill);
 				msg.add<uint16_t>(skillLevel);
 				break;
+			}
 			case SCREENSHOT_TYPE_BOSSDEFEATED:
 				msg.addByte(0x01);
 				msg.addByte(0x01);
@@ -12213,6 +12263,56 @@ void ProtocolGame::sendTakeScreenshot(Screenshot_t screenshotType, uint8_t skill
 		msg.addByte(screenshotType);
 	}
 
+	writeToOutputBuffer(msg);
+}
+
+// 0x75 GAMEEVENT, 15.40 (client.exe 1406717b0): u8 type, then per type (see GameEvent_t). The OTClient reads the
+// same in ProtocolGame::parseClientEvent.
+void ProtocolGame::sendGameEvent(uint8_t type, uint16_t id, int32_t value, const std::string &text, uint8_t flag) {
+	if (oldProtocol || !hasProtocolFeature(protocolProfile, ProtocolFeature::GameEventPayload)) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x75);
+	msg.addByte(type);
+	switch (type) {
+		case GAME_EVENT_TITLE:
+			msg.addString(text);
+			break;
+		case GAME_EVENT_BOSSTIARY:
+			msg.add<uint16_t>(id);
+			msg.addByte(flag);
+			break;
+		case GAME_EVENT_QUEST:
+			msg.addString(text);
+			msg.addByte(flag);
+			break;
+		case GAME_EVENT_COSMETIC:
+			msg.add<uint16_t>(id);
+			msg.addString(text);
+			msg.addByte(flag);
+			break;
+		case GAME_EVENT_PROFICIENCY:
+			msg.add<uint16_t>(id);
+			msg.addString(text);
+			break;
+		case GAME_EVENT_BOUNTY_TASK:
+		case GAME_EVENT_WEEKLY_TASK:
+		case GAME_EVENT_SUBAREA_UNLOCKED:
+		case GAME_EVENT_AREA_UNLOCKED:
+			msg.add<uint16_t>(id);
+			break;
+		case GAME_EVENT_SPELL_UNLOCKED:
+			msg.add<int32_t>(value);
+			break;
+		case GAME_EVENT_LEADER_MONSTER_KILLED:
+			msg.add<uint16_t>(id);
+			msg.add<int32_t>(value);
+			break;
+		default:
+			return;
+	}
 	writeToOutputBuffer(msg);
 }
 

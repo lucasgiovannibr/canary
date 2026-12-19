@@ -40,6 +40,97 @@
 #include "lua/functions/lua_functions_loader.hpp"
 
 namespace {
+	// Info banner 0x75 type 9 (cosmetic) for what is new: the outfit itself and each new addon
+	void addOutfitWithGameEvent(const std::shared_ptr<Player> &player, uint16_t lookType, uint8_t addons) {
+		uint8_t oldAddons = 0;
+		const bool hadEntry = player->getUnlockedOutfitEntry(lookType, oldAddons);
+		player->addOutfit(lookType, addons);
+
+		const auto &outfit = Outfits::getInstance().getOutfitByLookType(player, lookType);
+		if (!outfit || outfit->name.empty()) {
+			return;
+		}
+		if (!hadEntry && !outfit->unlocked) {
+			player->sendGameEvent(GAME_EVENT_COSMETIC, lookType, 0, outfit->name, GAME_EVENT_COSMETIC_OUTFIT);
+		}
+		const uint8_t newAddons = addons & ~oldAddons;
+		if (hadEntry && (newAddons & 1) != 0) {
+			player->sendGameEvent(GAME_EVENT_COSMETIC, lookType, 0, outfit->name, GAME_EVENT_COSMETIC_ADDON1);
+		}
+		if (hadEntry && (newAddons & 2) != 0) {
+			player->sendGameEvent(GAME_EVENT_COSMETIC, lookType, 0, outfit->name, GAME_EVENT_COSMETIC_ADDON2);
+		}
+		if (!hadEntry && outfit->unlocked) {
+			// a free outfit: only the addons are new
+			if ((addons & 1) != 0) {
+				player->sendGameEvent(GAME_EVENT_COSMETIC, lookType, 0, outfit->name, GAME_EVENT_COSMETIC_ADDON1);
+			}
+			if ((addons & 2) != 0) {
+				player->sendGameEvent(GAME_EVENT_COSMETIC, lookType, 0, outfit->name, GAME_EVENT_COSMETIC_ADDON2);
+			}
+		}
+	}
+
+	// player:sendGameEvent(type, ...): 0x75 info banner, 15.40 (client.exe 1406717b0). Arguments per type:
+	// 3 (title) name; 7 (bosstiary) raceId, stage; 8 (quest) name, completed (bool); 9 (cosmetic) lookType, name,
+	// kind (0 outfit, 1 addon 1, 2 addon 2, 3 mount); 10 (proficiency) itemId, name; 11 (bounty task) id;
+	// 12 (weekly task) raceId; 13 (spell) spellId; 14 (leader monster) raceId, charmPoints; 15/16 (area) id.
+	int luaPlayerSendGameEvent(lua_State* L) {
+		const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+		if (!player) {
+			lua_pushnil(L);
+			return 1;
+		}
+
+		const auto type = Lua::getNumber<uint8_t>(L, 2);
+		uint16_t id = 0;
+		int32_t value = 0;
+		std::string text;
+		uint8_t flag = 0;
+		switch (type) {
+			case GAME_EVENT_TITLE:
+				text = Lua::getString(L, 3);
+				break;
+			case GAME_EVENT_BOSSTIARY:
+				id = Lua::getNumber<uint16_t>(L, 3);
+				flag = Lua::getNumber<uint8_t>(L, 4, 0);
+				break;
+			case GAME_EVENT_QUEST:
+				text = Lua::getString(L, 3);
+				flag = Lua::getBoolean(L, 4, false) ? 1 : 0;
+				break;
+			case GAME_EVENT_COSMETIC:
+				id = Lua::getNumber<uint16_t>(L, 3);
+				text = Lua::getString(L, 4);
+				flag = Lua::getNumber<uint8_t>(L, 5, 0);
+				break;
+			case GAME_EVENT_PROFICIENCY:
+				id = Lua::getNumber<uint16_t>(L, 3);
+				text = Lua::getString(L, 4);
+				break;
+			case GAME_EVENT_BOUNTY_TASK:
+			case GAME_EVENT_WEEKLY_TASK:
+			case GAME_EVENT_SUBAREA_UNLOCKED:
+			case GAME_EVENT_AREA_UNLOCKED:
+				id = Lua::getNumber<uint16_t>(L, 3);
+				break;
+			case GAME_EVENT_SPELL_UNLOCKED:
+				value = Lua::getNumber<int32_t>(L, 3);
+				break;
+			case GAME_EVENT_LEADER_MONSTER_KILLED:
+				id = Lua::getNumber<uint16_t>(L, 3);
+				value = Lua::getNumber<int32_t>(L, 4, 0);
+				break;
+			default:
+				Lua::pushBoolean(L, false);
+				return 1;
+		}
+
+		player->sendGameEvent(type, id, value, text, flag);
+		Lua::pushBoolean(L, true);
+		return 1;
+	}
+
 	const char* getLuaTypeName(int type) {
 		switch (type) {
 			case LUA_TSTRING:
@@ -303,6 +394,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getParty", PlayerFunctions::luaPlayerGetParty);
 
 	Lua::registerMethod(L, "Player", "addOutfit", PlayerFunctions::luaPlayerAddOutfit);
+	Lua::registerMethod(L, "Player", "sendGameEvent", luaPlayerSendGameEvent);
 	Lua::registerMethod(L, "Player", "addOutfitAddon", PlayerFunctions::luaPlayerAddOutfitAddon);
 	Lua::registerMethod(L, "Player", "removeOutfit", PlayerFunctions::luaPlayerRemoveOutfit);
 	Lua::registerMethod(L, "Player", "removeOutfitAddon", PlayerFunctions::luaPlayerRemoveOutfitAddon);
@@ -2948,7 +3040,7 @@ int PlayerFunctions::luaPlayerAddOutfit(lua_State* L) {
 	if (player) {
 		auto addon = Lua::getNumber<uint8_t>(L, 3, 0);
 		if (lua_isnumber(L, 2)) {
-			player->addOutfit(Lua::getNumber<uint16_t>(L, 2), addon);
+			addOutfitWithGameEvent(player, Lua::getNumber<uint16_t>(L, 2), addon);
 		} else if (lua_isstring(L, 2)) {
 			const std::string &outfitName = Lua::getString(L, 2);
 			const auto &outfit = Outfits::getInstance().getOutfitByName(player->getSex(), outfitName);
@@ -2957,7 +3049,7 @@ int PlayerFunctions::luaPlayerAddOutfit(lua_State* L) {
 				return 1;
 			}
 
-			player->addOutfit(outfit->lookType, addon);
+			addOutfitWithGameEvent(player, outfit->lookType, addon);
 		}
 
 		Lua::pushBoolean(L, true);
@@ -2973,7 +3065,7 @@ int PlayerFunctions::luaPlayerAddOutfitAddon(lua_State* L) {
 	if (player) {
 		const uint16_t lookType = Lua::getNumber<uint16_t>(L, 2);
 		const uint8_t addon = Lua::getNumber<uint8_t>(L, 3);
-		player->addOutfit(lookType, addon);
+		addOutfitWithGameEvent(player, lookType, addon);
 		Lua::pushBoolean(L, true);
 	} else {
 		lua_pushnil(L);
@@ -3050,7 +3142,14 @@ int PlayerFunctions::luaPlayerAddMount(lua_State* L) {
 		}
 		mountId = mount->id;
 	}
-	Lua::pushBoolean(L, player->tameMount(mountId));
+	const auto &mount = g_game().mounts->getMountByID(mountId);
+	const bool hadMount = mount && player->hasMount(mount);
+	const bool tamed = player->tameMount(mountId);
+	if (tamed && mount && !hadMount) {
+		// info banner 0x75 type 9, kind 3 (mount)
+		player->sendGameEvent(GAME_EVENT_COSMETIC, mount->clientId, 0, mount->name, GAME_EVENT_COSMETIC_MOUNT);
+	}
+	Lua::pushBoolean(L, tamed);
 	return 1;
 }
 
@@ -3520,7 +3619,14 @@ int PlayerFunctions::luaPlayerLearnSpell(lua_State* L) {
 	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 	if (player) {
 		const std::string &spellName = Lua::getString(L, 2);
+		const bool hadSpell = player->hasLearnedInstantSpell(spellName);
 		player->learnInstantSpell(spellName);
+		if (!hadSpell) {
+			// info banner 0x75 type 13 (spell unlocked): s32 spell id
+			if (const auto &spell = g_spells().getInstantSpellByName(spellName)) {
+				player->sendGameEvent(GAME_EVENT_SPELL_UNLOCKED, 0, spell->getSpellId());
+			}
+		}
 		Lua::pushBoolean(L, true);
 	} else {
 		lua_pushnil(L);
@@ -5218,7 +5324,12 @@ int PlayerFunctions::luaPlayerAddTitle(lua_State* L) {
 		return 1;
 	}
 
-	player->title().manage(true, Lua::getNumber<uint8_t>(L, 2, 0));
+	const auto titleId = Lua::getNumber<uint8_t>(L, 2, 0);
+	if (player->title().manage(true, titleId)) {
+		// info banner 0x75 type 3 (title), only when the title is new
+		const auto &title = g_game().getTitleById(titleId);
+		player->sendGameEvent(GAME_EVENT_TITLE, 0, 0, PlayerTitle::getNameBySex(player->getSex(), title.m_maleName, title.m_femaleName));
+	}
 	Lua::pushBoolean(L, true);
 	return 1;
 }

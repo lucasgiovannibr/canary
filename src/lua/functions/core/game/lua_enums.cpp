@@ -612,6 +612,23 @@ void LuaEnums::initClientOsEnums(lua_State* L) {
 	registerEnum(L, CLIENTOS_OTCLIENTV8_ANDROID);
 	registerEnum(L, CLIENTOS_OTCLIENTV8_IOS);
 	registerEnum(L, CLIENTOS_OTCLIENTV8_WEB);
+
+	// 0x75 info banner types for player:sendGameEvent (15.40)
+	registerEnum(L, GAME_EVENT_TITLE);
+	registerEnum(L, GAME_EVENT_BOSSTIARY);
+	registerEnum(L, GAME_EVENT_QUEST);
+	registerEnum(L, GAME_EVENT_COSMETIC);
+	registerEnum(L, GAME_EVENT_PROFICIENCY);
+	registerEnum(L, GAME_EVENT_BOUNTY_TASK);
+	registerEnum(L, GAME_EVENT_WEEKLY_TASK);
+	registerEnum(L, GAME_EVENT_SPELL_UNLOCKED);
+	registerEnum(L, GAME_EVENT_LEADER_MONSTER_KILLED);
+	registerEnum(L, GAME_EVENT_SUBAREA_UNLOCKED);
+	registerEnum(L, GAME_EVENT_AREA_UNLOCKED);
+	registerEnum(L, GAME_EVENT_COSMETIC_OUTFIT);
+	registerEnum(L, GAME_EVENT_COSMETIC_ADDON1);
+	registerEnum(L, GAME_EVENT_COSMETIC_ADDON2);
+	registerEnum(L, GAME_EVENT_COSMETIC_MOUNT);
 }
 
 void LuaEnums::initFightModeEnums(lua_State* L) {

@@ -15,10 +15,11 @@
 std::shared_ptr<Guild> IOGuild::loadGuild(uint32_t guildId) {
 	Database &db = Database::getInstance();
 	std::ostringstream query;
-	query << "SELECT `name`, `balance` FROM `guilds` WHERE `id` = " << guildId;
+	query << "SELECT `name`, `balance`, `motd` FROM `guilds` WHERE `id` = " << guildId;
 	if (DBResult_ptr result = db.storeQuery(query.str())) {
 		const auto guild = std::make_shared<Guild>(guildId, result->getString("name"));
 		guild->setBankBalance(result->getNumber<uint64_t>("balance"));
+		guild->setMotd(result->getString("motd"));
 		query.str(std::string());
 		query << "SELECT `id`, `name`, `level` FROM `guild_ranks` WHERE `guild_id` = " << guildId;
 
@@ -42,6 +43,14 @@ void IOGuild::saveGuild(const std::shared_ptr<Guild> &guild) {
 	updateQuery << "`balance` = " << guild->getBankBalance();
 	updateQuery << " WHERE `id` = " << guild->getId();
 	db.executeQuery(updateQuery.str());
+}
+
+// guild message edited in game (0x9C); the column already exists (schema.sql, guilds.motd varchar(255))
+void IOGuild::saveGuildMotd(uint32_t guildId, const std::string &motd) {
+	Database &db = Database::getInstance();
+	std::ostringstream query;
+	query << "UPDATE `guilds` SET `motd` = " << db.escapeString(motd) << " WHERE `id` = " << guildId;
+	db.executeQuery(query.str());
 }
 
 uint32_t IOGuild::getGuildIdByName(const std::string &name) {

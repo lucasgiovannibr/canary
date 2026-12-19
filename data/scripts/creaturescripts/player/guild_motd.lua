@@ -1,6 +1,7 @@
--- MOTD da guilda editado pelo site (guilds.motd). O Canary não lê essa coluna ao carregar a guilda;
--- este script copia o texto para a guilda em memória a cada login, e o canal da guilda mostra
--- "Message of the Day" quando o jogador abre o canal. Mudança feita no site vale a partir do próximo login.
+-- MOTD da guilda (guilds.motd). O Canary já lê essa coluna ao carregar a guilda (IOGuild::loadGuild) e a grava
+-- quando o líder a edita no jogo (0x9C, saveGuildMotd). Este script só serve para pegar uma mudança feita pelo
+-- site com a guilda já carregada: copia o texto para a guilda em memória a cada login. Mudança feita no site
+-- vale a partir do próximo login de um membro.
 local guildMotdLogin = CreatureEvent("GuildMotdLogin")
 
 function guildMotdLogin.onLogin(player)

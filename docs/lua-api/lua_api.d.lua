@@ -3287,7 +3287,7 @@ function Player:getCharmMonsterType(arg1) end
 ---@return number
 function Player:getCharmTier(charmId) end
 
----@return {version:integer,versionString:string,os:integer}|nil
+---@return {version:integer,versionString:string,os:integer,otcr:boolean}|nil
 function Player:getClient() end
 
 ---@param id number
@@ -3892,6 +3892,9 @@ function Player:sendCreatureAppear(isLogin) end
 ---@param actor? boolean
 ---@return boolean
 function Player:sendDoubleSoundEffect(mainSoundId, secondarySoundId, actor) end
+
+---@return boolean|nil
+function Player:sendGameEvent() end
 
 ---@param house House
 ---@param listId number
