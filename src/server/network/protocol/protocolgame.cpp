@@ -12599,6 +12599,17 @@ void ProtocolGame::parseExivaRestrictions(NetworkMessage &msg) {
 	sendExivaRestrictions(false, addedPlayerNames, removedPlayerNames, addedGuildNames, removedGuildNames);
 }
 
+// Opcode only: the button of the Exiva Options blinks in the client of who was protected
+void ProtocolGame::sendExivaSuppressed() {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0xC9);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendExivaRestrictions(
 	bool isLogin /* = false */,
 	const std::vector<std::string> &addedPlayerNames /* = {} */,

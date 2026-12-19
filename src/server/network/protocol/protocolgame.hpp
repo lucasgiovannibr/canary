@@ -681,6 +681,7 @@ private:
 	}
 
 	void parseExivaRestrictions(NetworkMessage &msg);
+	void sendExivaSuppressed();
 	void sendExivaRestrictions(
 		bool isLogin = false,
 		const std::vector<std::string> &addedPlayerNames = {},

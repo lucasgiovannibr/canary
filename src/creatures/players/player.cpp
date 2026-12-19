@@ -9471,6 +9471,12 @@ bool Player::shouldCloseContainer(const std::shared_ptr<Container> &container) c
 	return !Position::areInRange<1, 1, 0>(getPosition(), container->getPosition());
 }
 
+void Player::sendExivaSuppressed() const {
+	if (client) {
+		client->sendExivaSuppressed();
+	}
+}
+
 void Player::sendExivaRestrictions() {
 	if (client) {
 		client->sendExivaRestrictions();
