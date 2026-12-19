@@ -3893,8 +3893,12 @@ function Player:sendCreatureAppear(isLogin) end
 ---@return boolean
 function Player:sendDoubleSoundEffect(mainSoundId, secondarySoundId, actor) end
 
+---@param type number
+---@param text string|number
+---@param arg4 number|boolean|string
+---@param arg5 number
 ---@return boolean|nil
-function Player:sendGameEvent() end
+function Player:sendGameEvent(type, text, arg4, arg5) end
 
 ---@param house House
 ---@param listId number
