@@ -2722,9 +2722,15 @@ void ProtocolGame::parseQuickLoot(NetworkMessage &msg) {
 		return;
 	}
 
+	// 0x8F QUICKLOOT, 15.40 (client.exe 140686d00): u8 variant; only 0 and 1 carry position, u16 item, u8 stack.
+	// 0 = option "Quick Loot Nearby Corpses" off (top corpse of the field), 1 = on. ASSUMED(15.40): variant 1 here
+	// loots every corpse of the clicked field only (playerQuickLoot with lootAllCorpses); the official help promises
+	// up to 30 corpses per field on the clicked field and the adjacent ones, which is not done yet.
 	uint8_t variant = msg.getByte();
 
 	if (variant == 2) {
+		// ASSUMED(15.40): variant without position (the official writer ends after the u8 for variants other than
+		// 0 and 1, its meaning is not known); kept as an OTClient extension: loot around the player
 		g_game().playerLootNearby(player->getID());
 		return;
 	}

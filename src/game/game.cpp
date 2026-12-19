@@ -6751,9 +6751,12 @@ void Game::playerQuickLoot(uint32_t playerId, const Position &pos, uint16_t item
 			}
 		} else {
 			if (!lootAllCorpses) {
+				// option off: only the top corpse on the targeted field
 				playerQuickLootCorpse(player, corpse, corpse->getPosition());
 			} else {
-				playerLootAllCorpses(player, pos, lootAllCorpses);
+				// 0x8F variant 1 = "Quick Loot Nearby Corpses" on (15.40): the field the player stands on and the
+				// adjacent fields, as playerLootNearby; run after this task (the player lock is held here)
+				g_dispatcher().addEvent([this, playerId = player->getID()] { playerLootNearby(playerId); }, "Game::playerLootNearby");
 			}
 		}
 	}
@@ -6979,6 +6982,8 @@ void Game::playerLootNearby(uint32_t playerId) {
 	uint32_t corpsesLooted = 0;
 	bool anyCorpseFound = false;
 
+	// Official rule (client.en.qm "optionsmenu_quick_loot_all_corpses_in_area_help", 15.40): "up to 30 monster
+	// corpses per field, including the field you're standing on and the adjacent fields". The limit is per field.
 	for (int32_t x = -1; x <= 1; ++x) {
 		for (int32_t y = -1; y <= 1; ++y) {
 			const TileItemVector* itemVector = getNearbyLootItems(*this, playerPos, x, y);
@@ -6986,22 +6991,18 @@ void Game::playerLootNearby(uint32_t playerId) {
 				continue;
 			}
 
+			uint32_t fieldCorpsesLooted = 0;
 			for (const auto &tileItem : *itemVector) {
 				const auto outcome = tryNearbyQuickLootCorpse(*this, player, tileItem ? tileItem->getContainer() : nullptr);
 				anyCorpseFound = anyCorpseFound || outcome.foundCorpse;
-				corpsesLooted += outcome.looted ? 1U : 0U;
-				if (corpsesLooted >= maxQuickLootCorpses) {
+				if (outcome.looted) {
+					++corpsesLooted;
+					++fieldCorpsesLooted;
+				}
+				if (fieldCorpsesLooted >= maxQuickLootCorpses) {
 					break;
 				}
 			}
-
-			if (corpsesLooted >= maxQuickLootCorpses) {
-				break;
-			}
-		}
-
-		if (corpsesLooted >= maxQuickLootCorpses) {
-			break;
 		}
 	}
 
