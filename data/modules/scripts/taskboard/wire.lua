@@ -29,7 +29,8 @@ return function(api)
 		sendResource(player, api.resource.taskHuntingPoints, taskPoints, true)
 		sendResource(player, api.resource.soulseals, state.general.soulseals, false)
 		if api.supportsTaskboard1540(player) then
-			sendResource(player, api.resource.elitePoints, state.general.elitePoints, true)
+			-- 15.40 (client.exe 14066c630): 0x58 is read as s32
+			sendResource(player, api.resource.elitePoints, state.general.elitePoints, false)
 		end
 	end
 

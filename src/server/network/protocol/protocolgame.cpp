@@ -201,6 +201,10 @@ namespace {
 			case RESOURCE_UNSPENT_SKILL_POINTS:
 			case RESOURCE_BOUNTY_POINTS:
 			case RESOURCE_SOULSEALS:
+			// 15.40 (client.exe 14066c630): 0x58 (Task Board elite points), 0x59 and 0x5A are read as s32 too
+			case 0x58:
+			case 0x59:
+			case 0x5A:
 				return true;
 			default:
 				return false;
