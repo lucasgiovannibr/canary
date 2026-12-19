@@ -176,11 +176,8 @@ function FriendSystem.getCharacters(accountId, includeHidden)
 	local online = onlinePlayersByGuid()
 	local query
 	if characterOptionsExist() then
-		query = string.format(
-			"SELECT %s, COALESCE(`o`.`main`, 0) AS `is_main`, COALESCE(`o`.`hidden`, 0) AS `is_hidden` FROM `players` `p` " .. "LEFT JOIN `character_options` `o` ON `o`.`player_id` = `p`.`id` " .. "WHERE `p`.`account_id` = %d AND `p`.`deletion` = 0 ORDER BY `is_main` DESC, `p`.`level` DESC, `p`.`id` ASC",
-			CharacterColumns,
-			accountId
-		)
+		local sql = "SELECT %s, COALESCE(`o`.`main`, 0) AS `is_main`, COALESCE(`o`.`hidden`, 0) AS `is_hidden` FROM `players` `p` LEFT JOIN `character_options` `o` ON `o`.`player_id` = `p`.`id` WHERE `p`.`account_id` = %d AND `p`.`deletion` = 0 ORDER BY `is_main` DESC, `p`.`level` DESC, `p`.`id` ASC"
+		query = string.format(sql, CharacterColumns, accountId)
 	else
 		query = string.format("SELECT %s, 0 AS `is_main`, 0 AS `is_hidden` FROM `players` `p` WHERE `p`.`account_id` = %d AND `p`.`deletion` = 0 ORDER BY `p`.`level` DESC, `p`.`id` ASC", CharacterColumns, accountId)
 	end
@@ -764,7 +761,9 @@ function FriendSystem.changeSetting(player, group, showCharacterInfo, showAccoun
 	if not DefaultSettings[group] then
 		return
 	end
-	db.query(string.format("INSERT INTO `account_friend_settings` (`account_id`, `friend_group`, `show_character_info`, `show_account_info`, `allow_inspect`) VALUES (%d, %d, %d, %d, %d) " .. "ON DUPLICATE KEY UPDATE `show_character_info` = VALUES(`show_character_info`), `show_account_info` = VALUES(`show_account_info`), `allow_inspect` = VALUES(`allow_inspect`)", player:getAccountId(), group, boolByte(showCharacterInfo), boolByte(showAccountInfo), boolByte(allowInspect)))
+	local insert = "INSERT INTO `account_friend_settings` (`account_id`, `friend_group`, `show_character_info`, `show_account_info`, `allow_inspect`) VALUES (%d, %d, %d, %d, %d) "
+	local update = "ON DUPLICATE KEY UPDATE `show_character_info` = VALUES(`show_character_info`), `show_account_info` = VALUES(`show_account_info`), `allow_inspect` = VALUES(`allow_inspect`)"
+	db.query(string.format(insert .. update, player:getAccountId(), group, boolByte(showCharacterInfo), boolByte(showAccountInfo), boolByte(allowInspect)))
 	FriendSystem.sendSettings(player)
 end
 

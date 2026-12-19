@@ -40,9 +40,7 @@ end
 
 -- Offers paid only when the dialog opened by the purchase is answered (0xE9 or 0xEC), never by parseBuyStoreOffer
 function helpers.isPaidOnAnswer(type)
-	return type == constants.OfferTypes.OFFER_TYPE_WORLD_TRANSFER
-		or type == constants.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE
-		or type == constants.OfferTypes.OFFER_TYPE_HIRELING_NAMECHANGE
+	return type == constants.OfferTypes.OFFER_TYPE_WORLD_TRANSFER or type == constants.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE or type == constants.OfferTypes.OFFER_TYPE_HIRELING_NAMECHANGE
 end
 
 return helpers
