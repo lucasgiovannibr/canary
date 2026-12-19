@@ -11,10 +11,11 @@ local config = {
 		{ from = Position(33740, 30990, 8), to = Position(33880, 31135, 8) },
 		{ from = Position(33740, 30990, 9), to = Position(33865, 31135, 9) },
 	},
-	-- The map sends these two portals to the open sea; they link the two halves of the lowest floor
+	-- The map sends these two portals to the open sea; they link the island and the lair of the queen.
+	-- The way in has no destination: its script only lets perchts pass.
 	portals = {
 		{ position = Position(33790, 31106, 9), destination = Position(33808, 31090, 9) },
-		{ position = Position(33807, 31090, 9), destination = Position(33790, 31105, 9) },
+		{ position = Position(33807, 31090, 9), destination = Position(0, 0, 0) },
 	},
 }
 

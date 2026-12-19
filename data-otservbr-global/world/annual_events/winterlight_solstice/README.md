@@ -8,7 +8,7 @@ __References__:
 
 ## In the game
 
-The island and its spawns are already part of `otservbr.otbm`. During the event of `events.json` the boat north of the ship of Svargrond sails there (`scripts/world_changes/winterlight_solstice.lua`). The fight against the queen is not scripted yet.
+The island and its spawns are already part of `otservbr.otbm`. During the event of `events.json` the boat north of the ship of Svargrond sails there (`scripts/world_changes/winterlight_solstice.lua`). The disguise and the fight against the queen are in `scripts/quests/the_percht_queens_island/`.
 
 ## Map
 

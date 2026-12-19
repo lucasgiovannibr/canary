@@ -28,7 +28,8 @@ function onBossDeath.onDeath(creature)
 	end
 
 	if bossLever.timeAfterKill > 0 then
-		zone:sendTextMessage(MESSAGE_EVENT_ADVANCE, "The " .. name .. " has been defeated. You have " .. bossLever.timeAfterKill .. " seconds to leave the room.")
+		local title = name:lower():find("^the ") and name or "The " .. name
+		zone:sendTextMessage(MESSAGE_EVENT_ADVANCE, title .. " has been defeated. You have " .. bossLever.timeAfterKill .. " seconds to leave the room.")
 		bossLever.timeoutEvent = addEvent(function(zn)
 			zn:refresh()
 			zn:removePlayers()

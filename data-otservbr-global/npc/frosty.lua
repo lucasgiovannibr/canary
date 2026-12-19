@@ -108,6 +108,7 @@ local function creatureSayCallback(npc, creature, type, message)
 					end
 				end
 				doPlayerAddMount(creature, sleightInfo[rtnt[playerId]].mount)
+				player:addAchievement("No Horse Open Sleigh")
 				setPlayerStorageValue(creature, sleightInfo[rtnt[playerId]].storageID, 1)
 				npcHandler:say("Here you are.", npc, creature)
 			else
