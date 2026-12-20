@@ -360,6 +360,8 @@ public:
 
 	uint64_t getBankBalance() const override;
 	void setBankBalance(uint64_t balance) override;
+	void scheduleMoneyUpdate();
+	void sendMoneyUpdate();
 
 	[[nodiscard]] std::shared_ptr<Guild> getGuild() const;
 	void setGuild(const std::shared_ptr<Guild> &guild);
@@ -2065,6 +2067,10 @@ private:
 
 	std::mutex quickLootMutex;
 	uint32_t m_batching = 0;
+
+	bool m_moneyUpdateScheduled = false;
+	std::optional<uint64_t> m_lastSentMoney;
+	std::optional<uint64_t> m_lastSentBank;
 
 	std::shared_ptr<Account> account;
 	bool online = true;

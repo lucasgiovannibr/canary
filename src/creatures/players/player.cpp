@@ -6143,6 +6143,7 @@ void Player::updateSaleShopList() {
 }
 
 void Player::updateState() {
+	scheduleMoneyUpdate();
 	updateInventoryWeight();
 	updateItemsLight();
 	sendInventoryIds();
@@ -8548,6 +8549,39 @@ uint64_t Player::getBankBalance() const {
 
 void Player::setBankBalance(uint64_t balance) {
 	bankBalance = balance;
+	scheduleMoneyUpdate();
+}
+
+// The client only knows the gold it is told about (0xEE). Moving a stack changes it several times in a row, so one
+// update is sent at the end of the dispatcher cycle, and only for a balance that really changed.
+void Player::scheduleMoneyUpdate() {
+	if (!client || m_moneyUpdateScheduled) {
+		return;
+	}
+
+	m_moneyUpdateScheduled = true;
+	g_dispatcher().addEvent([weakPlayer = std::weak_ptr<Player>(getPlayer())] {
+		if (const auto &player = weakPlayer.lock()) {
+			player->sendMoneyUpdate();
+		}
+	},
+	                        __FUNCTION__);
+}
+
+void Player::sendMoneyUpdate() {
+	m_moneyUpdateScheduled = false;
+	if (!client) {
+		return;
+	}
+
+	if (const auto bank = getBankBalance(); m_lastSentBank != bank) {
+		m_lastSentBank = bank;
+		sendResourceBalance(RESOURCE_BANK, bank);
+	}
+	if (const auto money = getMoney(); m_lastSentMoney != money) {
+		m_lastSentMoney = money;
+		sendResourceBalance(RESOURCE_INVENTORY_MONEY, money);
+	}
 }
 
 std::shared_ptr<Town> Player::getTown() const {
@@ -9013,6 +9047,7 @@ void Player::postAddNotification(const std::shared_ptr<Thing> &thing, const std:
 			requireListUpdate = oldParent != getPlayer();
 		}
 
+		scheduleMoneyUpdate();
 		updateInventoryWeight();
 		updateItemsLight();
 		sendInventoryIds();
@@ -9067,6 +9102,7 @@ void Player::postRemoveNotification(const std::shared_ptr<Thing> &thing, const s
 			requireListUpdate = copyNewParent != thisPlayer;
 		}
 
+		scheduleMoneyUpdate();
 		updateInventoryWeight();
 		updateItemsLight();
 		sendInventoryIds();
