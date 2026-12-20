@@ -113,10 +113,9 @@ return function(api)
 		if not api.isOtClient(player) or type(player.sendExtendedOpcode) ~= "function" then
 			return
 		end
-		player:sendExtendedOpcode(
-			api.creaturesOpcode,
-			table.concat(api.rules.getRollableRaceIds(), ",") .. "|" .. table.concat(api.catalog.getSoulpitRaceIds(), ",")
-		)
+		local preferred = table.concat(api.rules.getRollableRaceIds(), ",")
+		local soulpit = table.concat(api.catalog.getSoulpitRaceIds(), ",")
+		player:sendExtendedOpcode(api.creaturesOpcode, preferred .. "|" .. soulpit)
 	end
 
 	function wire.sendBounty(player, state)
