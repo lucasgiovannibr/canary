@@ -6,10 +6,12 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "schema.sql"
+      - ".github/workflows/mysql-schema-check.yml"
   merge_group:
   push:
     paths:
       - "schema.sql"
+      - ".github/workflows/mysql-schema-check.yml"
     branches:
       - main
 
@@ -33,11 +35,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6.0.1
-      - name: 📌 MySQL Start & init & show db
+      # the runner image no longer ships MySQL: use the client inside the service container
+      - name: 📌 Show db
         run: |
-          sudo /etc/init.d/mysql start
-          mysql -e 'CREATE DATABASE canary;' -uroot -proot
-          mysql -e "SHOW DATABASES" -uroot -proot
+          docker exec -e MYSQL_PWD=root "${{ job.services.mysql.id }}" mysql -uroot -e "SHOW DATABASES"
       - name: Import Canary Schema
         run: |
-          mysql -uroot -proot canary < schema.sql
+          docker exec -i -e MYSQL_PWD=root "${{ job.services.mysql.id }}" mysql -uroot canary < schema.sql
