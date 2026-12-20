@@ -289,7 +289,7 @@ void SpawnMonster::checkSpawnMonster() {
 			sb.lastSpawn = OTSYS_TIME();
 			continue;
 		}
-		if (OTSYS_TIME() < sb.lastSpawn + sb.interval) {
+		if (OTSYS_TIME() < sb.lastSpawn + (sb.improved ? sb.improvedInterval : sb.interval)) {
 			continue;
 		}
 
@@ -424,7 +424,60 @@ bool SpawnMonster::addMonster(const std::string &name, const Position &pos, Dire
 	sb->direction = dir;
 	sb->interval = scheduleInterval;
 	sb->lastSpawn = 0;
+
+	// The Improved Respawn Rate adds 100% of the normal rate: alone it doubles the speed and with a boosted creature
+	// (2x) or a Rapid Respawn it adds one more, instead of doubling the total.
+	// ASSUMED(15.40): the bosses of the map are not affected
+	const uint64_t speed = static_cast<uint64_t>(boostedrate) * eventschedule;
+	sb->improvedInterval = monsterType->isBoss()
+		? scheduleInterval
+		: std::max<uint32_t>(MONSTER_MINSPAWN_INTERVAL, static_cast<uint32_t>(scheduleInterval * speed / (speed + 100)));
+	updateImprovedRespawn();
 	return true;
+}
+
+uint32_t SpawnMonster::updateImprovedRespawn() {
+	uint32_t count = 0;
+	for (auto &[spawnMonsterId, sb] : spawnMonsterMap) {
+		sb.improved = SpawnsMonster::isImprovedRespawn(sb.pos);
+		if (sb.improved) {
+			++count;
+			// the check runs at this interval: it has to reach the shorter times too
+			this->interval = std::max<uint32_t>(MONSTER_MINSPAWN_INTERVAL, std::gcd(this->interval, sb.improvedInterval));
+		}
+	}
+	return count;
+}
+
+namespace {
+	std::vector<RespawnArea> respawnAreas;
+	bool hasImprovedArea = false;
+}
+
+void SpawnsMonster::setRespawnAreas(std::vector<RespawnArea> newAreas) {
+	respawnAreas = std::move(newAreas);
+	std::ranges::sort(respawnAreas, {}, [](const RespawnArea &area) { return static_cast<uint32_t>(area.width) * area.height; });
+	hasImprovedArea = std::ranges::any_of(respawnAreas, &RespawnArea::improved);
+}
+
+bool SpawnsMonster::isImprovedRespawn(const Position &pos) {
+	if (!hasImprovedArea) {
+		return false;
+	}
+	for (const auto &area : respawnAreas) {
+		if (area.z == pos.z && pos.x >= area.x && pos.x < area.x + area.width && pos.y >= area.y && pos.y < area.y + area.height) {
+			return area.improved;
+		}
+	}
+	return false;
+}
+
+uint32_t SpawnsMonster::updateImprovedRespawn() {
+	uint32_t count = 0;
+	for (const auto &spawnMonster : spawnMonsterList) {
+		count += spawnMonster->updateImprovedRespawn();
+	}
+	return count;
 }
 
 void SpawnMonster::removeMonster(const std::shared_ptr<Monster> &monster) {

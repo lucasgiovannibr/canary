@@ -1171,6 +1171,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
+#### `Game.setRespawnAreas(areas: number|boolean|table|i)`
+
+- Returns: `number|nil`
+- Source: `src/lua/functions/core/game/game_functions.cpp`
+
 #### `Game.setWorldType(type: any)`
 
 - Returns: `boolean`

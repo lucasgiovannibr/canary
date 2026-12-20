@@ -962,6 +962,10 @@ function Game.removeInfluencedMonster(monsterId) end
 ---@return boolean
 function Game.setGameState(state) end
 
+---@param areas number|boolean|table|i
+---@return number|nil
+function Game.setRespawnAreas(areas) end
+
 ---@param type any
 ---@return boolean
 function Game.setWorldType(type) end

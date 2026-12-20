@@ -227,6 +227,37 @@ CombatDamage Weapon::getCombatDamage(CombatDamage combat, const std::shared_ptr<
 	return combat;
 }
 
+namespace {
+	// 0x93 type 3: the swing shown on the creature that was hit, only for the attacker and next to it
+	void sendWeaponSwing(const std::shared_ptr<Player> &player, const std::shared_ptr<Item> &item, const std::shared_ptr<Creature> &target) {
+		if (!Position::areInRange<1, 1, 0>(player->getPosition(), target->getPosition())) {
+			return;
+		}
+
+		if (!item) {
+			player->sendMeleeSwing(target, MELEE_SWING_FIST);
+			return;
+		}
+
+		switch (item->getWeaponType()) {
+			case WEAPON_SWORD:
+				player->sendMeleeSwing(target, MELEE_SWING_SWORD);
+				break;
+			case WEAPON_CLUB:
+				player->sendMeleeSwing(target, MELEE_SWING_CLUB);
+				break;
+			case WEAPON_AXE:
+				player->sendMeleeSwing(target, MELEE_SWING_AXE);
+				break;
+			case WEAPON_FIST:
+				player->sendMeleeSwing(target, Item::items[item->getID()].isDualWielding ? MELEE_SWING_FIST_DUAL : MELEE_SWING_FIST_TWO_HANDED);
+				break;
+			default:
+				break;
+		}
+	}
+}
+
 bool Weapon::useFist(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &target) {
 	if (!Position::areInRange<1, 1>(player->getPosition(), target->getPosition())) {
 		return false;
@@ -254,6 +285,7 @@ bool Weapon::useFist(const std::shared_ptr<Player> &player, const std::shared_pt
 	damage.primary.type = params.combatType;
 	damage.primary.value = -normal_random(0, maxDamage);
 
+	sendWeaponSwing(player, nullptr, target);
 	Combat::doCombatHealth(player, target, damage, params);
 	if (!player->hasFlag(PlayerFlags_t::NotGainSkill) && player->getAddAttackSkill()) {
 		player->addSkillAdvance(SKILL_FIST, 1);
@@ -265,11 +297,14 @@ bool Weapon::useFist(const std::shared_ptr<Player> &player, const std::shared_pt
 void Weapon::internalUseWeapon(const std::shared_ptr<Player> &player, const std::shared_ptr<Item> &item, const std::shared_ptr<Creature> &target, int32_t damageModifier, int32_t cleavePercent) const {
 	sendWeaponSoundEffect(player, params);
 
-	if (isLoadedScriptId()) {
-		if (cleavePercent != 0) {
-			return;
-		}
+	if (isLoadedScriptId() && cleavePercent != 0) {
+		return;
+	}
 
+	// before the damage: the client needs the creature still on the map
+	sendWeaponSwing(player, item, target);
+
+	if (isLoadedScriptId()) {
 		LuaVariant var;
 		var.type = VARIANT_NUMBER;
 		var.number = target->getID();

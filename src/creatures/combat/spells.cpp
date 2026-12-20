@@ -858,68 +858,99 @@ int32_t Spell::calculateAugmentSpellCooldownReduction(const std::shared_ptr<Play
 	return spellCooldown;
 }
 
+namespace {
+	float getSpellCooldownRate() {
+		const auto rateCooldown = g_configManager().getFloat(RATE_SPELL_COOLDOWN);
+		// Safe minimum value: never divide by zero
+		return std::abs(rateCooldown) < std::numeric_limits<float>::epsilon() ? 0.1f : rateCooldown;
+	}
+}
+
+// Cooldowns of the spell for this character, before the rate of the server
+int32_t Spell::calculateCooldown(const std::shared_ptr<Player> &player) const {
+	if (cooldown == 0) {
+		return 0;
+	}
+
+	const WheelSpellGrade_t spellGrade = player->wheel().getSpellUpgrade(getName());
+	int32_t spellCooldown = cooldown;
+	if (getWheelOfDestinyUpgraded() && static_cast<uint8_t>(spellGrade) > 0) {
+		spellCooldown -= getWheelOfDestinyBoost(WheelSpellBoost_t::COOLDOWN, spellGrade);
+	}
+	const int32_t augmentCooldownReduction = calculateAugmentSpellCooldownReduction(player);
+	const auto wheelCooldownReduction = player->wheel().getSpellBonus(name, WheelSpellBoost_t::COOLDOWN);
+	const auto proficiencyCooldownReduction = player->weaponProficiency().getSpellBonus(m_spellId, WeaponProficiencySpellBoost_t::COOLDOWN);
+	g_logger().debug(
+		"[{}] spell name: {}, grade: {}, originalCooldown: {}, spellCooldown: {}, wheel bonus: {}, proficiency bonus: {}, augment {}",
+		__FUNCTION__,
+		name,
+		spellGrade,
+		cooldown,
+		spellCooldown,
+		wheelCooldownReduction,
+		proficiencyCooldownReduction,
+		augmentCooldownReduction
+	);
+	spellCooldown -= wheelCooldownReduction;
+	spellCooldown -= proficiencyCooldownReduction;
+	spellCooldown -= augmentCooldownReduction;
+	// The cooldown should never be reduced less than half (50%) of its base cooldown
+	return std::max<int32_t>(cooldown / 2, spellCooldown);
+}
+
+int32_t Spell::calculateGroupCooldown(const std::shared_ptr<Player> &player) const {
+	const WheelSpellGrade_t spellGrade = player->wheel().getSpellUpgrade(getName());
+	int32_t spellGroupCooldown = groupCooldown;
+	if (groupCooldown > 0 && getWheelOfDestinyUpgraded() && static_cast<uint8_t>(spellGrade) > 0) {
+		spellGroupCooldown -= getWheelOfDestinyBoost(WheelSpellBoost_t::GROUP_COOLDOWN, spellGrade);
+	}
+	return std::max<int32_t>(0, spellGroupCooldown);
+}
+
+int32_t Spell::calculateSecondaryGroupCooldown(const std::shared_ptr<Player> &player) const {
+	if (secondaryGroupCooldown == 0) {
+		return 0;
+	}
+
+	const WheelSpellGrade_t spellGrade = player->wheel().getSpellUpgrade(getName());
+	int32_t spellSecondaryGroupCooldown = secondaryGroupCooldown;
+	if (getWheelOfDestinyUpgraded() && static_cast<uint8_t>(spellGrade) > 0) {
+		spellSecondaryGroupCooldown -= getWheelOfDestinyBoost(WheelSpellBoost_t::SECONDARY_GROUP_COOLDOWN, spellGrade);
+	}
+	spellSecondaryGroupCooldown -= player->wheel().getSpellBonus(name, WheelSpellBoost_t::SECONDARY_GROUP_COOLDOWN);
+	return std::max<int32_t>(0, spellSecondaryGroupCooldown);
+}
+
+int32_t Spell::getPlayerCooldown(const std::shared_ptr<Player> &player) const {
+	return static_cast<int32_t>(calculateCooldown(player) / getSpellCooldownRate());
+}
+
+int32_t Spell::getPlayerGroupCooldown(const std::shared_ptr<Player> &player) const {
+	return static_cast<int32_t>(calculateGroupCooldown(player) / getSpellCooldownRate());
+}
+
+int32_t Spell::getPlayerSecondaryGroupCooldown(const std::shared_ptr<Player> &player) const {
+	return static_cast<int32_t>(calculateSecondaryGroupCooldown(player) / getSpellCooldownRate());
+}
+
 void Spell::applyCooldownConditions(const std::shared_ptr<Player> &player) const {
-	WheelSpellGrade_t spellGrade = player->wheel().getSpellUpgrade(getName());
-	bool isUpgraded = getWheelOfDestinyUpgraded() && static_cast<uint8_t>(spellGrade) > 0;
-	// Safety check to prevent division by zero
-	auto rateCooldown = g_configManager().getFloat(RATE_SPELL_COOLDOWN);
-	if (std::abs(rateCooldown) < std::numeric_limits<float>::epsilon()) {
-		rateCooldown = 0.1; // Safe minimum value
+	const auto rateCooldown = getSpellCooldownRate();
+
+	if (const int32_t spellCooldown = calculateCooldown(player); spellCooldown > 0) {
+		player->wheel().handleTwinBurstsCooldown(player, name, spellCooldown, rateCooldown);
+		const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_SPELLCOOLDOWN, spellCooldown / rateCooldown, 0, false, m_spellId);
+		player->addCondition(condition);
 	}
 
-	if (cooldown > 0) {
-		int32_t spellCooldown = cooldown;
-		if (isUpgraded) {
-			spellCooldown -= getWheelOfDestinyBoost(WheelSpellBoost_t::COOLDOWN, spellGrade);
-		}
-		int32_t augmentCooldownReduction = calculateAugmentSpellCooldownReduction(player);
-		const auto wheelCooldownReduction = player->wheel().getSpellBonus(name, WheelSpellBoost_t::COOLDOWN);
-		const auto proficiencyCooldownReduction = player->weaponProficiency().getSpellBonus(m_spellId, WeaponProficiencySpellBoost_t::COOLDOWN);
-		g_logger().debug(
-			"[{}] spell name: {}, grade: {}, originalCooldown: {}, spellCooldown: {}, wheel bonus: {}, proficiency bonus: {}, augment {}",
-			__FUNCTION__,
-			name,
-			spellGrade,
-			cooldown,
-			spellCooldown,
-			wheelCooldownReduction,
-			proficiencyCooldownReduction,
-			augmentCooldownReduction
-		);
-		spellCooldown -= wheelCooldownReduction;
-		spellCooldown -= proficiencyCooldownReduction;
-		spellCooldown -= augmentCooldownReduction;
-		const int32_t halfBaseCooldown = cooldown / 2;
-		spellCooldown = halfBaseCooldown > spellCooldown ? halfBaseCooldown : spellCooldown; // The cooldown should never be reduced less than half (50%) of its base cooldown
-		if (spellCooldown > 0) {
-			player->wheel().handleTwinBurstsCooldown(player, name, spellCooldown, rateCooldown);
-			const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_SPELLCOOLDOWN, spellCooldown / rateCooldown, 0, false, m_spellId);
-			player->addCondition(condition);
-		}
+	if (const int32_t spellGroupCooldown = calculateGroupCooldown(player); spellGroupCooldown > 0) {
+		const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_SPELLGROUPCOOLDOWN, spellGroupCooldown / rateCooldown, 0, false, group);
+		player->addCondition(condition);
 	}
 
-	if (groupCooldown > 0) {
-		int32_t spellGroupCooldown = groupCooldown;
-		if (isUpgraded) {
-			spellGroupCooldown -= getWheelOfDestinyBoost(WheelSpellBoost_t::GROUP_COOLDOWN, spellGrade);
-		}
-		if (spellGroupCooldown > 0) {
-			const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_SPELLGROUPCOOLDOWN, spellGroupCooldown / rateCooldown, 0, false, group);
-			player->addCondition(condition);
-		}
-	}
-
-	if (secondaryGroupCooldown > 0) {
-		int32_t spellSecondaryGroupCooldown = secondaryGroupCooldown;
-		if (isUpgraded) {
-			spellSecondaryGroupCooldown -= getWheelOfDestinyBoost(WheelSpellBoost_t::SECONDARY_GROUP_COOLDOWN, spellGrade);
-		}
-		spellSecondaryGroupCooldown -= player->wheel().getSpellBonus(name, WheelSpellBoost_t::SECONDARY_GROUP_COOLDOWN);
-		if (spellSecondaryGroupCooldown > 0) {
-			player->wheel().handleBeamMasteryCooldown(player, name, spellSecondaryGroupCooldown, rateCooldown);
-			const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_SPELLGROUPCOOLDOWN, spellSecondaryGroupCooldown / rateCooldown, 0, false, secondaryGroup);
-			player->addCondition(condition);
-		}
+	if (const int32_t spellSecondaryGroupCooldown = calculateSecondaryGroupCooldown(player); spellSecondaryGroupCooldown > 0) {
+		player->wheel().handleBeamMasteryCooldown(player, name, spellSecondaryGroupCooldown, rateCooldown);
+		const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_SPELLGROUPCOOLDOWN, spellSecondaryGroupCooldown / rateCooldown, 0, false, secondaryGroup);
+		player->addCondition(condition);
 	}
 }
 

@@ -91,6 +91,7 @@ enum SpeakClasses : uint8_t;
 enum ChannelEvent_t : uint8_t;
 enum SquareColor_t : uint8_t;
 enum CreatureMark_t : uint8_t;
+enum MeleeSwing_t : uint8_t;
 enum Resource_t : uint8_t;
 
 using GuildWarVector = std::vector<uint32_t>;
@@ -1016,6 +1017,7 @@ public:
 	void sendCreatureReload(const std::shared_ptr<Creature> &creature) const;
 	void sendPrivateMessage(const std::shared_ptr<Player> &speaker, SpeakClasses type, const std::string &text) const;
 	void sendCreatureSquare(const std::shared_ptr<Creature> &creature, SquareColor_t color) const;
+	void sendMeleeSwing(const std::shared_ptr<Creature> &target, MeleeSwing_t swing) const;
 	void sendCreatureMark(const std::shared_ptr<Creature> &creature, CreatureMark_t mark) const;
 	void sendCreatureChangeOutfit(const std::shared_ptr<Creature> &creature, const Outfit_t &outfit) const;
 	void sendCreatureChangeVisible(const std::shared_ptr<Creature> &creature, bool visible);
@@ -1212,6 +1214,18 @@ public:
 	void sendCyclopediaCharacterOutfitsMounts() const;
 	void sendCyclopediaCharacterStoreSummary() const;
 	void sendCyclopediaCharacterInspection() const;
+	void sendCharacterInspection(const std::shared_ptr<Player> &target) const;
+	void sendInspectionState(const std::shared_ptr<Player> &target) const;
+	void sendSpellDataModification() const;
+
+	// permissions to inspect this character; they last while it is online
+	bool canBeInspectedBy(uint32_t playerId) const {
+		return m_allowAllInspect || m_inspectAllowed.contains(playerId);
+	}
+	uint8_t getInspectionState(const std::shared_ptr<Player> &target) const;
+	bool m_allowAllInspect = false;
+	std::unordered_set<uint32_t> m_inspectAllowed;
+	std::unordered_set<uint32_t> m_inspectRequests;
 	void sendCyclopediaCharacterBadges() const;
 	void sendCyclopediaCharacterTitles() const;
 	void sendCyclopediaCharacterOffenceStats() const;
@@ -1341,6 +1355,7 @@ public:
 	void sendCreatureHelpers(uint32_t creatureId, uint16_t helpers) const;
 
 	void setItemCustomPrice(uint16_t itemId, uint64_t price);
+	void clearItemCustomPrices();
 	uint32_t getCharmPoints() const;
 	void setCharmPoints(uint32_t points);
 	uint32_t getMinorCharmEchoes() const;

@@ -451,6 +451,8 @@ public:
 	void playerJoinParty(uint32_t playerId, uint32_t leaderId);
 	void playerRevokePartyInvitation(uint32_t playerId, uint32_t invitedId);
 	void playerPassPartyLeadership(uint32_t playerId, uint32_t newLeaderId);
+	void playerInspectCharacter(uint32_t playerId, uint32_t targetId, uint8_t action);
+	void playerSetAllowAllInspect(uint32_t playerId, bool enabled);
 	void playerLeaveParty(uint32_t playerId);
 	void playerEnableSharedPartyExperience(uint32_t playerId, bool sharedExpActive);
 	void playerToggleMount(uint32_t playerId, bool mount);

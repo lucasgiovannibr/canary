@@ -754,24 +754,20 @@ end
 
 function Player.loadDailyRewardBonuses(self)
 	local streakLevel = self:getRestingAreaBonusLevel()
+	-- The timers always start: each turn checks the bonus level again, so an account that becomes Premium with the game
+	-- open starts to regenerate without a new login
 	-- Stamina regeneration
-	if streakLevel >= DAILY_REWARD_STAMINA_REGENERATION then
-		local staminaEvent = DailyRewardBonus.Stamina[self:getId()]
-		if not staminaEvent then
-			local delay = 3
-			if self:getStamina() > 2340 and self:getStamina() <= 2520 then
-				delay = 6
-			end
-			DailyRewardBonus.Stamina[self:getId()] = addEvent(RegenStamina, delay * 60 * 1000, self:getId(), delay * 60 * 1000)
+	if not DailyRewardBonus.Stamina[self:getId()] then
+		local delay = 3
+		if self:getStamina() > 2340 and self:getStamina() <= 2520 then
+			delay = 6
 		end
+		DailyRewardBonus.Stamina[self:getId()] = addEvent(RegenStamina, delay * 60 * 1000, self:getId(), delay * 60 * 1000)
 	end
 	-- Soul regeneration
-	if streakLevel >= DAILY_REWARD_SOUL_REGENERATION then
-		local soulEvent = DailyRewardBonus.Soul[self:getId()]
-		if not soulEvent then
-			local delay = self:getVocation():getSoulGainTicks()
-			DailyRewardBonus.Soul[self:getId()] = addEvent(RegenSoul, delay, self:getId(), delay)
-		end
+	if not DailyRewardBonus.Soul[self:getId()] then
+		local delay = self:getVocation():getSoulGainTicks()
+		DailyRewardBonus.Soul[self:getId()] = addEvent(RegenSoul, delay, self:getId(), delay)
 	end
 	logger.debug("Player: {}, streak level: {}, active bonuses: {}", self:getName(), streakLevel, self:getActiveDailyRewardBonusesName())
 end

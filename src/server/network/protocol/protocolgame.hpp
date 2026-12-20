@@ -397,6 +397,7 @@ private:
 	void sendStats();
 	void sendBasicData();
 	void sendUnlockedSpells();
+	void sendSpellDataModification();
 	void sendTextMessage(const TextMessage &message);
 	bool sendCipsoft860SpecialTextMessage(const TextMessage &message, MessageClasses internalType);
 	void sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption);
@@ -414,6 +415,9 @@ private:
 	void sendCyclopediaCharacterOutfitsMounts();
 	void sendCyclopediaCharacterStoreSummary();
 	void sendCyclopediaCharacterInspection();
+	void AddCharacterInspection(NetworkMessage &msg, const std::shared_ptr<Player> &target);
+	void sendCharacterInspection(const std::shared_ptr<Player> &target);
+	void sendInspectionState(const std::shared_ptr<Player> &target);
 	void sendCyclopediaCharacterBadges();
 	void sendCyclopediaCharacterTitles();
 	void sendCyclopediaCharacterOffenceStats();
@@ -475,6 +479,7 @@ private:
 	void sendTibiaTime(int32_t time);
 
 	void sendCreatureSquare(const std::shared_ptr<Creature> &creature, SquareColor_t color);
+	void sendMeleeSwing(const std::shared_ptr<Creature> &target, MeleeSwing_t swing);
 	void sendCreatureMark(const std::shared_ptr<Creature> &creature, CreatureMark_t mark);
 
 	void sendSpellCooldown(uint16_t spellId, uint32_t time);
@@ -634,6 +639,8 @@ private:
 
 	std::unordered_set<uint32_t> knownCreatureSet;
 	std::shared_ptr<Player> player = nullptr;
+	bool m_unlockedSpellsSent = false;
+	std::vector<std::tuple<uint16_t, uint8_t, int32_t>> m_lastSpellModifications;
 
 	uint32_t eventConnect = 0;
 	uint32_t challengeTimestamp = 0;

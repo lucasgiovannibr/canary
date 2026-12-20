@@ -50,11 +50,21 @@ public:
 	};
 	StatisticsSnapshot getStatistics(uint16_t itemId, uint8_t tier) const;
 
+	struct DailyStatistics {
+		std::vector<MarketStatistics> purchase;
+		std::vector<MarketStatistics> sale;
+	};
+	// one entry per day with accepted offers, oldest first, for the last 30 days
+	DailyStatistics getDailyStatistics(uint16_t itemId, uint8_t tier) const;
+
 	static uint8_t getTierFromDatabaseTable(const std::string &string);
 
 private:
 	// [uint16_t = item id, [uint8_t = item tier, MarketStatistics = structure of the statistics]]
 	StatisticsMap purchaseStatistics;
 	StatisticsMap saleStatistics;
+	// [item id, item tier] = statistics of each day
+	using DailyStatisticsMap = std::map<std::pair<uint16_t, uint8_t>, DailyStatistics>;
+	DailyStatisticsMap dailyStatistics;
 	mutable std::mutex statisticsMutex;
 };

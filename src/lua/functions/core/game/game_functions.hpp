@@ -21,6 +21,7 @@ private:
 	static int luaGameGetSpectators(lua_State* L);
 
 	static int luaGameGetBoostedCreature(lua_State* L);
+	static int luaGameSetRespawnAreas(lua_State* L);
 	static int luaGameGetBestiaryList(lua_State* L);
 
 	static int luaGameGetPlayers(lua_State* L);

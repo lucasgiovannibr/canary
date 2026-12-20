@@ -21,6 +21,9 @@ struct spawnBlock_t {
 	std::unordered_map<std::shared_ptr<MonsterType>, uint32_t> monsterTypes {};
 	int64_t lastSpawn {};
 	uint32_t interval {};
+	// interval with the Improved Respawn Rate, used while improved is set
+	uint32_t improvedInterval {};
+	bool improved = false;
 	Direction direction;
 
 	std::shared_ptr<MonsterType> getMonsterType() const;
@@ -58,6 +61,9 @@ public:
 
 	void setMonsterVariant(const std::string &variant);
 
+	// marks the spawns inside the areas with the Improved Respawn Rate and returns how many there are
+	uint32_t updateImprovedRespawn();
+
 private:
 	// The map of the spawned creatures
 	std::map<uint32_t, std::shared_ptr<Monster>> spawnedMonsterMap;
@@ -75,8 +81,23 @@ private:
 	void scheduleSpawn(uint32_t spawnMonsterId, const std::shared_ptr<MonsterType> &monsterType, int32_t interval, bool startup, uint64_t generation);
 };
 
+// Rectangle of an area of the Cyclopedia map
+struct RespawnArea {
+	uint16_t x {};
+	uint16_t y {};
+	uint8_t z {};
+	uint16_t width {};
+	uint16_t height {};
+	bool improved = false;
+};
+
 class SpawnsMonster {
 public:
+	// The rectangles overlap: the smallest one that contains the position decides
+	static void setRespawnAreas(std::vector<RespawnArea> newAreas);
+	static bool isImprovedRespawn(const Position &pos);
+	uint32_t updateImprovedRespawn();
+
 	static bool isInZone(const Position &centerPos, int32_t radius, const Position &pos);
 
 	bool loadFromXML(const std::string &filemonstername);

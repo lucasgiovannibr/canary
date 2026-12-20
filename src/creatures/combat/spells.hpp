@@ -142,6 +142,10 @@ public:
 	[[nodiscard]] bool isLearnable() const;
 
 	uint32_t getManaCost(const std::shared_ptr<Player> &player) const;
+	// cooldowns of the spell for this character, with the rate of the server (milliseconds)
+	int32_t getPlayerCooldown(const std::shared_ptr<Player> &player) const;
+	int32_t getPlayerGroupCooldown(const std::shared_ptr<Player> &player) const;
+	int32_t getPlayerSecondaryGroupCooldown(const std::shared_ptr<Player> &player) const;
 	[[nodiscard]] uint32_t getSoulCost() const;
 	void setSoulCost(uint32_t s);
 	[[nodiscard]] uint32_t getLevel() const;
@@ -263,6 +267,9 @@ public:
 
 protected:
 	void applyCooldownConditions(const std::shared_ptr<Player> &player) const;
+	int32_t calculateCooldown(const std::shared_ptr<Player> &player) const;
+	int32_t calculateGroupCooldown(const std::shared_ptr<Player> &player) const;
+	int32_t calculateSecondaryGroupCooldown(const std::shared_ptr<Player> &player) const;
 	bool playerSpellCheck(const std::shared_ptr<Player> &player) const;
 	bool playerInstantSpellCheck(const std::shared_ptr<Player> &player, const Position &toPos) const;
 	bool playerRuneSpellCheck(const std::shared_ptr<Player> &player, const Position &toPos) const;

@@ -1828,6 +1828,10 @@ void Player::sendCreatureHelpers(uint32_t creatureId, uint16_t helpers) const {
 	}
 }
 
+void Player::clearItemCustomPrices() {
+	itemPriceMap.clear();
+}
+
 void Player::setItemCustomPrice(uint16_t itemId, uint64_t price) {
 	itemPriceMap[itemId] = price;
 }
@@ -6460,7 +6464,7 @@ void Player::onCleanseCondition(ConditionType_t type) const {
 
 	auto it = conditionMessages.find(type);
 	if (it != conditionMessages.end()) {
-		sendTextMessage(MESSAGE_PARTY, fmt::format("You are no longer {}. (cleanse charm)", it->second));
+		sendTextMessage(MESSAGE_ATTENTION, fmt::format("You are no longer {}. (cleanse charm)", it->second));
 	}
 }
 
@@ -8701,6 +8705,48 @@ void Player::sendCyclopediaCharacterStoreSummary() const {
 	}
 }
 
+void Player::sendCharacterInspection(const std::shared_ptr<Player> &target) const {
+	if (client) {
+		client->sendCharacterInspection(target);
+	}
+}
+
+void Player::sendInspectionState(const std::shared_ptr<Player> &target) const {
+	if (client) {
+		client->sendInspectionState(target);
+	}
+}
+
+void Player::sendSpellDataModification() const {
+	if (client) {
+		client->sendSpellDataModification();
+	}
+}
+
+// Flags of 0x77 and of the creature data (15.40 client.exe: 140297f80 to 140297fb0 and the creature menu 14070e2a0):
+// 1 the character asked to inspect this one, 4 this one may inspect it, 8 it may inspect this one.
+// ASSUMED(15.40): 2 is the request of this one, which no menu uses
+uint8_t Player::getInspectionState(const std::shared_ptr<Player> &target) const {
+	if (!target || target->getID() == getID()) {
+		return 0;
+	}
+
+	uint8_t state = 0;
+	if (m_inspectRequests.contains(target->getID())) {
+		state |= 1;
+	}
+	if (target->m_inspectRequests.contains(getID())) {
+		state |= 2;
+	}
+	if (target->canBeInspectedBy(getID())) {
+		state |= 4;
+	}
+	if (canBeInspectedBy(target->getID())) {
+		state |= 8;
+	}
+	return state;
+}
+
 void Player::sendCyclopediaCharacterInspection() const {
 	if (client) {
 		client->sendCyclopediaCharacterInspection();
@@ -9103,6 +9149,12 @@ void Player::sendPrivateMessage(const std::shared_ptr<Player> &speaker, SpeakCla
 void Player::sendCreatureSquare(const std::shared_ptr<Creature> &creature, SquareColor_t color) const {
 	if (client) {
 		client->sendCreatureSquare(creature, color);
+	}
+}
+
+void Player::sendMeleeSwing(const std::shared_ptr<Creature> &target, MeleeSwing_t swing) const {
+	if (client) {
+		client->sendMeleeSwing(target, swing);
 	}
 }
 

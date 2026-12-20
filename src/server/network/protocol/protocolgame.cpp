@@ -127,6 +127,7 @@ namespace {
 	constexpr size_t UPDATE_CONTAINER_PAYLOAD_SIZE = 1;
 	constexpr uint8_t CREATURE_MARK_TIMED_SQUARE_TYPE = 0x01;
 	constexpr uint8_t CREATURE_MARK_PERSISTENT_SQUARE_TYPE = 0x02;
+	constexpr uint8_t CREATURE_MARK_MELEE_SWING_TYPE = 0x03;
 	constexpr uint8_t CLIENT_PACKET_TASKBOARD = 0x5F;
 	constexpr uint8_t CLIENT_PACKET_SOUL_SEALS_FIGHT_MONSTER = 0xBA;
 	constexpr uint8_t CLIENT_PACKET_OFFER_DESCRIPTION = 0xE8;
@@ -3359,6 +3360,9 @@ void ProtocolGame::parseWeaponProficiency(NetworkMessage &msg) {
 
 	sendWeaponProficiencyWindow(weaponId);
 	sendWeaponProficiency(weaponId);
+	if (isEquippedWeapon) {
+		sendSpellDataModification();
+	}
 }
 
 void ProtocolGame::parseTaskHuntingAction(NetworkMessage &msg) {
@@ -3384,9 +3388,13 @@ void ProtocolGame::parseSetClientOptions(NetworkMessage &msg) {
 	}
 
 	// 15.40 (client.exe 140688e60): u8 option id, bool value
-	// ASSUMED(15.40): option 0 is "Allow All to Inspect Me" (the only server option in the options pages); not stored yet
-	msg.getByte(true);
-	msg.getByte(true);
+	// ASSUMED(15.40): option 0 is "Allow All to Inspect Me" (the only server option in the options pages). The client sends
+	// it at every login, so it only lives while the character is online
+	const auto option = msg.getByte(true);
+	const bool enabled = msg.getByte(true) != 0;
+	if (option == 0 && player) {
+		g_game().playerSetAllowAllInspect(player->getID(), enabled);
+	}
 }
 
 void ProtocolGame::parseClientCheck(NetworkMessage &msg) {
@@ -3593,7 +3601,10 @@ void ProtocolGame::parseBossDifficultySelection(NetworkMessage &msg) {
 void ProtocolGame::parseInspectPlayer(NetworkMessage &msg) {
 	const auto action = msg.getByte(true);
 	if (action >= 1 && action <= 5) {
-		msg.get<uint32_t>();
+		const auto targetId = msg.get<uint32_t>();
+		if (player) {
+			g_game().playerInspectCharacter(player->getID(), targetId, action);
+		}
 	}
 }
 
@@ -4217,8 +4228,10 @@ void ProtocolGame::parsePartyAnalyzerAction(NetworkMessage &msg) const {
 		// 15.40 (client.exe): action 1 carries u8 price type (+0x2c); ASSUMED(15.40): 0 Market, 1 Leader
 		party->setAnalyzerPriceType(msg.getByte());
 	} else if (action == PARTYANALYZERACTION_PRICEVALUE) {
-		auto size = msg.get<uint16_t>();
-		for (uint16_t i = 1; i <= size; i++) {
+		// the list is complete: a price the leader no longer has must not stay
+		player->clearItemCustomPrices();
+		const auto size = msg.get<uint16_t>();
+		for (uint16_t i = 0; i < size && msg.canRead(10); ++i) {
 			auto itemId = msg.get<uint16_t>();
 			auto price = msg.get<uint64_t>();
 			player->setItemCustomPrice(itemId, price);
@@ -5074,6 +5087,20 @@ void ProtocolGame::sendCreatureSquare(const std::shared_ptr<Creature> &creature,
 	writeToOutputBuffer(msg);
 }
 
+// 0x93 type 3 (15.40): u32 creature that was hit, u8 3, u8 weapon swing
+void ProtocolGame::sendMeleeSwing(const std::shared_ptr<Creature> &target, MeleeSwing_t swing) {
+	if (!canSee(target) || !isCurrentProtocolProfile(protocolProfile)) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x93);
+	msg.add<uint32_t>(target->getID());
+	msg.addByte(CREATURE_MARK_MELEE_SWING_TYPE);
+	msg.addByte(swing);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendCreatureMark(const std::shared_ptr<Creature> &creature, CreatureMark_t mark) {
 	if (!canSee(creature) || !isCurrentProtocolProfile(protocolProfile)) {
 		return;
@@ -5540,11 +5567,17 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_INSPECTION);
 	msg.addByte(0x00);
+	AddCharacterInspection(msg, player);
+	writeToOutputBuffer(msg);
+}
+
+// Equipment, outfit and summary of a character: the same block closes the Cyclopedia answer and the 0x76 window type 1
+void ProtocolGame::AddCharacterInspection(NetworkMessage &msg, const std::shared_ptr<Player> &target) {
 	uint8_t inventoryItems = 0;
 	auto startInventory = msg.getBufferPosition();
 	msg.skipBytes(1);
 	for (std::underlying_type<Slots_t>::type slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; slot++) {
-		std::shared_ptr<Item> inventoryItem = player->getInventoryItem(static_cast<Slots_t>(slot));
+		std::shared_ptr<Item> inventoryItem = target->getInventoryItem(static_cast<Slots_t>(slot));
 		if (inventoryItem) {
 			++inventoryItems;
 
@@ -5578,8 +5611,8 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 			}
 		}
 	}
-	msg.addString(player->getName());
-	AddOutfit(msg, player->getDefaultOutfit(), false);
+	msg.addString(target->getName());
+	AddOutfit(msg, target->getDefaultOutfit(), false);
 
 	// Player overall summary
 	uint8_t playerDescriptionSize = 0;
@@ -5587,31 +5620,31 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 	msg.skipBytes(1);
 
 	// Player title
-	if (player->title().getCurrentTitle() != 0) {
+	if (target->title().getCurrentTitle() != 0) {
 		playerDescriptionSize++;
 		msg.addString("Character Title");
-		msg.addString(player->title().getCurrentTitleName());
+		msg.addString(target->title().getCurrentTitleName());
 	}
 
 	// Level description
 	playerDescriptionSize++;
 	msg.addString("Level");
-	msg.addString(std::to_string(player->getLevel()));
+	msg.addString(std::to_string(target->getLevel()));
 
 	// Vocation description
 	playerDescriptionSize++;
 	msg.addString("Vocation");
-	msg.addString(player->getVocation()->getVocName());
+	msg.addString(target->getVocation()->getVocName());
 
 	// Loyalty title
-	if (!player->getLoyaltyTitle().empty()) {
+	if (!target->getLoyaltyTitle().empty()) {
 		playerDescriptionSize++;
 		msg.addString("Loyalty Title");
-		msg.addString(player->getLoyaltyTitle());
+		msg.addString(target->getLoyaltyTitle());
 	}
 
 	// Marriage description
-	if (const auto spouseId = player->getMarriageSpouse(); spouseId > 0) {
+	if (const auto spouseId = target->getMarriageSpouse(); spouseId > 0) {
 		if (const auto &spouse = g_game().getPlayerByID(spouseId, true); spouse) {
 			playerDescriptionSize++;
 			msg.addString("Married to");
@@ -5621,7 +5654,7 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 
 	// Prey description
 	for (uint8_t slotId = PreySlot_First; slotId <= PreySlot_Last; slotId++) {
-		if (const auto &slot = player->getPreySlotById(static_cast<PreySlot_t>(slotId));
+		if (const auto &slot = target->getPreySlotById(static_cast<PreySlot_t>(slotId));
 		    slot && slot->isOccupied()) {
 			playerDescriptionSize++;
 			std::string activePrey = fmt::format("Active Prey {}", slotId + 1);
@@ -5654,7 +5687,7 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 	// Outfit description
 	playerDescriptionSize++;
 	msg.addString("Outfit");
-	if (const auto outfit = Outfits::getInstance().getOutfitByLookType(player, player->getDefaultOutfit().lookType)) {
+	if (const auto outfit = Outfits::getInstance().getOutfitByLookType(target, target->getDefaultOutfit().lookType)) {
 		msg.addString(outfit->name);
 	} else {
 		msg.addString("unknown");
@@ -5665,7 +5698,34 @@ void ProtocolGame::sendCyclopediaCharacterInspection() {
 
 	msg.setBufferPosition(playerDescriptionPosition);
 	msg.addByte(playerDescriptionSize);
+}
 
+// 0x76 OBJECTINFO, window type 1 (15.40 client.exe 140660300): u8 1, u8 inspection type, u32 character, then the same
+// block of the Cyclopedia inspection
+void ProtocolGame::sendCharacterInspection(const std::shared_ptr<Player> &target) {
+	if (!player || !target || oldProtocol) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x76);
+	msg.addByte(0x01);
+	msg.addByte(INSPECT_CYCLOPEDIA);
+	msg.add<uint32_t>(target->getID());
+	AddCharacterInspection(msg, target);
+	writeToOutputBuffer(msg);
+}
+
+// 0x77 INSPECTIONSTATE (15.40 client.exe 1406609c0): u32 character, u8 state (see Player::getInspectionState)
+void ProtocolGame::sendInspectionState(const std::shared_ptr<Player> &target) {
+	if (!player || !target || oldProtocol) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x77);
+	msg.add<uint32_t>(target->getID());
+	msg.addByte(player->getInspectionState(target));
 	writeToOutputBuffer(msg);
 }
 
@@ -6276,6 +6336,53 @@ void ProtocolGame::sendUnlockedSpells() {
 		msg.add<uint16_t>(spellId);
 	}
 	writeToOutputBuffer(msg);
+
+	m_unlockedSpellsSent = true;
+	sendSpellDataModification();
+}
+
+// 0x60 SPELLDATAMODIFICATION (client 15.40): u16 n x {u16 spell, u8 type, s32 difference to the base value}. Types: 0 mana,
+// 1 cooldown, 2 cooldown of the group, 3 cooldown of the second group (milliseconds). Each packet replaces the whole table.
+void ProtocolGame::sendSpellDataModification() {
+	// the equipment is put on before the spells of the login are known
+	if (!player || !m_unlockedSpellsSent || !isCurrentProtocolProfile(protocolProfile)) {
+		return;
+	}
+
+	std::vector<std::tuple<uint16_t, uint8_t, int32_t>> modifications;
+	for (const auto &[name, spell] : g_spells().getInstantSpells()) {
+		if (!spell || spell->getSpellId() == 0 || !spell->canCast(player)) {
+			continue;
+		}
+
+		const uint16_t spellId = spell->getSpellId();
+		const auto addDifference = [&modifications, spellId](uint8_t type, int64_t base, int64_t current) {
+			if (base > 0 && current != base) {
+				modifications.emplace_back(spellId, type, static_cast<int32_t>(current - base));
+			}
+		};
+		addDifference(0, spell->getMana(), spell->getManaCost(player));
+		addDifference(1, spell->getCooldown(), spell->getPlayerCooldown(player));
+		addDifference(2, spell->getGroupCooldown(), spell->getPlayerGroupCooldown(player));
+		addDifference(3, spell->getSecondaryCooldown(), spell->getPlayerSecondaryGroupCooldown(player));
+	}
+	std::ranges::sort(modifications);
+	const auto [first, last] = std::ranges::unique(modifications);
+	modifications.erase(first, last);
+	if (modifications == m_lastSpellModifications) {
+		return;
+	}
+	m_lastSpellModifications = modifications;
+
+	NetworkMessage msg;
+	msg.addByte(0x60);
+	msg.add<uint16_t>(static_cast<uint16_t>(modifications.size()));
+	for (const auto &[spellId, type, difference] : modifications) {
+		msg.add<uint16_t>(spellId);
+		msg.addByte(type);
+		msg.add<int32_t>(difference);
+	}
+	writeToOutputBuffer(msg);
 }
 
 void ProtocolGame::sendBlessingWindow() {
@@ -6560,9 +6667,13 @@ void ProtocolGame::sendTextMessage(const TextMessage &message) {
 			break;
 		}
 		case MESSAGE_GUILD:
+			msg.add<uint16_t>(message.channelId);
+			break;
 		case MESSAGE_PARTY_MANAGEMENT:
 		case MESSAGE_PARTY:
-			msg.add<uint16_t>(message.channelId);
+			// channel 0 is the guild: the party messages go to the party channel (the client falls back to the Server Log
+			// while the channel is closed)
+			msg.add<uint16_t>(message.channelId != 0 ? message.channelId : static_cast<uint16_t>(CHANNEL_PARTY));
 			break;
 		default:
 			break;
@@ -8265,6 +8376,25 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 		}
 	}
 
+	if (!oldProtocol) {
+		// 15.40 (client.exe): u8 n x {u32 transactions, u64 total, u64 highest, u64 lowest}, one entry per day
+		const auto dailyStatistics = IOMarket::getInstance().getDailyStatistics(itemId, tier);
+		const auto addDays = [&msg](const std::vector<MarketStatistics> &days) {
+			const auto count = std::min<size_t>(days.size(), std::numeric_limits<uint8_t>::max());
+			msg.addByte(static_cast<uint8_t>(count));
+			for (size_t day = 0; day < count; ++day) {
+				msg.add<uint32_t>(days[day].numTransactions);
+				msg.add<uint64_t>(days[day].totalPrice);
+				msg.add<uint64_t>(days[day].highestPrice);
+				msg.add<uint64_t>(days[day].lowestPrice);
+			}
+		};
+		addDays(dailyStatistics.purchase);
+		addDays(dailyStatistics.sale);
+		writeToOutputBuffer(msg);
+		return;
+	}
+
 	const auto &purchaseStatsMap = IOMarket::getInstance().getPurchaseStatistics();
 	auto purchaseIterator = purchaseStatsMap.find(itemId);
 	if (purchaseIterator != purchaseStatsMap.end()) {
@@ -8274,15 +8404,10 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 			const auto &purchaseStatistics = tierStatsIter->second;
 			msg.addByte(0x01);
 			msg.add<uint32_t>(purchaseStatistics.numTransactions);
-			if (oldProtocol) {
-				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), purchaseStatistics.totalPrice));
-				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), purchaseStatistics.highestPrice));
-				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), purchaseStatistics.lowestPrice));
-			} else {
-				msg.add<uint64_t>(purchaseStatistics.totalPrice);
-				msg.add<uint64_t>(purchaseStatistics.highestPrice);
-				msg.add<uint64_t>(purchaseStatistics.lowestPrice);
-			}
+			msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), purchaseStatistics.totalPrice));
+			msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), purchaseStatistics.highestPrice));
+			msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), purchaseStatistics.lowestPrice));
+
 		} else {
 			msg.addByte(0x00);
 		}
@@ -8299,15 +8424,10 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 			const auto &saleStatistics = tierStatsIter->second;
 			msg.addByte(0x01);
 			msg.add<uint32_t>(saleStatistics.numTransactions);
-			if (oldProtocol) {
-				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.totalPrice));
-				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.highestPrice));
-				msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.lowestPrice));
-			} else {
-				msg.add<uint64_t>(saleStatistics.totalPrice); // 15.40 (client.exe): u64, not cut at UINT32_MAX
-				msg.add<uint64_t>(saleStatistics.highestPrice);
-				msg.add<uint64_t>(saleStatistics.lowestPrice);
-			}
+			msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.totalPrice));
+			msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.highestPrice));
+			msg.add<uint32_t>(std::min<uint64_t>(std::numeric_limits<uint32_t>::max(), saleStatistics.lowestPrice));
+
 		} else {
 			msg.addByte(0x00);
 		}
@@ -10191,7 +10311,7 @@ void ProtocolGame::AddCreature(NetworkMessage &msg, const std::shared_ptr<Creatu
 	msg.addByte(oldProtocol && bubble == SPEECHBUBBLE_HIRELING ? static_cast<uint8_t>(SPEECHBUBBLE_NONE) : bubble);
 	msg.addByte(isCurrentProtocolProfile(protocolProfile) ? ExpertPvp::getSituationCreatureMark(creature, player) : CREATURE_MARK_UNMARKED);
 	if (!oldProtocol) {
-		msg.addByte(0x00); // inspection type
+		msg.addByte(otherPlayer ? player->getInspectionState(otherPlayer) : 0x00); // inspection state
 	} else if (otherPlayer) {
 		msg.add<uint16_t>(otherPlayer->getHelpers());
 	} else {
@@ -11983,7 +12103,9 @@ void ProtocolGame::sendMonsterPodiumWindow(const std::shared_ptr<Item> &podium, 
 	} else {
 		msg.add<uint16_t>(0); // item id of the look (ASSUMED(15.40): the visual reader at vtable +0xb0 reads it when looktype is 0)
 	}
-	msg.add<uint16_t>(0); // Size of an unknown list. (No ingame visual effect)
+	// ASSUMED(15.40): race id of the creature on the podium, the one the window opens with
+	const auto podiumRaceId = podium->getCustomAttribute("PodiumMonsterRaceId");
+	msg.add<uint16_t>(podiumRaceId ? static_cast<uint16_t>(podiumRaceId->getInteger()) : 0);
 
 	bool isBossPodium = podium->getID() == ITEM_PODIUM_OF_VIGOUR;
 	msg.addByte(isBossPodium ? 0x01 : 0x00); // Bosstiary or bestiary

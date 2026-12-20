@@ -10035,6 +10035,76 @@ void Game::playerRevokePartyInvitation(uint32_t playerId, uint32_t invitedId) {
 	party->revokeInvitation(invitedPlayer);
 }
 
+// 0xCE INSPECTPLAYER (15.40 client.exe 140719040): 1 invite, 2 ask, 3 revoke, 4 inspect, 5 allow.
+// ASSUMED(15.40): the texts of the requests are not in the client
+void Game::playerInspectCharacter(uint32_t playerId, uint32_t targetId, uint8_t action) {
+	const auto &player = getPlayerByID(playerId);
+	const auto &target = getPlayerByID(targetId);
+	if (!player || !target || player == target || !player->canSeeCreature(target)) {
+		return;
+	}
+
+	const auto sendStates = [&player, &target] {
+		player->sendInspectionState(target);
+		target->sendInspectionState(player);
+	};
+
+	switch (action) {
+		case 1: // invite
+		case 5: { // allow
+			const bool asked = player->m_inspectRequests.erase(targetId) > 0;
+			if (!player->m_inspectAllowed.insert(targetId).second && !asked) {
+				return;
+			}
+			target->sendTextMessage(MESSAGE_LOOK, fmt::format("{} allows you to inspect them.", player->getName()));
+			sendStates();
+			break;
+		}
+		case 2: { // ask
+			if (target->canBeInspectedBy(playerId) || !target->m_inspectRequests.insert(playerId).second) {
+				return;
+			}
+			target->sendTextMessage(MESSAGE_LOOK, fmt::format("{} asks for your permission to inspect you.", player->getName()));
+			sendStates();
+			break;
+		}
+		case 3: { // revoke
+			if (player->m_inspectAllowed.erase(targetId) == 0) {
+				return;
+			}
+			sendStates();
+			break;
+		}
+		case 4: { // inspect
+			if (!target->canBeInspectedBy(playerId)) {
+				player->sendTextMessage(MESSAGE_FAILURE, "You are not allowed to inspect this character.");
+				player->sendInspectionState(target);
+				return;
+			}
+			player->sendCharacterInspection(target);
+			break;
+		}
+		default:
+			break;
+	}
+}
+
+void Game::playerSetAllowAllInspect(uint32_t playerId, bool enabled) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player || player->m_allowAllInspect == enabled) {
+		return;
+	}
+
+	player->m_allowAllInspect = enabled;
+	for (const auto &spectator : Spectators().find<Player>(player->getPosition(), true)) {
+		const auto &other = spectator->getPlayer();
+		if (other && other != player && other->canSeeCreature(player)) {
+			other->sendInspectionState(player);
+			player->sendInspectionState(other);
+		}
+	}
+}
+
 void Game::playerPassPartyLeadership(uint32_t playerId, uint32_t newLeaderId) {
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {

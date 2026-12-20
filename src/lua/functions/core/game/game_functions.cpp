@@ -40,6 +40,7 @@ void GameFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Game", "getSpectators", GameFunctions::luaGameGetSpectators);
 
 	Lua::registerMethod(L, "Game", "getBoostedCreature", GameFunctions::luaGameGetBoostedCreature);
+	Lua::registerMethod(L, "Game", "setRespawnAreas", GameFunctions::luaGameSetRespawnAreas);
 	Lua::registerMethod(L, "Game", "getBestiaryList", GameFunctions::luaGameGetBestiaryList);
 
 	Lua::registerMethod(L, "Game", "getPlayers", GameFunctions::luaGameGetPlayers);
@@ -235,6 +236,49 @@ int GameFunctions::luaGameGetSpectators(lua_State* L) {
 int GameFunctions::luaGameGetBoostedCreature(lua_State* L) {
 	// Game.getBoostedCreature()
 	Lua::pushString(L, g_game().getBoostedMonsterName());
+	return 1;
+}
+
+int GameFunctions::luaGameSetRespawnAreas(lua_State* L) {
+	// Game.setRespawnAreas(areas) with areas = { { x, y, z, width, height, improved }, ... }
+	// Returns the number of monster spawns inside the improved areas
+	if (!lua_istable(L, 1)) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	std::vector<RespawnArea> areas;
+	const auto getField = [L](int index) {
+		lua_rawgeti(L, -1, index);
+		const auto value = static_cast<uint32_t>(lua_tonumber(L, -1));
+		lua_pop(L, 1);
+		return value;
+	};
+	const auto count = lua_objlen(L, 1);
+	areas.reserve(count);
+	for (size_t i = 1; i <= count; ++i) {
+		lua_rawgeti(L, 1, static_cast<int>(i));
+		if (lua_istable(L, -1)) {
+			RespawnArea area;
+			area.x = static_cast<uint16_t>(getField(1));
+			area.y = static_cast<uint16_t>(getField(2));
+			area.z = static_cast<uint8_t>(getField(3));
+			area.width = static_cast<uint16_t>(getField(4));
+			area.height = static_cast<uint16_t>(getField(5));
+			lua_rawgeti(L, -1, 6);
+			area.improved = lua_toboolean(L, -1) != 0;
+			lua_pop(L, 1);
+			areas.emplace_back(area);
+		}
+		lua_pop(L, 1);
+	}
+
+	SpawnsMonster::setRespawnAreas(std::move(areas));
+	uint32_t spawns = g_game().map.spawnsMonster.updateImprovedRespawn();
+	for (auto &customSpawns : g_game().map.spawnsMonsterCustomMaps) {
+		spawns += customSpawns.updateImprovedRespawn();
+	}
+	lua_pushnumber(L, spawns);
 	return 1;
 }
 

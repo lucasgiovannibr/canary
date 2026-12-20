@@ -6,7 +6,8 @@
 --
 -- The OTClient reads the same bytes in modules/game_cyclopedia/tab/map/map.lua (Cyclopedia.readMapData).
 -- Exploration state lives in the player KV (scope "cyclopedia-map"); there is no table in the database.
--- Raids, passages, creatures of a subarea, donations and the speed bonus have no official rule or data here:
+-- The donations and the Improved Respawn Rate follow the published rules (see the section below).
+-- Raids, passages, creatures of a subarea and the speed bonus have no official rule or data here:
 -- their senders exist (same layout as the client reads) but nothing calls them.
 
 if not CyclopediaMapAreas then
@@ -44,6 +45,11 @@ CyclopediaMap = {
 	NOT_EXPLORABLE = 255,
 
 	KV_SCOPE = "cyclopedia-map",
+
+	-- Improved Respawn Rate: gold that an area needs to win and chance of one more area picked at random, once per
+	-- server save (TibiaWiki, Cyclopedia: rules since the update 12.08, still listed for the current version)
+	DONATION_THRESHOLD = 10000000,
+	RANDOM_AREA_CHANCE = 33,
 }
 
 local areas = CyclopediaMapAreas.areas
@@ -456,6 +462,7 @@ end
 function CyclopediaMap.onLogin(player)
 	lastSubarea[player:getId()] = nil
 	CyclopediaMap.sendDiscoveryData(player)
+	CyclopediaMap.sendDonationList(player)
 	CyclopediaMap.sendExploringSubarea(player)
 	local exploring = CyclopediaMap.getExploring(player)
 	if exploring ~= 0 then
@@ -467,6 +474,143 @@ function CyclopediaMap.onLogout(player)
 	lastSubarea[player:getId()] = nil
 end
 
+-- Improved Respawn Rate --------------------------------------------------------------------------------------------
+-- One area wins with the gold donated (the highest total, from the threshold on) and, by chance, one more is picked at
+-- random. Both last until the next server save. An improved area takes no donation and cannot be picked again, so it
+-- never repeats on the next day. The gold of the areas that did not win stays for the following days.
+
+local function globalKV()
+	return KV.scoped(CyclopediaMap.KV_SCOPE)
+end
+
+local function canImproveRespawn(areaId)
+	local area = areas[areaId]
+	return area ~= nil and area.flag == 0 and explorableChildren[areaId] ~= nil
+end
+
+local function sortedRespawnAreas()
+	local ids = {}
+	for id in pairs(areas) do
+		if canImproveRespawn(id) then
+			ids[#ids + 1] = id
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
+function CyclopediaMap.getDonated(areaId)
+	return tonumber(globalKV():get("donated-" .. areaId)) or 0
+end
+
+-- areas improved now: { [area id] = true }
+function CyclopediaMap.getImprovedAreas()
+	local set = {}
+	for _, id in ipairs(splitNumbers(globalKV():get("improved"))) do
+		set[id] = true
+	end
+	return set
+end
+
+-- number of the day that began at the last server save
+function CyclopediaMap.serverSaveDay(now)
+	now = now or os.time()
+	local hour, minute, second = configManager.getString(configKeys.GLOBAL_SERVER_SAVE_TIME):match("(%d+):(%d+):?(%d*)")
+	local date = os.date("*t", now - (tonumber(hour) or 6) * 3600 - (tonumber(minute) or 0) * 60 - (tonumber(second) or 0))
+	return date.year * 10000 + date.month * 100 + date.day
+end
+
+-- picks the areas of the new day; previous = areas improved on the day that ended
+function CyclopediaMap.pickImprovedAreas(previous)
+	local winner, highest
+	local candidates = {}
+	for _, id in ipairs(sortedRespawnAreas()) do
+		if not previous[id] then
+			candidates[#candidates + 1] = id
+			local donated = CyclopediaMap.getDonated(id)
+			if donated >= CyclopediaMap.DONATION_THRESHOLD and (not highest or donated > highest) then
+				winner, highest = id, donated
+			end
+		end
+	end
+
+	local picked = {}
+	if winner then
+		picked[#picked + 1] = winner
+		globalKV():set("donated-" .. winner, 0)
+		for index, id in ipairs(candidates) do
+			if id == winner then
+				table.remove(candidates, index)
+				break
+			end
+		end
+	end
+	if #candidates > 0 and math.random(100) <= CyclopediaMap.RANDOM_AREA_CHANCE then
+		picked[#picked + 1] = candidates[math.random(#candidates)]
+	end
+	return picked
+end
+
+-- tells the spawns which rectangles of the map are improved
+function CyclopediaMap.applyImprovedAreas()
+	local improved = CyclopediaMap.getImprovedAreas()
+	local rects, names = {}, {}
+	if next(improved) then
+		for _, sub in pairs(subareas) do
+			for _, rect in ipairs(sub.rects or {}) do
+				rects[#rects + 1] = { rect[1], rect[2], rect[3], rect[4], rect[5], improved[sub.parent] == true }
+			end
+		end
+		for id in pairs(improved) do
+			names[#names + 1] = areas[id] and areas[id].name or tostring(id)
+		end
+	end
+	local spawns = Game.setRespawnAreas(rects)
+	if #names > 0 then
+		logger.info("Improved Respawn Rate: {} ({} spawns)", table.concat(names, ", "), spawns)
+	end
+end
+
+-- called at startup and every minute: changes the areas once per server save
+function CyclopediaMap.updateImprovedAreas()
+	local day = CyclopediaMap.serverSaveDay()
+	if tonumber(globalKV():get("day")) == day then
+		return false
+	end
+	globalKV():set("day", day)
+	globalKV():set("improved", table.concat(CyclopediaMap.pickImprovedAreas(CyclopediaMap.getImprovedAreas()), ","))
+	return true
+end
+
+function CyclopediaMap.sendDonationList(player)
+	local improved = CyclopediaMap.getImprovedAreas()
+	local list = {}
+	for _, id in ipairs(sortedRespawnAreas()) do
+		list[#list + 1] = { area = id, won = improved[id] == true, donated = CyclopediaMap.getDonated(id) }
+	end
+	CyclopediaMap.sendDonations(player, CyclopediaMap.DONATION_THRESHOLD, list)
+end
+
+function CyclopediaMap.donate(player, areaId, amount)
+	if amount <= 0 or not canImproveRespawn(areaId) then
+		return false
+	end
+	if CyclopediaMap.getImprovedAreas()[areaId] then
+		player:sendTextMessage(MESSAGE_FAILURE, "This area already has the Improved Respawn Rate.")
+		return false
+	end
+	if not player:removeMoneyBank(amount) then
+		player:sendTextMessage(MESSAGE_FAILURE, "You do not have enough gold.")
+		return false
+	end
+	globalKV():set("donated-" .. areaId, CyclopediaMap.getDonated(areaId) + amount)
+	logger.info("[CyclopediaMap] {} donated {} gold to {}", player:getName(), amount, areas[areaId].name)
+	for _, online in ipairs(Game.getPlayers()) do
+		CyclopediaMap.sendDonationList(online)
+	end
+	return true
+end
+
 -- 0xDB: u8 action, then u16 (0 and 2) or u16 + u32 (1)  (15.40 client.exe 0x140687a10)
 function CyclopediaMap.parseAction(player, msg)
 	local action = msg:getByte()
@@ -474,8 +618,6 @@ function CyclopediaMap.parseAction(player, msg)
 		CyclopediaMap.startDiscovering(player, msg:getU16())
 	elseif action == CyclopediaMap.ACTION_DONATE then
 		local areaId = msg:getU16()
-		local amount = msg:getU32()
-		-- no official rule for the donation threshold nor the Improved Respawn Rate: no effect, no gold taken
-		logger.debug("[CyclopediaMap] {} asked to donate {} gold to area {} (donations have no effect)", player:getName(), amount, areaId)
+		CyclopediaMap.donate(player, areaId, msg:getU32())
 	end
 end

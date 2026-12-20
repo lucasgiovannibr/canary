@@ -373,10 +373,34 @@ void IOMarket::updateStatistics() {
 		statistics.highestPrice = result->getNumber<uint64_t>("max");
 	} while (result->next());
 
+	// The client shows the last 30 days, one entry per day. ASSUMED(15.40): the day starts at midnight of the server
+	DailyStatisticsMap newDaily;
+	const auto dailyQuery = fmt::format(
+		"SELECT sale, itemtype, tier, DATE(FROM_UNIXTIME(inserted)) AS day, COUNT(price) AS num, MIN(price) AS min, MAX(price) AS max, SUM(price) AS sum "
+		"FROM market_history "
+		"WHERE state = '{}' AND inserted > {} "
+		"GROUP BY itemtype, sale, tier, day "
+		"ORDER BY day",
+		OFFERSTATE_ACCEPTED, getTimeNow() - 30 * 24 * 60 * 60
+	);
+	if (const DBResult_ptr dailyResult = g_database().storeQuery(dailyQuery)) {
+		do {
+			MarketStatistics statistics;
+			statistics.numTransactions = dailyResult->getNumber<uint32_t>("num");
+			statistics.lowestPrice = dailyResult->getNumber<uint64_t>("min");
+			statistics.totalPrice = dailyResult->getNumber<uint64_t>("sum");
+			statistics.highestPrice = dailyResult->getNumber<uint64_t>("max");
+
+			auto &days = newDaily[{ dailyResult->getNumber<uint16_t>("itemtype"), getTierFromDatabaseTable(dailyResult->getString("tier")) }];
+			(dailyResult->getNumber<uint16_t>("sale") == MARKETACTION_BUY ? days.purchase : days.sale).emplace_back(statistics);
+		} while (dailyResult->next());
+	}
+
 	{
 		std::scoped_lock lock(statisticsMutex);
 		purchaseStatistics.swap(newPurchase);
 		saleStatistics.swap(newSale);
+		dailyStatistics.swap(newDaily);
 	}
 }
 
@@ -388,6 +412,12 @@ IOMarket::StatisticsMap IOMarket::getPurchaseStatistics() const {
 IOMarket::StatisticsMap IOMarket::getSaleStatistics() const {
 	std::scoped_lock lock(statisticsMutex);
 	return saleStatistics;
+}
+
+IOMarket::DailyStatistics IOMarket::getDailyStatistics(uint16_t itemId, uint8_t tier) const {
+	std::scoped_lock lock(statisticsMutex);
+	const auto it = dailyStatistics.find({ itemId, tier });
+	return it != dailyStatistics.end() ? it->second : DailyStatistics {};
 }
 
 IOMarket::StatisticsSnapshot IOMarket::getStatistics(uint16_t itemId, uint8_t tier) const {

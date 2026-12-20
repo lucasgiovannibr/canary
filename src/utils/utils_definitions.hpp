@@ -533,6 +533,16 @@ enum CreatureMark_t : uint8_t {
 	CREATURE_MARK_UNMARKED = TEXTCOLOR_NONE,
 };
 
+// Weapon swing drawn on the creature that was hit (0x93 type 3)
+enum MeleeSwing_t : uint8_t {
+	MELEE_SWING_SWORD = 1,
+	MELEE_SWING_CLUB = 2,
+	MELEE_SWING_AXE = 3,
+	MELEE_SWING_FIST = 4,
+	MELEE_SWING_FIST_TWO_HANDED = 5,
+	MELEE_SWING_FIST_DUAL = 6,
+};
+
 enum WeaponType_t : uint8_t {
 	WEAPON_NONE = 0,
 	WEAPON_FIST = 9,
