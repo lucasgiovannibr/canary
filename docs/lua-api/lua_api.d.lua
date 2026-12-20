@@ -840,6 +840,9 @@ function Game.getLadderIds() end
 ---@return number
 function Game.getMonsterCount() end
 
+---@return table
+function Game.getMonsterSpawns() end
+
 ---@param name string
 ---@return boolean|MonsterType
 function Game.getMonsterTypeByName(name) end
@@ -882,6 +885,9 @@ function Game.getPublicAchievements() end
 
 ---@return number
 function Game.getPvpWorldType() end
+
+---@return table
+function Game.getRaids() end
 
 ---@param value any
 ---@return string
@@ -3259,6 +3265,10 @@ function Player:getBaseMaxMana() end
 ---@return number|nil
 function Player:getBaseXpGain() end
 
+---@param raceId number
+---@return number|nil
+function Player:getBestiaryKillCount(raceId) end
+
 ---@param index number
 ---@param storeCount? boolean
 ---@return number|nil
@@ -3633,6 +3643,10 @@ function Player:hasAttacked(targetPlayer) end
 ---@return boolean|nil
 function Player:hasBlessing(blessing) end
 
+---@param accountId number
+---@return boolean
+function Player:hasCharacterInfoAccess(accountId) end
+
 ---@return boolean|nil
 function Player:hasChaseMode() end
 
@@ -3987,6 +4001,14 @@ function Player:setBossPoints(arg2) end
 ---@return boolean|nil
 function Player:setCapacity(capacity) end
 
+---@param guid number
+---@param accountId number
+---@param character boolean
+---@param account boolean
+---@param inspect boolean
+---@return boolean
+function Player:setCharacterInfoAccess(guid, accountId, character, account, inspect) end
+
 ---@param id number
 ---@return boolean
 function Player:setCurrentTitle(id) end
@@ -4193,6 +4215,13 @@ function Player:taskHuntingThirdSlot(arg2) end
 
 ---@return boolean|nil
 function Player:unlockAllCharmRunes() end
+
+---@param accountId number
+---@param character boolean
+---@param account boolean
+---@param inspect boolean
+---@return boolean
+function Player:updateCharacterInfoAccess(accountId, character, account, inspect) end
 
 ---@param itemId number
 ---@param timeLeft number

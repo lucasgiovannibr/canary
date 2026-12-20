@@ -5122,6 +5122,20 @@ void ProtocolGame::sendTutorial(uint8_t tutorialId) {
 	writeToOutputBuffer(msg);
 }
 
+// The client draws the silhouette of the creatures that are not known in the lists of the Cyclopedia map
+void ProtocolGame::sendCyclopediaMapMonster(uint16_t raceid, bool known) {
+	if (oldProtocol) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0xDD);
+	msg.addByte(enumToValue(CyclopediaMapData_t::MonsterBestiary));
+	msg.add<uint16_t>(raceid);
+	msg.addByte(known ? 0x01 : 0x00);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendAddMarker(const Position &pos, uint8_t markType, const std::string &desc) {
 	NetworkMessage msg;
 	msg.addByte(0xDD);

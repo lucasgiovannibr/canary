@@ -7,8 +7,10 @@ function raidCheck.onThink(interval, lastExecution)
 		return true
 	end
 
+	-- a raid starts one hour after it is drawn
+	local canPlan = os.time() + ParseDuration(Raid.noticeTime) / ParseDuration("1s") <= stopExecutionAt
 	for _, raid in pairs(Raid.registry) do
-		raid:tryStart()
+		raid:check(canPlan)
 	end
 	return true
 end

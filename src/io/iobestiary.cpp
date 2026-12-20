@@ -391,6 +391,9 @@ void IOBestiary::addBestiaryKill(const std::shared_ptr<Player> &player, const st
 		ss << "You unlocked details for the creature '" << mtype->name << "'";
 		player->sendTextMessage(MESSAGE_STATUS, ss.str());
 		player->sendBestiaryEntryChanged(raceid);
+		if (curCount == 0) {
+			player->sendCyclopediaMapMonster(raceid, true);
+		}
 
 		if ((curCount + amount) >= mtype->info.bestiaryToUnlock) {
 			addCharmPoints(player, mtype->info.bestiaryCharmsPoints);

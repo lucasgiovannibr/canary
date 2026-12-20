@@ -238,6 +238,7 @@ void PlayerFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Player", "isMonsterBestiaryUnlocked", PlayerFunctions::luaPlayerIsMonsterBestiaryUnlocked);
 	Lua::registerMethod(L, "Player", "addBestiaryKill", PlayerFunctions::luaPlayerAddBestiaryKill);
+	Lua::registerMethod(L, "Player", "getBestiaryKillCount", PlayerFunctions::luaPlayerGetBestiaryKillCount);
 	Lua::registerMethod(L, "Player", "charmExpansion", PlayerFunctions::luaPlayercharmExpansion);
 	Lua::registerMethod(L, "Player", "getCharmMonsterType", PlayerFunctions::luaPlayergetCharmMonsterType);
 
@@ -982,6 +983,17 @@ int PlayerFunctions::luaPlayerAddBestiaryKill(lua_State* L) {
 		} else {
 			lua_pushnil(L);
 		}
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetBestiaryKillCount(lua_State* L) {
+	// player:getBestiaryKillCount(raceId)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (player) {
+		lua_pushnumber(L, player->getBestiaryKillCount(Lua::getNumber<uint16_t>(L, 2)));
 	} else {
 		lua_pushnil(L);
 	}

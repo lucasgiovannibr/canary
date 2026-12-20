@@ -43,6 +43,7 @@ class PlayerFunctions {
 
 	static int luaPlayerAddBestiaryKill(lua_State* L);
 	static int luaPlayerIsMonsterBestiaryUnlocked(lua_State* L);
+	static int luaPlayerGetBestiaryKillCount(lua_State* L);
 	static int luaPlayercharmExpansion(lua_State* L);
 	static int luaPlayergetCharmMonsterType(lua_State* L);
 

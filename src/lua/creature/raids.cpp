@@ -122,15 +122,28 @@ void Raids::checkRaids() {
 	if (!getRunning()) {
 		const uint64_t now = OTSYS_TIME();
 
+		// the raid drawn earlier starts first; with another one running it waits for the next check
+		const auto due = std::ranges::find_if(plannedRaids, [now](const RaidInfo &plan) { return plan.startTime <= now; });
+		if (due != plannedRaids.end()) {
+			const auto raid = due->raid;
+			plannedRaids.erase(due);
+			setRunning(raid);
+			raid->startRaid();
+		}
+
 		for (auto it = raidList.begin(), end = raidList.end(); it != end; ++it) {
-			const auto &raid = *it;
+			const auto raid = *it;
+			if (std::ranges::any_of(plannedRaids, [&raid](const RaidInfo &plan) { return plan.raid == raid; })) {
+				continue;
+			}
 			if (now >= (getLastRaidEnd() + raid->getMargin())) {
 				const auto roll = static_cast<uint32_t>(uniform_random(0, MAX_RAND_RANGE));
 				const auto required = static_cast<uint32_t>(MAX_RAND_RANGE * raid->getInterval()) / CHECK_RAIDS_INTERVAL;
 				const auto shouldStart = required >= roll;
 				if (shouldStart) {
-					setRunning(raid);
-					raid->startRaid();
+					plannedRaids.push_back({ raid, now + RAID_NOTICE_TIME });
+					// the margin before the next draw counts from this one
+					setLastRaidEnd(now);
 
 					if (!raid->canBeRepeated()) {
 						raidList.erase(it);
@@ -157,6 +170,7 @@ void Raids::clear() {
 		raid->stopEvents();
 	}
 	raidList.clear();
+	plannedRaids.clear();
 
 	loaded = false;
 	started = false;
@@ -169,6 +183,25 @@ void Raids::clear() {
 bool Raids::reload() {
 	clear();
 	return loadFromXml();
+}
+
+std::vector<RaidInfo> Raids::getRaidsInfo() const {
+	std::vector<RaidInfo> raids = plannedRaids;
+	const auto contains = [&raids](const std::shared_ptr<Raid> &raid) {
+		return std::ranges::any_of(raids, [&raid](const RaidInfo &info) { return info.raid == raid; });
+	};
+	if (running && !contains(running)) {
+		raids.push_back({ running });
+	}
+	for (const auto &raid : raidList) {
+		if (!contains(raid)) {
+			raids.push_back({ raid });
+		}
+	}
+	for (auto &info : raids) {
+		info.running = info.raid == running;
+	}
+	return raids;
 }
 
 std::shared_ptr<Raid> Raids::getRaidByName(const std::string &name) const {
@@ -276,6 +309,14 @@ void Raid::stopEvents() {
 		g_dispatcher().stopEvent(nextEventEvent);
 		nextEventEvent = 0;
 	}
+}
+
+std::vector<RaidSpawnInfo> Raid::getSpawns() const {
+	std::vector<RaidSpawnInfo> spawns;
+	for (const auto &event : raidEvents) {
+		event->addSpawns(spawns);
+	}
+	return spawns;
 }
 
 std::shared_ptr<RaidEvent> Raid::getNextRaidEvent() {
@@ -390,6 +431,10 @@ bool SingleSpawnEvent::configureRaidEvent(const pugi::xml_node &eventNode) {
 		return false;
 	}
 	return true;
+}
+
+void SingleSpawnEvent::addSpawns(std::vector<RaidSpawnInfo> &spawns) const {
+	spawns.push_back({ monsterName, position });
 }
 
 bool SingleSpawnEvent::executeEvent() {
@@ -551,6 +596,13 @@ bool AreaSpawnEvent::configureRaidEvent(const pugi::xml_node &eventNode) {
 		spawnMonsterList.emplace_back(name, minAmount, maxAmount);
 	}
 	return true;
+}
+
+void AreaSpawnEvent::addSpawns(std::vector<RaidSpawnInfo> &spawns) const {
+	const Position center(static_cast<uint16_t>((fromPos.x + toPos.x) / 2), static_cast<uint16_t>((fromPos.y + toPos.y) / 2), fromPos.z);
+	for (const auto &spawn : spawnMonsterList) {
+		spawns.push_back({ spawn.name, center });
+	}
 }
 
 bool AreaSpawnEvent::executeEvent() {

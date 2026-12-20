@@ -239,6 +239,7 @@ private:
 	void parseBestiarySendCreatures(NetworkMessage &msg);
 	void sendBestiaryCharms();
 	void sendBestiaryEntryChanged(uint16_t raceid);
+	void sendCyclopediaMapMonster(uint16_t raceid, bool known);
 	void refreshCyclopediaMonsterTracker(const std::unordered_set<std::shared_ptr<MonsterType>> &trackerSet, bool isBoss);
 	void sendTeamFinderList();
 	void sendLeaderTeamFinder(bool reset);

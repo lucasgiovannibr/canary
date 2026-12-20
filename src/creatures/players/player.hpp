@@ -395,6 +395,7 @@ public:
 	void removeMonsterFromCyclopediaTrackerList(const std::shared_ptr<MonsterType> &mtype, bool isBoss, bool reloadClient = false);
 
 	void sendBestiaryEntryChanged(uint16_t raceid) const;
+	void sendCyclopediaMapMonster(uint16_t raceid, bool known) const;
 
 	void refreshCyclopediaMonsterTracker(bool isBoss = false) const {
 		refreshCyclopediaMonsterTracker(getCyclopediaMonsterTrackerSet(isBoss), isBoss);

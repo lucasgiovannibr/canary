@@ -13,6 +13,8 @@ Raid = {
 	registry = {},
 	checkInterval = "1m",
 	idleTime = "5m",
+	-- time between the draw of the raid and its start: the Cyclopedia map warns about the raids of the next hour
+	noticeTime = "1h",
 }
 
 -- Set the metatable so that Raid inherits from Encounter
@@ -55,6 +57,47 @@ function Raid:tryStart(force)
 	self.kv:set("last-occurrence", os.time())
 	self:start()
 	return true
+end
+
+---Start of a raid that was drawn and waits for its time
+---@return number|nil os.time() of the start
+function Raid:getPlannedStart()
+	return tonumber(self.kv:get("planned-start"))
+end
+
+---Draws the raid (canStart) and starts it one notice time later
+---@param canPlan boolean False when there is no more time for a new raid before the server save
+---@return boolean True if the raid was started
+function Raid:check(canPlan)
+	local plannedStart = self:getPlannedStart()
+	if not plannedStart then
+		if canPlan and self:canStart() then
+			plannedStart = os.time() + ParseDuration(Raid.noticeTime) / ParseDuration("1s")
+			self.kv:set("planned-start", plannedStart)
+			logger.info("Raid {} starts in {}", self.name, Raid.noticeTime)
+		end
+		return false
+	end
+	if os.time() < plannedStart then
+		return false
+	end
+	self.kv:remove("planned-start")
+	-- already running, or the server was closed at that time
+	if self.currentStage ~= Encounter.unstarted or os.time() - plannedStart > 600 then
+		return false
+	end
+	return self:tryStart(true)
+end
+
+---Keeps the names of the creatures for the Cyclopedia map
+function Raid:addSpawnMonsters(configs)
+	self.monsterNames = self.monsterNames or {}
+	for _, config in ipairs(configs and (configs[1] and configs or { configs }) or {}) do
+		if config.name and not table.contains(self.monsterNames, config.name) then
+			table.insert(self.monsterNames, config.name)
+		end
+	end
+	return Encounter.addSpawnMonsters(self, configs)
 end
 
 ---Checks if the raid can be started

@@ -1532,6 +1532,12 @@
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
+        "name": "getMonsterSpawns",
+        "params": [],
+        "return": "table",
+        "source": "src/lua/functions/core/game/game_functions.cpp"
+      },
+      {
         "name": "getMonsterTypeByName",
         "params": [
           "name: string"
@@ -1614,6 +1620,12 @@
         "name": "getPvpWorldType",
         "params": [],
         "return": "number",
+        "source": "src/lua/functions/core/game/game_functions.cpp"
+      },
+      {
+        "name": "getRaids",
+        "params": [],
+        "return": "table",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
@@ -6128,6 +6140,14 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "getBestiaryKillCount",
+        "params": [
+          "raceId: number"
+        ],
+        "return": "number|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "getBlessingCount",
         "params": [
           "index: number",
@@ -6863,6 +6883,14 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "hasCharacterInfoAccess",
+        "params": [
+          "accountId: number"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "hasChaseMode",
         "params": [],
         "return": "boolean|nil",
@@ -7536,6 +7564,18 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "setCharacterInfoAccess",
+        "params": [
+          "guid: number",
+          "accountId: number",
+          "character: boolean",
+          "account: boolean",
+          "inspect: boolean"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "setCurrentTitle",
         "params": [
           "id: number"
@@ -7927,6 +7967,17 @@
         "name": "unlockAllCharmRunes",
         "params": [],
         "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "updateCharacterInfoAccess",
+        "params": [
+          "accountId: number",
+          "character: boolean",
+          "account: boolean",
+          "inspect: boolean"
+        ],
+        "return": "boolean",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {

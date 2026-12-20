@@ -11,9 +11,8 @@
 
 #include "lua/global/baseevents.hpp"
 #include "lua/scripts/luascript.hpp"
+#include "game/movement/position.hpp"
 #include "utils/utils_definitions.hpp"
-
-struct Position;
 
 struct MonsterSpawn {
 	MonsterSpawn(std::string initName, uint32_t initMinAmount, uint32_t initMaxAmount) :
@@ -28,9 +27,23 @@ struct MonsterSpawn {
 static constexpr int32_t MAXIMUM_TRIES_PER_MONSTER = 10;
 static constexpr int32_t CHECK_RAIDS_INTERVAL = 60;
 static constexpr int32_t RAID_MINTICKS = 1000;
+// Time between the draw of a raid and its start: the Cyclopedia map warns about the raids of the next hour
+static constexpr uint32_t RAID_NOTICE_TIME = 60 * 60 * 1000;
 
 class Raid;
 class RaidEvent;
+
+struct RaidSpawnInfo {
+	std::string monsterName;
+	Position position;
+};
+
+struct RaidInfo {
+	std::shared_ptr<Raid> raid;
+	// 0 when the raid was not drawn
+	uint64_t startTime = 0;
+	bool running = false;
+};
 
 class Raids {
 public:
@@ -72,6 +85,9 @@ public:
 
 	void checkRaids();
 
+	// Every raid, with the start of the drawn ones
+	std::vector<RaidInfo> getRaidsInfo() const;
+
 	LuaScriptInterface &getScriptInterface() {
 		return scriptInterface;
 	}
@@ -81,6 +97,7 @@ private:
 
 	std::list<std::shared_ptr<Raid>> raidList;
 	std::shared_ptr<Raid> running = nullptr;
+	std::vector<RaidInfo> plannedRaids;
 	uint64_t lastRaidEnd = 0;
 	uint32_t checkRaidsEvent = 0;
 	bool loaded = false;
@@ -127,6 +144,8 @@ public:
 
 	void stopEvents();
 
+	std::vector<RaidSpawnInfo> getSpawns() const;
+
 private:
 	std::vector<std::shared_ptr<RaidEvent>> raidEvents;
 	std::string name;
@@ -146,6 +165,9 @@ public:
 	virtual bool configureRaidEvent(const pugi::xml_node &eventNode);
 
 	virtual bool executeEvent() = 0;
+
+	virtual void addSpawns(std::vector<RaidSpawnInfo> &) const { }
+
 	uint32_t getDelay() const {
 		return delay;
 	}
@@ -173,6 +195,8 @@ public:
 
 	bool executeEvent() override;
 
+	void addSpawns(std::vector<RaidSpawnInfo> &spawns) const override;
+
 private:
 	std::string monsterName;
 	Position position;
@@ -183,6 +207,8 @@ public:
 	bool configureRaidEvent(const pugi::xml_node &eventNode) override;
 
 	bool executeEvent() override;
+
+	void addSpawns(std::vector<RaidSpawnInfo> &spawns) const override;
 
 private:
 	std::list<MonsterSpawn> spawnMonsterList;

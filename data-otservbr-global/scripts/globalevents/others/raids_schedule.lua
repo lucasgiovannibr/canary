@@ -23,11 +23,27 @@ local raidSchedule = {
 	},
 }
 
+-- tells the Cyclopedia map about the raids of the next hour
+local function announceRaids()
+	local now = os.time()
+	now = now - now % 60
+	for minute = 1, 60 do
+		local start = now + minute * 60
+		for _, day in ipairs({ os.date("%A", start), os.date("%d/%m", start) }) do
+			local entry = raidSchedule[day] and raidSchedule[day][os.date("%H:%M", start)]
+			if entry and not entry.alreadyExecuted then
+				CyclopediaMap.scheduleRaid(entry.raidName, start)
+			end
+		end
+	end
+end
+
 local spawnRaidsEvent = GlobalEvent("SpawnRaidsEvent")
 
 function spawnRaidsEvent.onThink(interval, lastExecution, thinkInterval)
 	local currentDayOfWeek, currentDate = os.date("%A"), getRealDate()
 	local raidsToSpawn = {}
+	announceRaids()
 
 	if raidSchedule[currentDayOfWeek] then
 		raidsToSpawn[#raidsToSpawn + 1] = raidSchedule[currentDayOfWeek]

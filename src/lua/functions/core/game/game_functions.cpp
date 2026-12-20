@@ -82,6 +82,8 @@ void GameFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Game", "getBestiaryCharm", GameFunctions::luaGameGetBestiaryCharm);
 
 	Lua::registerMethod(L, "Game", "startRaid", GameFunctions::luaGameStartRaid);
+	Lua::registerMethod(L, "Game", "getRaids", GameFunctions::luaGameGetRaids);
+	Lua::registerMethod(L, "Game", "getMonsterSpawns", GameFunctions::luaGameGetMonsterSpawns);
 
 	Lua::registerMethod(L, "Game", "getClientVersion", GameFunctions::luaGameGetClientVersion);
 
@@ -838,6 +840,67 @@ int GameFunctions::luaGameCreateItemClassification(lua_State* L) {
 		Lua::setMetatable(L, -1, "ItemClassification");
 	} else {
 		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int GameFunctions::luaGameGetRaids(lua_State* L) {
+	// Game.getRaids()
+	// { { name, running, startsIn (seconds, nil when not drawn), spawns = { { name, position } } } }
+	const auto raids = g_game().raids.getRaidsInfo();
+	const uint64_t now = OTSYS_TIME();
+	lua_createtable(L, static_cast<int>(raids.size()), 0);
+	int index = 0;
+	for (const auto &info : raids) {
+		lua_createtable(L, 0, 4);
+		Lua::setField(L, "name", info.raid->getName());
+		lua_pushboolean(L, info.running);
+		lua_setfield(L, -2, "running");
+		if (info.startTime != 0) {
+			Lua::setField(L, "startsIn", info.startTime > now ? (info.startTime - now) / 1000 : 0);
+		}
+		const auto spawns = info.raid->getSpawns();
+		lua_createtable(L, static_cast<int>(spawns.size()), 0);
+		int spawnIndex = 0;
+		for (const auto &spawn : spawns) {
+			lua_createtable(L, 0, 2);
+			Lua::setField(L, "name", spawn.monsterName);
+			Lua::pushPosition(L, spawn.position);
+			lua_setfield(L, -2, "position");
+			lua_rawseti(L, -2, ++spawnIndex);
+		}
+		lua_setfield(L, -2, "spawns");
+		lua_rawseti(L, -2, ++index);
+	}
+	return 1;
+}
+
+int GameFunctions::luaGameGetMonsterSpawns(lua_State* L) {
+	// Game.getMonsterSpawns()
+	// { { raceId, x, y, z, interval (seconds) } }, only of the creatures with a Bestiary entry
+	lua_newtable(L);
+	int index = 0;
+	const auto pushSpawns = [&](SpawnsMonster &spawns) {
+		for (const auto &spawn : spawns.getspawnMonsterList()) {
+			for (const auto &[id, block] : spawn->getSpawnBlocks()) {
+				for (const auto &[monsterType, weight] : block.monsterTypes) {
+					if (!monsterType || monsterType->info.raceid == 0 || monsterType->info.bestiaryClass.empty()) {
+						continue;
+					}
+					const std::array<uint32_t, 5> values = { monsterType->info.raceid, block.pos.x, block.pos.y, block.pos.z, block.interval / 1000 };
+					lua_createtable(L, static_cast<int>(values.size()), 0);
+					for (size_t i = 0; i < values.size(); ++i) {
+						lua_pushnumber(L, values[i]);
+						lua_rawseti(L, -2, static_cast<int>(i + 1));
+					}
+					lua_rawseti(L, -2, ++index);
+				}
+			}
+		}
+	};
+	pushSpawns(g_game().map.spawnsMonster);
+	for (auto &customSpawns : g_game().map.spawnsMonsterCustomMaps) {
+		pushSpawns(customSpawns);
 	}
 	return 1;
 }

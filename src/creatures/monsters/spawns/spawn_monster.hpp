@@ -64,6 +64,10 @@ public:
 	// marks the spawns inside the areas with the Improved Respawn Rate and returns how many there are
 	uint32_t updateImprovedRespawn();
 
+	const std::map<uint32_t, spawnBlock_t> &getSpawnBlocks() const {
+		return spawnMonsterMap;
+	}
+
 private:
 	// The map of the spawned creatures
 	std::map<uint32_t, std::shared_ptr<Monster>> spawnedMonsterMap;

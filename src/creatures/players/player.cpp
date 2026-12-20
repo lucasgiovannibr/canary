@@ -988,6 +988,12 @@ void Player::removeMonsterFromCyclopediaTrackerList(const std::shared_ptr<Monste
 	}
 }
 
+void Player::sendCyclopediaMapMonster(uint16_t raceid, bool known) const {
+	if (client) {
+		client->sendCyclopediaMapMonster(raceid, known);
+	}
+}
+
 void Player::sendBestiaryEntryChanged(uint16_t raceid) const {
 	if (client) {
 		client->sendBestiaryEntryChanged(raceid);

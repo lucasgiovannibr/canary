@@ -1021,6 +1021,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `number`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
+#### `Game.getMonsterSpawns()`
+
+- Returns: `table`
+- Source: `src/lua/functions/core/game/game_functions.cpp`
+
 #### `Game.getMonsterTypeByName(name: string)`
 
 - Returns: `boolean|MonsterType`
@@ -1079,6 +1084,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Game.getPvpWorldType()`
 
 - Returns: `number`
+- Source: `src/lua/functions/core/game/game_functions.cpp`
+
+#### `Game.getRaids()`
+
+- Returns: `table`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
 #### `Game.getReturnMessage(value: any)`
@@ -4120,6 +4130,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `number|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:getBestiaryKillCount(raceId: number)`
+
+- Returns: `number|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:getBlessingCount(index: number, storeCount?: boolean)`
 
 - Returns: `number|nil`
@@ -4665,6 +4680,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:hasCharacterInfoAccess(accountId: number)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:hasChaseMode()`
 
 - Returns: `boolean|nil`
@@ -5090,6 +5110,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:setCharacterInfoAccess(guid: number, accountId: number, character: boolean, account: boolean, inspect: boolean)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:setCurrentTitle(id: number)`
 
 - Returns: `boolean`
@@ -5323,6 +5348,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:unlockAllCharmRunes()`
 
 - Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:updateCharacterInfoAccess(accountId: number, character: boolean, account: boolean, inspect: boolean)`
+
+- Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:updateConcoction(itemId: number, timeLeft: number)`
