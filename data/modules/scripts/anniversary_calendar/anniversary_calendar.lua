@@ -312,6 +312,16 @@ function AnniversaryCalendar.send(player, open)
 	msg:sendToPlayer(player)
 end
 
+-- A character holds at most 50 Prey Wildcards: what does not fit is discarded, as the client says before claiming.
+-- Who already has more keeps them
+local function addPreyWildcards(player, amount)
+	local limit = GameStore and GameStore.ItemLimit and GameStore.ItemLimit.PREY_WILDCARD or 50
+	local added = math.min(amount, math.max(0, limit - player:getPreyCards()))
+	if added > 0 then
+		player:addPreyCards(added)
+	end
+end
+
 local function grant(player, list)
 	local config = AnniversaryCalendar.config
 	-- what can fail goes first, so nothing is delivered twice on a new try
@@ -342,7 +352,7 @@ local function grant(player, list)
 		elseif entry.kind == KIND.huntingPoints then
 			player:addTaskHuntingPoints(entry.amount)
 		elseif entry.kind == KIND.preyWildcards then
-			player:addPreyCards(entry.amount)
+			addPreyWildcards(player, entry.amount)
 		elseif entry.kind == KIND.bountyPoints then
 			local taskboard = rawget(_G, "Taskboard")
 			if taskboard and taskboard.admin and taskboard.admin.adjustBountyPoints then
