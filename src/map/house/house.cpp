@@ -158,6 +158,13 @@ void House::setOwner(uint32_t guid, bool updateDatabase /* = true*/, const std::
 	}
 
 	updateDoorDescription();
+
+	// The house icons of the Cyclopedia map
+	if (g_game().getGameState() == GAME_STATE_NORMAL) {
+		for (const auto &[playerId, onlinePlayer] : g_game().getPlayers()) {
+			onlinePlayer->sendHousesInfo();
+		}
+	}
 }
 
 void House::updateDoorDescription() const {

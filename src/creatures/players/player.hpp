@@ -1190,6 +1190,7 @@ public:
 	TransferErrorMessage canTransferHouse(uint32_t houseId, uint32_t newOwnerGUID);
 	AcceptTransferErrorMessage canAcceptTransferHouse(uint32_t houseId);
 	void sendCyclopediaHouseList(const HouseMap &houses) const;
+	void sendHousesInfo() const;
 	void sendResourceBalance(Resource_t resourceType, uint64_t value) const;
 	void sendHouseAuctionMessage(uint32_t houseId, HouseAuctionType type, uint8_t index, bool bidSuccess = false) const;
 	// Imbuements

@@ -12872,6 +12872,10 @@ void ProtocolGame::sendHouseAuctionMessage(uint32_t houseId, HouseAuctionType ty
 }
 
 void ProtocolGame::sendHousesInfo() {
+	if (!player || oldProtocol) {
+		return;
+	}
+
 	NetworkMessage msg;
 
 	uint32_t houseClientId = 0;
@@ -12894,13 +12898,26 @@ void ProtocolGame::sendHousesInfo() {
 
 	msg.addByte(0x01);
 
-	msg.addByte(0x01);
-	msg.add<uint32_t>(houseClientId);
+	// The two lists are what the Cyclopedia map needs for its three house icons: yours, auctioned and the others.
+	// ASSUMED(15.40): the first has the houses of the character and the second the auctioned ones
+	auto ownHouses = g_game().map.houses.getAllHousesByPlayerId(player->getGUID());
+	if (ownHouses.size() > std::numeric_limits<uint8_t>::max()) {
+		ownHouses.resize(std::numeric_limits<uint8_t>::max());
+	}
+	msg.addByte(static_cast<uint8_t>(ownHouses.size()));
+	for (const auto &ownHouse : ownHouses) {
+		msg.add<uint32_t>(ownHouse->getClientId());
+	}
 
-	const auto &housesList = g_game().map.houses.getHouses();
-	msg.add<uint16_t>(housesList.size());
-	for (const auto &it : housesList) {
-		msg.add<uint32_t>(it.second->getClientId());
+	std::vector<uint32_t> auctioned;
+	for (const auto &[id, listedHouse] : g_game().map.houses.getHouses()) {
+		if (listedHouse->getOwner() == 0 && listedHouse->getState() == CyclopediaHouseState::Available) {
+			auctioned.emplace_back(listedHouse->getClientId());
+		}
+	}
+	msg.add<uint16_t>(static_cast<uint16_t>(auctioned.size()));
+	for (const auto clientId : auctioned) {
+		msg.add<uint32_t>(clientId);
 	}
 
 	writeToOutputBuffer(msg);

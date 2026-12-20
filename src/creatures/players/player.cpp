@@ -2580,6 +2580,12 @@ void Player::sendOutfitWindow() const {
 	}
 }
 
+void Player::sendHousesInfo() const {
+	if (client) {
+		client->sendHousesInfo();
+	}
+}
+
 void Player::sendCyclopediaHouseList(const HouseMap &houses) const {
 	if (client) {
 		client->sendCyclopediaHouseList(houses);
