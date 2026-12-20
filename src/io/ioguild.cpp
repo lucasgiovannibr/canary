@@ -11,6 +11,7 @@
 
 #include "database/database.hpp"
 #include "creatures/players/grouping/guild.hpp"
+#include "game/game.hpp"
 
 std::shared_ptr<Guild> IOGuild::loadGuild(uint32_t guildId) {
 	Database &db = Database::getInstance();
@@ -51,6 +52,26 @@ void IOGuild::saveGuildMotd(uint32_t guildId, const std::string &motd) {
 	std::ostringstream query;
 	query << "UPDATE `guilds` SET `motd` = " << db.escapeString(motd) << " WHERE `id` = " << guildId;
 	db.executeQuery(query.str());
+}
+
+void IOGuild::increaseBankBalance(uint32_t guildId, uint64_t amount) {
+	if (const auto guild = g_game().getGuild(guildId)) {
+		guild->setBankBalance(guild->getBankBalance() + amount);
+		saveGuild(guild);
+		return;
+	}
+
+	Database::getInstance().executeQuery(fmt::format("UPDATE `guilds` SET `balance` = `balance` + {} WHERE `id` = {}", amount, guildId));
+}
+
+uint32_t IOGuild::getLeaderGuid(uint32_t guildId) {
+	const auto result = Database::getInstance().storeQuery(fmt::format("SELECT `ownerid` FROM `guilds` WHERE `id` = {}", guildId));
+	return result ? result->getNumber<uint32_t>("ownerid") : 0;
+}
+
+uint32_t IOGuild::getGuildIdByLeader(uint32_t playerGuid) {
+	const auto result = Database::getInstance().storeQuery(fmt::format("SELECT `id` FROM `guilds` WHERE `ownerid` = {}", playerGuid));
+	return result ? result->getNumber<uint32_t>("id") : 0;
 }
 
 uint32_t IOGuild::getGuildIdByName(const std::string &name) {

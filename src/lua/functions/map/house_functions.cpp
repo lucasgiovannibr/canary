@@ -243,7 +243,7 @@ int HouseFunctions::luaHouseStartTrade(lua_State* L) {
 		return 1;
 	}
 
-	if (tradePartner->getAccount()->getHouseBidId() != 0) {
+	if (g_game().map.houses.getHouseBidByAccount(tradePartner->getAccountId())) {
 		lua_pushnumber(L, RETURNVALUE_TRADEPLAYERHIGHESTBIDDER);
 		return 1;
 	}

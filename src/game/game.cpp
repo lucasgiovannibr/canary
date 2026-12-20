@@ -13285,44 +13285,54 @@ void Game::playerCyclopediaHouseBid(uint32_t playerId, uint32_t houseId, uint64_
 		return;
 	}
 
-	auto ret = player->canBidHouse(houseId);
-	if (ret != BidErrorMessage::NoError) {
-		player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(ret));
-	}
-	ret = BidErrorMessage::NotEnoughMoney;
-	auto retSuccess = BidSuccessMessage::BidSuccess;
+	using enum BidErrorMessage;
+	const auto refuse = [&](BidErrorMessage reason) {
+		player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(reason));
+	};
 
-	if (house->getBidderName().empty()) {
-		if (!processBankAuction(player, house, bidValue)) {
-			player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(ret));
+	if (const auto ret = player->canBidHouse(houseId); ret != NoError) {
+		refuse(ret);
+		return;
+	}
+
+	if (bidValue > Houses::MAX_BID) {
+		refuse(Internal);
+		return;
+	}
+
+	const auto notEnough = house->isGuildhall() ? NotEnoughGuildMoney : NotEnoughMoney;
+	const bool hasBidder = house->getBidder() != 0;
+	const bool ownBid = hasBidder && static_cast<uint32_t>(house->getBidder()) == player->getGUID();
+	// The holder may lower the limit down to the current bid; anybody else has to go over it
+	if (hasBidder && (ownBid ? bidValue < house->getHighestBid() : bidValue <= house->getHighestBid())) {
+		refuse(BidTooLow);
+		return;
+	}
+
+	auto retSuccess = BidSuccessMessage::BidSuccess;
+	if (hasBidder && !ownBid && bidValue <= house->getInternalBid()) {
+		if (!player->canPayHouse(house, bidValue)) {
+			refuse(notEnough);
 			return;
 		}
-		house->setHighestBid(0);
-		house->setInternalBid(bidValue);
-		house->setBidHolderLimit(bidValue);
-		house->setBidderName(player->getName());
-		house->setBidder(player->getGUID());
-		house->calculateBidEndDate(g_configManager().getNumber(DAYS_TO_CLOSE_BID));
-	} else if (house->getBidderName() == player->getName()) {
-		if (!processBankAuction(player, house, bidValue, true)) {
-			player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(ret));
-			return;
-		}
-		house->setInternalBid(bidValue);
-		house->setBidHolderLimit(bidValue);
-	} else if (bidValue <= house->getInternalBid()) {
 		house->setHighestBid(bidValue);
 		retSuccess = BidSuccessMessage::LowerBid;
 	} else {
-		if (!processBankAuction(player, house, bidValue)) {
-			player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(ret));
+		if (!reserveHouseMoney(player, house, bidValue)) {
+			refuse(notEnough);
 			return;
 		}
-		house->setHighestBid(house->getInternalBid() + 1);
+		if (!hasBidder) {
+			house->setHighestBid(0);
+			house->calculateBidEndDate(g_configManager().getNumber(DAYS_TO_CLOSE_BID));
+		} else if (!ownBid) {
+			house->setHighestBid(house->getInternalBid() + 1);
+		}
 		house->setInternalBid(bidValue);
 		house->setBidHolderLimit(bidValue);
 		house->setBidderName(player->getName());
 		house->setBidder(player->getGUID());
+		house->setBidderAccountId(player->getAccountId());
 	}
 
 	const auto &town = g_game().map.towns.getTown(house->getTownId());
@@ -13333,6 +13343,18 @@ void Game::playerCyclopediaHouseBid(uint32_t playerId, uint32_t houseId, uint64_
 	const std::string houseTown = town->getName();
 	player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(retSuccess), true);
 	playerCyclopediaHousesByTown(playerId, houseTown);
+}
+
+namespace {
+	// Manual, "Houses": moving out and transferring take place at the server save of a day 1 to 30 days ahead
+	TransferErrorMessage checkHouseDate(uint32_t timestamp) {
+		constexpr int64_t day = 24 * 60 * 60;
+		const int64_t now = getTimeNow();
+		if (timestamp <= now) {
+			return TransferErrorMessage::DateInThePast;
+		}
+		return timestamp > now + 31 * day ? TransferErrorMessage::DateTooFar : TransferErrorMessage::Success;
+	}
 }
 
 void Game::playerCyclopediaHouseMoveOut(uint32_t playerId, uint32_t houseId, uint32_t timestamp) {
@@ -13354,6 +13376,16 @@ void Game::playerCyclopediaHouseMoveOut(uint32_t playerId, uint32_t houseId, uin
 
 	if (house->getOwner() != player->getGUID()) {
 		player->sendHouseAuctionMessage(houseId, HouseAuctionType::MoveOut, enumToValue(TransferErrorMessage::NotHouseOwner));
+		return;
+	}
+
+	if (house->isGuildhall() && !player->isGuildLeader()) {
+		player->sendHouseAuctionMessage(houseId, HouseAuctionType::MoveOut, enumToValue(TransferErrorMessage::NotGuildLeader));
+		return;
+	}
+
+	if (const auto ret = checkHouseDate(timestamp); ret != TransferErrorMessage::Success) {
+		player->sendHouseAuctionMessage(houseId, HouseAuctionType::MoveOut, enumToValue(ret));
 		return;
 	}
 
@@ -13417,13 +13449,17 @@ void Game::playerCyclopediaHouseTransfer(uint32_t playerId, uint32_t houseId, ui
 	}
 
 	auto ret = owner->canTransferHouse(houseId, newOwner->getGUID());
+	if (ret == TransferErrorMessage::Success) {
+		ret = bidValue > Houses::MAX_BID ? TransferErrorMessage::Internal : checkHouseDate(timestamp);
+	}
 	if (ret != TransferErrorMessage::Success) {
 		owner->sendHouseAuctionMessage(houseId, HouseAuctionType::Transfer, enumToValue(ret));
 		return;
 	}
 
-	house->setBidderName(newOwnerName);
+	house->setBidderName(newOwner->getName());
 	house->setBidder(newOwner->getGUID());
+	house->setBidderAccountId(newOwner->getAccountId());
 	house->setInternalBid(bidValue);
 	house->setBidEndDate(timestamp);
 	house->setState(CyclopediaHouseState::Transfer);
@@ -13455,22 +13491,11 @@ void Game::playerCyclopediaHouseCancelTransfer(uint32_t playerId, uint32_t house
 	}
 
 	if (house->getTransferStatus()) {
-		const auto &newOwner = getPlayerByGUID(house->getBidder());
-		const auto amountPaid = house->getInternalBid() + house->getRent();
-		if (newOwner) {
-			newOwner->setBankBalance(newOwner->getBankBalance() + amountPaid);
-			newOwner->sendResourceBalance(RESOURCE_BANK, newOwner->getBankBalance());
-		} else {
-			IOLoginData::increaseBankBalance(house->getBidder(), amountPaid);
-		}
+		returnHouseMoney(house);
 	}
 
-	house->setBidderName("");
-	house->setBidder(0);
-	house->setInternalBid(0);
-	house->setBidEndDate(0);
+	house->clearAuction();
 	house->setState(CyclopediaHouseState::Rented);
-	house->setTransferStatus(false);
 
 	player->sendHouseAuctionMessage(houseId, HouseAuctionType::CancelTransfer, enumToValue(TransferErrorMessage::Success));
 	playerCyclopediaHousesByTown(playerId, "");
@@ -13499,10 +13524,10 @@ void Game::playerCyclopediaHouseAcceptTransfer(uint32_t playerId, uint32_t house
 		return;
 	}
 
-	if (!processBankAuction(player, house, house->getInternalBid())) {
-		player->sendHouseAuctionMessage(houseId, HouseAuctionType::AcceptTransfer, enumToValue(AcceptTransferErrorMessage::Frozen));
-		return;
-	}
+	// canAcceptTransferHouse has checked the balance. The price of a transfer always comes from the new owner
+	player->setBankBalance(player->getBankBalance() - (house->getInternalBid() + house->getRent()));
+	player->sendResourceBalance(RESOURCE_BANK, player->getBankBalance());
+	house->setBidGuildId(0);
 
 	house->setTransferStatus(true);
 
@@ -13528,57 +13553,58 @@ void Game::playerCyclopediaHouseRejectTransfer(uint32_t playerId, uint32_t house
 	}
 
 	if (house->getTransferStatus()) {
-		const auto &newOwner = getPlayerByGUID(house->getBidder());
-		const auto amountPaid = house->getInternalBid() + house->getRent();
-		if (newOwner) {
-			newOwner->setBankBalance(newOwner->getBankBalance() + amountPaid);
-			newOwner->sendResourceBalance(RESOURCE_BANK, newOwner->getBankBalance());
-		} else {
-			IOLoginData::increaseBankBalance(house->getBidder(), amountPaid);
-		}
+		returnHouseMoney(house);
 	}
 
-	house->setBidderName("");
-	house->setBidder(0);
-	house->setInternalBid(0);
-	house->setBidEndDate(0);
+	house->clearAuction();
 	house->setState(CyclopediaHouseState::Rented);
-	house->setTransferStatus(false);
 
 	player->sendHouseAuctionMessage(houseId, HouseAuctionType::RejectTransfer, enumToValue(TransferErrorMessage::Success));
 	playerCyclopediaHousesByTown(playerId, "");
 }
 
-bool Game::processBankAuction(std::shared_ptr<Player> player, const std::shared_ptr<House> &house, uint64_t bid, bool replace /* = false*/) {
-	if (!replace && player->getBankBalance() < (house->getRent() + bid)) {
+bool Game::reserveHouseMoney(const std::shared_ptr<Player> &player, const std::shared_ptr<House> &house, uint64_t bid) {
+	const uint64_t cost = bid + house->getRent();
+	const bool ownBid = house->getBidder() != 0 && static_cast<uint32_t>(house->getBidder()) == player->getGUID();
+	const uint64_t reserved = ownBid ? house->getInternalBid() + house->getRent() : 0;
+	const uint32_t paidByGuild = ownBid ? house->getBidGuildId() : 0;
+
+	// The guild pays for a guildhall; its leader only when the guild bank is not enough (manual, "Access to Guildhalls")
+	const auto guild = house->isGuildhall() ? player->getGuild() : nullptr;
+	const uint64_t guildFunds = guild ? guild->getBankBalance() + (paidByGuild == guild->getId() ? reserved : 0) : 0;
+	const uint64_t bankFunds = player->getBankBalance() + (paidByGuild == 0 ? reserved : 0);
+	const bool guildPays = guild && guildFunds >= cost;
+	if (!guildPays && bankFunds < cost) {
 		return false;
 	}
 
-	if (player->getBankBalance() < bid) {
-		return false;
+	if (house->getBidder() != 0) {
+		returnHouseMoney(house);
 	}
 
-	uint64_t balance = player->getBankBalance();
-	if (replace) {
-		player->setBankBalance(balance - (bid - house->getInternalBid()));
+	if (guildPays) {
+		guild->setBankBalance(guild->getBankBalance() - cost);
+		IOGuild::saveGuild(guild);
+		house->setBidGuildId(guild->getId());
 	} else {
-		player->setBankBalance(balance - (house->getRent() + bid));
-	}
-
-	player->sendResourceBalance(RESOURCE_BANK, player->getBankBalance());
-
-	if (house->getBidderName() != player->getName()) {
-		const auto otherPlayer = g_game().getPlayerByName(house->getBidderName());
-		if (!otherPlayer) {
-			uint32_t bidderGuid = IOLoginData::getGuidByName(house->getBidderName());
-			IOLoginData::increaseBankBalance(bidderGuid, (house->getBidHolderLimit() + house->getRent()));
-		} else {
-			otherPlayer->setBankBalance(otherPlayer->getBankBalance() + (house->getBidHolderLimit() + house->getRent()));
-			otherPlayer->sendResourceBalance(RESOURCE_BANK, otherPlayer->getBankBalance());
-		}
+		player->setBankBalance(player->getBankBalance() - cost);
+		player->sendResourceBalance(RESOURCE_BANK, player->getBankBalance());
+		house->setBidGuildId(0);
 	}
 
 	return true;
+}
+
+void Game::returnHouseMoney(const std::shared_ptr<House> &house) {
+	const uint64_t amount = house->getInternalBid() + house->getRent();
+	if (house->getBidGuildId() != 0) {
+		IOGuild::increaseBankBalance(house->getBidGuildId(), amount);
+	} else if (const auto bidder = getPlayerByGUID(house->getBidder())) {
+		bidder->setBankBalance(bidder->getBankBalance() + amount);
+		bidder->sendResourceBalance(RESOURCE_BANK, bidder->getBankBalance());
+	} else {
+		IOLoginData::increaseBankBalance(house->getBidder(), amount);
+	}
 }
 
 std::map<uint32_t, std::vector<std::shared_ptr<Player>>> Game::groupPlayersByIP() const {

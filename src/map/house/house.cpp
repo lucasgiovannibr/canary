@@ -16,8 +16,10 @@
 #include "io/iologindata.hpp"
 #include "items/bed.hpp"
 #include "items/containers/inbox/inbox.hpp"
+#include "kv/kv.hpp"
 #include "lib/metrics/metrics.hpp"
 #include "utils/pugicast.hpp"
+#include "creatures/players/grouping/guild.hpp"
 #include "creatures/players/player.hpp"
 
 House::House(uint32_t houseId) :
@@ -109,6 +111,11 @@ void House::setOwner(uint32_t guid, bool updateDatabase /* = true*/, const std::
 	if (owner != 0) {
 		tryTransferOwnership(player, false);
 	}
+
+	// Without this the house kept the state of the last owner, and stayed as rented by nobody after being left
+	clearAuction();
+	m_guildId = 0;
+	m_state = CyclopediaHouseState::Available;
 
 	if (guid != 0) {
 		std::string strRentPeriod = asLowerCaseString(g_configManager().getString(HOUSE_RENT_PERIOD));
@@ -582,6 +589,18 @@ void House::resetTransferItem() {
 	}
 }
 
+void House::clearAuction() {
+	m_bidder = 0;
+	m_bidderName.clear();
+	m_bidderAccountId = 0;
+	m_bidGuildId = 0;
+	m_highestBid = 0;
+	m_internalBid = 0;
+	m_bidHolderLimit = 0;
+	m_bidEndDate = 0;
+	m_transferStatus = false;
+}
+
 void House::calculateBidEndDate(uint8_t daysToEnd) {
 	auto currentTimeMs = std::chrono::system_clock::now().time_since_epoch();
 
@@ -881,6 +900,44 @@ std::shared_ptr<House> Houses::getHouseByBidderName(const std::string &bidderNam
 	return nullptr;
 }
 
+uint16_t Houses::getHouseCountByAccount(uint32_t accountId, bool guildhall) const {
+	return static_cast<uint16_t>(std::ranges::count_if(houseMap, [accountId, guildhall](const auto &entry) {
+		const auto &house = entry.second;
+		return house->getOwner() != 0 && house->getOwnerAccountId() == accountId && house->isGuildhall() == guildhall;
+	}));
+}
+
+std::shared_ptr<House> Houses::getHouseBidByAccount(uint32_t accountId) const {
+	for (const auto &[id, house] : houseMap) {
+		if (house->getBidder() != 0 && house->getBidderAccountId() == accountId && house->getState() == CyclopediaHouseState::Available) {
+			return house;
+		}
+	}
+	return nullptr;
+}
+
+std::shared_ptr<House> Houses::getAcceptedTransferByAccount(uint32_t accountId) const {
+	for (const auto &[id, house] : houseMap) {
+		if (house->getTransferStatus() && house->getBidderAccountId() == accountId && house->getState() == CyclopediaHouseState::Transfer) {
+			return house;
+		}
+	}
+	return nullptr;
+}
+
+void Houses::setRentDebt(uint32_t accountId) {
+	if (accountId == 0) {
+		return;
+	}
+	const auto today = static_cast<int>(time(nullptr) / (24 * 60 * 60));
+	g_kv().scoped("houses")->scoped("rent-debt")->set(fmt::format("{}", accountId), today + RENT_DEBT_DAYS);
+}
+
+bool Houses::hasRentDebt(uint32_t accountId) {
+	const auto lastDay = g_kv().scoped("houses")->scoped("rent-debt")->get(fmt::format("{}", accountId));
+	return lastDay && lastDay->get<int>() > static_cast<int>(time(nullptr) / (24 * 60 * 60));
+}
+
 uint16_t Houses::getHouseCountByAccount(uint32_t accountId) {
 	uint16_t count = 0;
 	for (const auto &[id, house] : houseMap) {
@@ -996,8 +1053,18 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 			continue;
 		}
 
-		if (player->getBankBalance() >= rent) {
-			g_game().removeMoney(player, rent, 0, true);
+		// The guild pays for its guildhall; the leader only when the guild bank is not enough. The manual says it of the
+		// bid and of the first rent. ASSUMED(15.40): the following rents go the same way
+		const auto guild = house->isGuildhall() ? player->getGuild() : nullptr;
+		const bool guildPays = guild && guild->getBankBalance() >= rent;
+		if (guildPays || player->getBankBalance() >= rent) {
+			if (guildPays) {
+				guild->setBankBalance(guild->getBankBalance() - rent);
+				IOGuild::saveGuild(guild);
+			} else {
+				player->setBankBalance(player->getBankBalance() - rent);
+			}
+			house->setPayRentWarnings(0);
 			g_metrics().addCounter("balance_decrease", rent, { { "player", player->getName() }, { "context", "house_rent" } });
 
 			time_t paidUntil = currentTime;
@@ -1020,8 +1087,14 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 
 			house->setPaidUntil(paidUntil);
 		} else {
-			if (house->getPayRentWarnings() < 7) {
-				const int32_t daysLeft = 7 - house->getPayRentWarnings();
+			// One letter a day for a week: a server started several times on the same day sends only one
+			const auto warnings = static_cast<int32_t>(house->getPayRentWarnings());
+			const auto daysLate = static_cast<int32_t>((currentTime - house->getPaidUntil()) / (24 * 60 * 60));
+			if (warnings > daysLate) {
+				continue;
+			}
+			if (warnings < Houses::RENT_WARNING_DAYS) {
+				const int32_t daysLeft = Houses::RENT_WARNING_DAYS - warnings;
 
 				const std::shared_ptr<Item> &letter = Item::CreateItem(ITEM_LETTER_STAMPED);
 				std::string period;
@@ -1054,6 +1127,7 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 				g_game().internalAddItem(playerInbox, letter, INDEX_WHEREEVER, FLAG_NOLIMIT);
 				house->setPayRentWarnings(house->getPayRentWarnings() + 1);
 			} else {
+				Houses::setRentDebt(player->getAccountId());
 				house->setOwner(0, true, player);
 			}
 		}

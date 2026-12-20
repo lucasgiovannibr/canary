@@ -9,15 +9,14 @@ function onUpdateDatabase()
 		return true
 	end
 
-	if
-		not db.query([[
+	local changed = db.query([[
 		ALTER TABLE `store_history_market`
 		    ADD COLUMN `offer_id` int(11) UNSIGNED NOT NULL DEFAULT '0',
 		    ADD COLUMN `offer_created` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
 		    ADD COLUMN `offer_left` int(11) UNSIGNED NOT NULL DEFAULT '0',
 		    ADD INDEX `store_history_market_offer` (`offer_id`, `offer_created`)
 	]])
-	then
+	if not changed then
 		logger.error("Failed to add the offer columns to store_history_market.")
 		return false
 	end

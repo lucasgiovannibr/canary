@@ -1182,6 +1182,8 @@ public:
 	void sendExperienceTracker(int64_t rawExp, int64_t finalExp) const;
 	void sendOutfitWindow() const;
 	// House Auction
+	bool isGuildLeader() const;
+	bool canPayHouse(const std::shared_ptr<House> &house, uint64_t bid) const;
 	BidErrorMessage canBidHouse(uint32_t houseId);
 	TransferErrorMessage canTransferHouse(uint32_t houseId, uint32_t newOwnerGUID);
 	AcceptTransferErrorMessage canAcceptTransferHouse(uint32_t houseId);

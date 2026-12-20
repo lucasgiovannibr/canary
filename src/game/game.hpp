@@ -329,7 +329,9 @@ public:
 	void playerCyclopediaHouseCancelTransfer(uint32_t playerId, uint32_t houseId);
 	void playerCyclopediaHouseAcceptTransfer(uint32_t playerId, uint32_t houseId);
 	void playerCyclopediaHouseRejectTransfer(uint32_t playerId, uint32_t houseId);
-	bool processBankAuction(std::shared_ptr<Player> player, const std::shared_ptr<House> &house, uint64_t bid, bool replace = false);
+	// Reserve the bid and the first rent of a house, and give them back to who paid them
+	bool reserveHouseMoney(const std::shared_ptr<Player> &player, const std::shared_ptr<House> &house, uint64_t bid);
+	void returnHouseMoney(const std::shared_ptr<House> &house);
 
 	void updatePlayerSaleItems(uint32_t playerId);
 

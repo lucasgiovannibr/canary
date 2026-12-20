@@ -13513,37 +13513,67 @@ uint16_t Player::getPlayerVocationEnum() const {
 	return Vocation_t::VOCATION_NONE;
 }
 
+bool Player::isGuildLeader() const {
+	return guild && guildRank && guildRank->level == 3;
+}
+
+bool Player::canPayHouse(const std::shared_ptr<House> &house, uint64_t bid) const {
+	const uint64_t cost = bid + house->getRent();
+	return getBankBalance() >= cost || (house->isGuildhall() && guild && guild->getBankBalance() >= cost);
+}
+
 BidErrorMessage Player::canBidHouse(uint32_t houseId) {
 	using enum BidErrorMessage;
-	const auto house = g_game().map.houses.getHouseByClientId(houseId);
+	auto &houses = g_game().map.houses;
+	const auto house = houses.getHouseByClientId(houseId);
 	if (!house) {
 		return Internal;
+	}
+
+	if (house->getState() != CyclopediaHouseState::Available || house->getOwner() != 0) {
+		return NotAuctioned;
+	}
+
+	if (house->getBidder() != 0 && house->getBidEndDate() <= static_cast<uint32_t>(getTimeNow())) {
+		return AuctionEnded;
 	}
 
 	if (getPlayerVocationEnum() == Vocation_t::VOCATION_NONE) {
 		return Rookgaard;
 	}
 
+	if (Houses::hasRentDebt(getAccountId())) {
+		return RentDebt;
+	}
+
 	if (!isPremium()) {
 		return Premium;
 	}
 
-	if (getAccount()->getHouseBidId() != 0) {
+	if (house->isGuildhall() && !isGuildLeader()) {
+		return Guildhall;
+	}
+
+	if (houses.getAcceptedTransferByAccount(getAccountId())) {
+		return PendingTransfer;
+	}
+
+	const auto bidHouse = houses.getHouseBidByAccount(getAccountId());
+	if (bidHouse && (bidHouse != house || static_cast<uint32_t>(house->getBidder()) != getGUID())) {
 		return OnlyOneBid;
 	}
 
-	if (getBankBalance() < (house->getRent() + house->getHighestBid())) {
-		return NotEnoughMoney;
+	if (house->isGuildhall()) {
+		if (houses.getHouseCountByAccount(getAccountId(), true) > 0) {
+			return AlreadyGuildhall;
+		}
+	} else if (houses.getHouseCountByAccount(getAccountId(), false) >= Houses::MAX_HOUSES_PER_ACCOUNT) {
+		return TooManyHouses;
 	}
 
-	if (house->isGuildhall()) {
-		if (getGuildRank() && getGuildRank()->level != 3) {
-			return Guildhall;
-		}
-
-		if (getGuild() && getGuild()->getBankBalance() < (house->getRent() + house->getHighestBid())) {
-			return NotEnoughGuildMoney;
-		}
+	// The bid and the first rent of the highest bidder are already reserved
+	if (!bidHouse && !canPayHouse(house, house->getHighestBid())) {
+		return house->isGuildhall() ? NotEnoughGuildMoney : NotEnoughMoney;
 	}
 
 	return NoError;
@@ -13551,7 +13581,8 @@ BidErrorMessage Player::canBidHouse(uint32_t houseId) {
 
 TransferErrorMessage Player::canTransferHouse(uint32_t houseId, uint32_t newOwnerGUID) {
 	using enum TransferErrorMessage;
-	const auto house = g_game().map.houses.getHouseByClientId(houseId);
+	auto &houses = g_game().map.houses;
+	const auto house = houses.getHouseByClientId(houseId);
 	if (!house) {
 		return Internal;
 	}
@@ -13560,8 +13591,16 @@ TransferErrorMessage Player::canTransferHouse(uint32_t houseId, uint32_t newOwne
 		return NotHouseOwner;
 	}
 
+	if (house->isGuildhall() && !isGuildLeader()) {
+		return NotGuildLeader;
+	}
+
 	if (getGUID() == newOwnerGUID) {
 		return AlreadyTheOwner;
+	}
+
+	if (houses.getHouseBidByAccount(getAccountId())) {
+		return BiddingForHouse;
 	}
 
 	const auto newOwner = g_game().getPlayerByGUID(newOwnerGUID, true);
@@ -13573,12 +13612,36 @@ TransferErrorMessage Player::canTransferHouse(uint32_t houseId, uint32_t newOwne
 		return Rookgaard;
 	}
 
+	const auto accountId = newOwner->getAccountId();
+	if (Houses::hasRentDebt(accountId)) {
+		return RentDebt;
+	}
+
 	if (!newOwner->isPremium()) {
 		return Premium;
 	}
 
-	if (newOwner->getAccount()->getHouseBidId() != 0) {
+	if (house->isGuildhall() && !newOwner->isGuildLeader()) {
+		return Guildhall;
+	}
+
+	// A house that stays on the same account does not count twice
+	if (accountId != getAccountId()) {
+		if (house->isGuildhall()) {
+			if (houses.getHouseCountByAccount(accountId, true) > 0) {
+				return AlreadyGuildhall;
+			}
+		} else if (houses.getHouseCountByAccount(accountId, false) >= Houses::MAX_HOUSES_PER_ACCOUNT) {
+			return TooManyHouses;
+		}
+	}
+
+	if (houses.getHouseBidByAccount(accountId)) {
 		return OnlyOneBid;
+	}
+
+	if (houses.getAcceptedTransferByAccount(accountId)) {
+		return PendingTransfer;
 	}
 
 	return Success;
@@ -13586,33 +13649,56 @@ TransferErrorMessage Player::canTransferHouse(uint32_t houseId, uint32_t newOwne
 
 AcceptTransferErrorMessage Player::canAcceptTransferHouse(uint32_t houseId) {
 	using enum AcceptTransferErrorMessage;
-	const auto house = g_game().map.houses.getHouseByClientId(houseId);
+	auto &houses = g_game().map.houses;
+	const auto house = houses.getHouseByClientId(houseId);
 	if (!house) {
 		return Internal;
 	}
 
-	if (getGUID() != house->getBidder()) {
+	if (getGUID() != static_cast<uint32_t>(house->getBidder())) {
 		return NotNewOwner;
+	}
+
+	if (house->getTransferStatus()) {
+		return AlreadyAccepted;
 	}
 
 	if (!isPremium()) {
 		return Premium;
 	}
 
-	if (getAccount()->getHouseBidId() != 0) {
+	if (houses.getHouseBidByAccount(getAccountId())) {
 		return AlreadyBid;
+	}
+
+	if (houses.getAcceptedTransferByAccount(getAccountId())) {
+		return PendingTransfer;
 	}
 
 	if (getPlayerVocationEnum() == Vocation_t::VOCATION_NONE) {
 		return Rookgaard;
 	}
 
-	if (getBankBalance() < (house->getRent() + house->getInternalBid())) {
-		return Frozen;
+	if (Houses::hasRentDebt(getAccountId())) {
+		return RentDebt;
 	}
 
-	if (house->getTransferStatus()) {
-		return AlreadyAccepted;
+	if (house->isGuildhall() && !isGuildLeader()) {
+		return Guildhall;
+	}
+
+	if (house->getOwnerAccountId() != getAccountId()) {
+		if (house->isGuildhall()) {
+			if (houses.getHouseCountByAccount(getAccountId(), true) > 0) {
+				return AlreadyGuildhall;
+			}
+		} else if (houses.getHouseCountByAccount(getAccountId(), false) >= Houses::MAX_HOUSES_PER_ACCOUNT) {
+			return TooManyHouses;
+		}
+	}
+
+	if (getBankBalance() < (house->getRent() + house->getInternalBid())) {
+		return Frozen;
 	}
 
 	return Success;

@@ -257,6 +257,31 @@ public:
 		return m_bidderName;
 	}
 
+	void setBidderAccountId(uint32_t accountId) {
+		this->m_bidderAccountId = accountId;
+	}
+	uint32_t getBidderAccountId() const {
+		return m_bidderAccountId;
+	}
+
+	// The guild whose bank account holds the money of the highest bid; 0 = the bank account of the bidder
+	void setBidGuildId(uint32_t guildId) {
+		this->m_bidGuildId = guildId;
+	}
+	uint32_t getBidGuildId() const {
+		return m_bidGuildId;
+	}
+
+	// The guild a rented guildhall belongs to: it goes along with the leadership
+	void setGuildId(uint32_t guildId) {
+		this->m_guildId = guildId;
+	}
+	uint32_t getGuildId() const {
+		return m_guildId;
+	}
+
+	void clearAuction();
+
 	void setHighestBid(uint64_t bidValue) {
 		this->m_highestBid = bidValue;
 	}
@@ -353,6 +378,9 @@ private:
 	uint32_t m_clientId;
 	int32_t m_bidder = 0;
 	std::string m_bidderName = "";
+	uint32_t m_bidderAccountId = 0;
+	uint32_t m_bidGuildId = 0;
+	uint32_t m_guildId = 0;
 	uint64_t m_highestBid = 0;
 	uint64_t m_internalBid = 0;
 	uint64_t m_bidHolderLimit = 0;
@@ -423,6 +451,21 @@ public:
 	std::vector<std::shared_ptr<House>> getAllHousesByPlayerId(uint32_t playerId);
 	std::shared_ptr<House> getHouseByBidderName(const std::string &bidderName);
 	uint16_t getHouseCountByAccount(uint32_t accountId);
+
+	// Limits of the official manual: three houses and one guildhall for each account, one auction at a time
+	static constexpr uint16_t MAX_HOUSES_PER_ACCOUNT = 3;
+	// Highest bid limit and transfer price the client accepts (houseMaxBid)
+	static constexpr uint64_t MAX_BID = 10000000000;
+	static constexpr int32_t RENT_DEBT_DAYS = 30;
+	static constexpr int32_t RENT_WARNING_DAYS = 7;
+
+	uint16_t getHouseCountByAccount(uint32_t accountId, bool guildhall) const;
+	std::shared_ptr<House> getHouseBidByAccount(uint32_t accountId) const;
+	std::shared_ptr<House> getAcceptedTransferByAccount(uint32_t accountId) const;
+
+	// An account that lost a house for not paying the rent cannot rent another one for 30 days
+	static void setRentDebt(uint32_t accountId);
+	static bool hasRentDebt(uint32_t accountId);
 
 	bool loadHousesXML(const std::string &filename);
 
