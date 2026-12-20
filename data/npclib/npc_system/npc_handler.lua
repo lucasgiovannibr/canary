@@ -7,6 +7,7 @@ if NpcHandler == nil then
 	NpcDialog.remove = NpcDialog.remove or function() end
 	NpcDialog.clear = NpcDialog.clear or function() end
 	NpcDialog.sendWindow = NpcDialog.sendWindow or function() end
+	NpcDialog.closeLostInteractions = NpcDialog.closeLostInteractions or function() end
 
 	-- Constant talkdelay behaviors.
 	TALKDELAY_NONE = 0 -- No talkdelay. Npc will reply immedeatly.
@@ -515,6 +516,7 @@ if NpcHandler == nil then
 
 	-- Handles onThink events. If you wish to handle this yourself, please use the CALLBACK_ON_THINK callback.
 	function NpcHandler:onThink(npc, interval)
+		NpcDialog.closeLostInteractions(npc)
 		local callback = self:getCallback(CALLBACK_ON_THINK)
 		if callback == nil or callback(npc, interval) then
 			if self:processModuleCallback(CALLBACK_ON_THINK, npc, interval) then

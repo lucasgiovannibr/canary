@@ -97,6 +97,23 @@ function NpcDialog.clear(player)
 	NpcDialog._stateByPlayerId[playerId] = {}
 end
 
+-- The server drops the conversations of an NPC that is taken back to its spawn without calling the NPC
+-- scripts. Closes the windows left behind, which would stay open with nobody answering.
+function NpcDialog.closeLostInteractions(npc)
+	local npcId = npc:getId()
+	for playerId, list in pairs(NpcDialog._stateByPlayerId) do
+		if hasNpcId(list, npcId) then
+			local player = Player(playerId)
+			if not player then
+				NpcDialog._stateByPlayerId[playerId] = nil
+			elseif not npc:isInteractingWithPlayer(player) then
+				NpcDialog.remove(player, npcId)
+				NpcDialog.sendWindow(player)
+			end
+		end
+	end
+end
+
 function NpcDialog.buildActions(player, npc)
 	local actions = {}
 	if not player or not npc then
