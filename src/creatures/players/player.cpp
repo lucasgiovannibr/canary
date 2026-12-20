@@ -2895,17 +2895,11 @@ void Player::onChangeZone(ZoneType_t zone) {
 		if (!pzLocked && hasCondition(CONDITION_INFIGHT)) {
 			removeCondition(CONDITION_INFIGHT);
 		}
-	} else {
-		int32_t ticks = g_configManager().getNumber(STAIRHOP_DELAY);
-		if (ticks > 0) {
-			if (const auto &condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_PACIFIED, ticks, 0)) {
-				addCondition(condition);
-			}
-		}
-		if (wasMounted) {
-			toggleMount(true);
-			wasMounted = false;
-		}
+	} else if (wasMounted) {
+		// walking out of a protection zone has no attack delay: the official 2 seconds are for teleports and
+		// floor changes (onCreatureMove)
+		toggleMount(true);
+		wasMounted = false;
 	}
 
 	updateImbuementTrackerStats();
