@@ -5614,6 +5614,7 @@ void ProtocolGame::AddCharacterInspection(NetworkMessage &msg, const std::shared
 	}
 	msg.addString(target->getName());
 	AddOutfit(msg, target->getDefaultOutfit(), false);
+	AddOutfitCustomOTCR(msg, target->getDefaultOutfit());
 
 	// Player overall summary
 	uint8_t playerDescriptionSize = 0;
@@ -10657,7 +10658,8 @@ void ProtocolGame::AddOutfit(NetworkMessage &msg, const Outfit_t &outfit, bool a
 			msg.addByte(outfit.lookMountFeet);
 		}
 	}
-	if (isOTCR) {
+	// Without the mount the block is the official one; who wants the OTCR fields there adds them after it
+	if (isOTCR && addMount) {
 		AddOutfitCustomOTCR(msg, outfit); // g_game.enableFeature(GameWingsAurasEffectsShader)
 	}
 }

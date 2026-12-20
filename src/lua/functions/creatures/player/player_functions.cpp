@@ -5366,20 +5366,22 @@ int PlayerFunctions::luaPlayerGetTitles(lua_State* L) {
 }
 
 int PlayerFunctions::luaPlayerSetCurrentTitle(lua_State* L) {
-	// player:setCurrentTitle(id)
+	// player:setCurrentTitle(id): 0 removes the title; a locked title is refused
 	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 	if (!player) {
 		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
 		return 1;
 	}
 
-	const auto &title = g_game().getTitleById(Lua::getNumber<uint8_t>(L, 2, 0));
-	if (title.m_id == 0) {
-		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_VARIANT_NOT_FOUND));
+	const auto titleId = Lua::getNumber<uint8_t>(L, 2, 0);
+	if (titleId != 0 && !player->title().isTitleUnlocked(titleId)) {
+		Lua::pushBoolean(L, false);
 		return 1;
 	}
 
-	player->title().setCurrentTitle(title.m_id);
+	player->title().setCurrentTitle(titleId);
+	player->sendCyclopediaCharacterBaseInformation();
+	player->sendCyclopediaCharacterTitles();
 	Lua::pushBoolean(L, true);
 	return 1;
 }

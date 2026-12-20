@@ -833,11 +833,8 @@ function FriendSystem.parseAction(player, msg)
 		local badgeId = msg:getU32()
 		FriendSystem.changeBadgeVisibility(player, badgeId, msg:getByte() ~= 0)
 	elseif action == Action.SetCharacterTitle then
-		-- same effect as Game::playerFriendSystemAction (0 is not accepted by the Lua binding)
-		local titleId = msg:getByte()
-		if titleId ~= 0 then
-			player:setCurrentTitle(titleId)
-		end
+		-- 0 removes the title; the binding refuses a locked one and answers with the new 0xDA
+		player:setCurrentTitle(msg:getByte())
 	elseif action == Action.LoadSettings then
 		FriendSystem.sendSettings(player)
 	elseif action == Action.ChangeSetting then
