@@ -1269,8 +1269,7 @@ bool InstantSpell::playerCastInstant(const std::shared_ptr<Player> &player, std:
 			target = playerTarget;
 			if (!target || target->isRemoved() || target->getHealth() <= 0) {
 				if (!casterTargetOrDirection) {
-					applyCooldownConditions(player);
-
+					// nothing was cast, so the cooldown does not start
 					player->sendCancelMessage(ret);
 					g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
 					return false;
