@@ -61,6 +61,8 @@ return function(api)
 
 	-- Elite data travels apart from the official packets, only to OTClient
 	api.eliteOpcode = 227
+	-- Creatures this server accepts, so the OTClient does not list the ones it would refuse
+	api.creaturesOpcode = 230
 
 	api.offerKind = {
 		item = 0,

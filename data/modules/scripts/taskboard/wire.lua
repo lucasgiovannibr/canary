@@ -107,6 +107,18 @@ return function(api)
 		)
 	end
 
+	-- "<race ids of the Preferred List>|<race ids of the Soulpit>", separated by commas. The official packets carry no
+	-- such list (the client shows every creature of its own data), so it goes apart and only to the OTClient.
+	function wire.sendCreatureLists(player)
+		if not api.isOtClient(player) or type(player.sendExtendedOpcode) ~= "function" then
+			return
+		end
+		player:sendExtendedOpcode(
+			api.creaturesOpcode,
+			table.concat(api.rules.getRollableRaceIds(), ",") .. "|" .. table.concat(api.catalog.getSoulpitRaceIds(), ",")
+		)
+	end
+
 	function wire.sendBounty(player, state)
 		-- first, so the board is drawn with it
 		wire.sendElite(player, state)

@@ -1017,6 +1017,16 @@ return function(api)
 		return false
 	end
 
+	function rules.getRollableRaceIds()
+		local raceIds = {}
+		for _, raceId in ipairs(api.catalog.getRaceIds()) do
+			if isRollableRace(raceId) then
+				table.insert(raceIds, raceId)
+			end
+		end
+		return raceIds
+	end
+
 	function rules.assignPreference(state, clientIndex, raceId, preferred)
 		local preference = preferenceAt(state, clientIndex)
 		if not preference or not preference.unlocked or not isRollableRace(raceId) then

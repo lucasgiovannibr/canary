@@ -3577,6 +3577,34 @@ test("god admin operations preserve state when persistence fails", function()
 	assert_true(succeeded, failure)
 end)
 
+test("creature lists go only to the OTClient and match what the server accepts", function()
+	local client = elitePlayer("creature-lists", true)
+	local sent = {}
+	client.sendExtendedOpcode = function(_, opcode, buffer)
+		table.insert(sent, { opcode, buffer })
+	end
+	api.wire.sendCreatureLists(client)
+	assert_equal(1, #sent)
+	assert_equal(230, sent[1][1])
+	local preferred, soulpit = sent[1][2]:match("^([%d,]*)|([%d,]*)$")
+	assert_true(preferred ~= nil and soulpit ~= nil)
+	local listed = {}
+	for id in preferred:gmatch("%d+") do
+		listed[tonumber(id)] = true
+	end
+	assert_true(next(listed) ~= nil)
+	for _, raceId in ipairs(api.catalog.getRaceIds()) do
+		local state = { bounty = { preferences = { { unlocked = true, preferredRace = 0, unwantedRace = 0 } } } }
+		assert_equal(listed[raceId] == true, api.rules.assignPreference(state, 0, raceId, true))
+	end
+
+	client.getClient = function()
+		return { version = 1540, os = 10, otcr = false }
+	end
+	api.wire.sendCreatureLists(client)
+	assert_equal(1, #sent)
+end)
+
 print(string.format("\n%d passed, %d failed", passed, failed))
 if #errors > 0 then
 	print("\nFailed tests:")

@@ -20,6 +20,7 @@ function callback.playerOnLoginComplete(player)
 
 	local state = taskboard.state.ensure(player)
 	taskboard.diagnostics.trace("login-sync", "sending initial bounty and weekly windows player='{}'", taskboard.diagnostics.playerName(player))
+	taskboard.wire.sendCreatureLists(player)
 	taskboard.wire.sendBounty(player, state)
 	taskboard.wire.sendWeekly(player, state)
 end

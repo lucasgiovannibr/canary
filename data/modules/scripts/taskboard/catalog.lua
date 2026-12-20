@@ -72,6 +72,14 @@ return function(api)
 		return catalog.byRaceId[tonumber(raceId) or 0]
 	end
 
+	function catalog.getRaceIds()
+		local raceIds = {}
+		for _, entry in ipairs(ensureCatalog()) do
+			table.insert(raceIds, entry.raceId)
+		end
+		return raceIds
+	end
+
 	function catalog.isValidRace(raceId)
 		return catalog.get(raceId) ~= nil
 	end
