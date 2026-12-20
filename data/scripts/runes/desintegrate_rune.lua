@@ -39,4 +39,5 @@ rune:magicLevel(4)
 rune:cooldown(2 * 1000)
 rune:groupCooldown(2 * 1000)
 rune:range(1)
+rune:isAggressive(false) -- not offensive in the 15.40 client data, so it works in a protection zone
 rune:register()
