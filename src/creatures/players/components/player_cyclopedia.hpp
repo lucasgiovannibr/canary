@@ -28,8 +28,9 @@ public:
 	Summary getSummary() const;
 
 	void loadSummaryData() const;
-	void loadDeathHistory(uint16_t page, uint16_t entriesPerPage) const;
-	void loadRecentKills(uint16_t page, uint16_t entriesPerPage) const;
+	// the answer goes to the viewer
+	void loadDeathHistory(uint16_t page, uint16_t entriesPerPage, const std::shared_ptr<Player> &viewer) const;
+	void loadRecentKills(uint16_t page, uint16_t entriesPerPage, const std::shared_ptr<Player> &viewer) const;
 
 	void updateStoreSummary(uint8_t type, uint16_t amount = 1, const std::string &id = "") const;
 	uint16_t getAmount(uint8_t type) const;

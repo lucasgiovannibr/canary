@@ -8691,15 +8691,15 @@ void Player::sendCyclopediaCharacterNoData(CyclopediaCharacterInfoType_t charact
 	}
 }
 
-void Player::sendCyclopediaCharacterBaseInformation() const {
+void Player::sendCyclopediaCharacterBaseInformation(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterBaseInformation();
+		client->sendCyclopediaCharacterBaseInformation(target);
 	}
 }
 
-void Player::sendCyclopediaCharacterGeneralStats() const {
+void Player::sendCyclopediaCharacterGeneralStats(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterGeneralStats();
+		client->sendCyclopediaCharacterGeneralStats(target);
 	}
 }
 
@@ -8715,9 +8715,9 @@ void Player::sendCyclopediaCharacterRecentPvPKills(uint16_t page, uint16_t pages
 	}
 }
 
-void Player::sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked) const {
+void Player::sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked, const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterAchievements(secretsUnlocked, achievementsUnlocked);
+		client->sendCyclopediaCharacterAchievements(secretsUnlocked, achievementsUnlocked, target);
 	}
 }
 
@@ -8727,9 +8727,9 @@ void Player::sendCyclopediaCharacterItemSummary(const ItemsTierCountList &invent
 	}
 }
 
-void Player::sendCyclopediaCharacterOutfitsMounts() const {
+void Player::sendCyclopediaCharacterOutfitsMounts(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterOutfitsMounts();
+		client->sendCyclopediaCharacterOutfitsMounts(target);
 	}
 }
 
@@ -8777,6 +8777,35 @@ void Player::setInspectFriends(bool everyone, std::unordered_set<uint32_t> accou
 	refreshInspectionStates();
 }
 
+Player::CharacterInfoAccess Player::getCharacterInfoAccess(uint32_t guid) const {
+	const auto it = m_characterInfoAccess.find(guid);
+	return it != m_characterInfoAccess.end() ? it->second : CharacterInfoAccess {};
+}
+
+void Player::setCharacterInfoAccess(uint32_t guid, const CharacterInfoAccess &access) {
+	m_characterInfoAccess[guid] = access;
+}
+
+// the owner of the account changed what this character may see: it only takes away, more comes with the next list
+bool Player::updateCharacterInfoAccess(const CharacterInfoAccess &access) {
+	bool found = false;
+	for (auto &[guid, current] : m_characterInfoAccess) {
+		if (current.accountId == access.accountId) {
+			current.character = current.character && access.character;
+			current.account = current.account && access.account;
+			current.inspect = current.inspect && access.inspect;
+			found = true;
+		}
+	}
+	return found;
+}
+
+bool Player::hasCharacterInfoAccess(uint32_t accountId) const {
+	return std::ranges::any_of(m_characterInfoAccess, [accountId](const auto &entry) {
+		return entry.second.accountId == accountId;
+	});
+}
+
 // sends 0x77 to this character and to the ones that see it
 void Player::refreshInspectionStates() {
 	const auto &self = static_self_cast<Player>();
@@ -8813,15 +8842,15 @@ uint8_t Player::getInspectionState(const std::shared_ptr<Player> &target) const 
 	return state;
 }
 
-void Player::sendCyclopediaCharacterInspection() const {
+void Player::sendCyclopediaCharacterInspection(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterInspection();
+		client->sendCyclopediaCharacterInspection(target);
 	}
 }
 
-void Player::sendCyclopediaCharacterBadges() const {
+void Player::sendCyclopediaCharacterBadges(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterBadges();
+		client->sendCyclopediaCharacterBadges(target);
 	}
 }
 
@@ -8831,21 +8860,21 @@ void Player::sendCyclopediaCharacterTitles() const {
 	}
 }
 
-void Player::sendCyclopediaCharacterOffenceStats() const {
+void Player::sendCyclopediaCharacterOffenceStats(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterOffenceStats();
+		client->sendCyclopediaCharacterOffenceStats(target);
 	}
 }
 
-void Player::sendCyclopediaCharacterDefenceStats() const {
+void Player::sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterDefenceStats();
+		client->sendCyclopediaCharacterDefenceStats(target);
 	}
 }
 
-void Player::sendCyclopediaCharacterMiscStats() const {
+void Player::sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player> &target) const {
 	if (client) {
-		client->sendCyclopediaCharacterMiscStats();
+		client->sendCyclopediaCharacterMiscStats(target);
 	}
 }
 

@@ -33,12 +33,12 @@ void PlayerCyclopedia::loadSummaryData() const {
 	}
 }
 
-void PlayerCyclopedia::loadDeathHistory(uint16_t page, uint16_t entriesPerPage) const {
+void PlayerCyclopedia::loadDeathHistory(uint16_t page, uint16_t entriesPerPage, const std::shared_ptr<Player> &viewer) const {
 	Benchmark bm_check;
 	uint32_t offset = static_cast<uint32_t>(page - 1) * entriesPerPage;
 	const auto query = fmt::format("SELECT `time`, `level`, `killed_by`, `mostdamage_by`, `participants`, (select count(*) FROM `player_deaths` WHERE `player_id` = {} AND `time` >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 DAY))) as `entries` FROM `player_deaths` WHERE `player_id` = {} AND `time` >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 DAY)) ORDER BY `time` DESC LIMIT {}, {}", m_player.getGUID(), m_player.getGUID(), offset, entriesPerPage);
 
-	uint32_t playerID = m_player.getID();
+	uint32_t playerID = viewer->getID();
 	const std::function<void(DBResult_ptr, bool)> callback = [playerID, page, entriesPerPage](const DBResult_ptr &result, bool) {
 		const auto &player = g_game().getPlayerByID(playerID);
 		if (!player) {
@@ -144,20 +144,20 @@ void PlayerCyclopedia::loadDeathHistory(uint16_t page, uint16_t entriesPerPage) 
 		player->sendCyclopediaCharacterRecentDeaths(page, static_cast<uint16_t>(pages), entries);
 	};
 	g_databaseTasks().store(query, callback);
-	m_player.addAsyncOngoingTask(PlayerAsyncTask_RecentDeaths);
+	viewer->addAsyncOngoingTask(PlayerAsyncTask_RecentDeaths);
 
 	g_logger().debug("Loading death history from the player {} took {} milliseconds.", m_player.getName(), bm_check.duration());
 }
 
-void PlayerCyclopedia::loadRecentKills(uint16_t page, uint16_t entriesPerPage) const {
+void PlayerCyclopedia::loadRecentKills(uint16_t page, uint16_t entriesPerPage, const std::shared_ptr<Player> &viewer) const {
 	Benchmark bm_check;
 
 	const std::string &escapedName = g_database().escapeString(m_player.getName());
 	uint32_t offset = static_cast<uint32_t>(page - 1) * entriesPerPage;
 	const auto query = fmt::format("SELECT `d`.`time`, `d`.`killed_by`, `d`.`mostdamage_by`, `d`.`unjustified`, `d`.`mostdamage_unjustified`, `p`.`name`, (select count(*) FROM `player_deaths` WHERE ((`killed_by` = {} AND `is_player` = 1) OR (`mostdamage_by` = {} AND `mostdamage_is_player` = 1))) as `entries` FROM `player_deaths` AS `d` INNER JOIN `players` AS `p` ON `d`.`player_id` = `p`.`id` WHERE ((`d`.`killed_by` = {} AND `d`.`is_player` = 1) OR (`d`.`mostdamage_by` = {} AND `d`.`mostdamage_is_player` = 1)) AND `time` >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 70 DAY)) ORDER BY `time` DESC LIMIT {}, {}", escapedName, escapedName, escapedName, escapedName, offset, entriesPerPage);
 
-	uint32_t playerID = m_player.getID();
-	const std::function<void(DBResult_ptr, bool)> callback = [playerID, page, entriesPerPage](const DBResult_ptr &result, bool) {
+	uint32_t playerID = viewer->getID();
+	const std::function<void(DBResult_ptr, bool)> callback = [playerID, page, entriesPerPage, killer = m_player.getName()](const DBResult_ptr &result, bool) {
 		const auto &player = g_game().getPlayerByID(playerID);
 		if (!player) {
 			return;
@@ -181,11 +181,11 @@ void PlayerCyclopedia::loadRecentKills(uint16_t page, uint16_t entriesPerPage) c
 			std::string name = result->getString("name");
 
 			uint8_t status = CYCLOPEDIA_CHARACTERINFO_RECENTKILLSTATUS_JUSTIFIED;
-			if (player->getName() == cause1) {
+			if (killer == cause1) {
 				if (result->getNumber<uint32_t>("unjustified") == 1) {
 					status = CYCLOPEDIA_CHARACTERINFO_RECENTKILLSTATUS_UNJUSTIFIED;
 				}
-			} else if (player->getName() == cause2) {
+			} else if (killer == cause2) {
 				if (result->getNumber<uint32_t>("mostdamage_unjustified") == 1) {
 					status = CYCLOPEDIA_CHARACTERINFO_RECENTKILLSTATUS_UNJUSTIFIED;
 				}
@@ -196,7 +196,7 @@ void PlayerCyclopedia::loadRecentKills(uint16_t page, uint16_t entriesPerPage) c
 		player->sendCyclopediaCharacterRecentPvPKills(page, static_cast<uint16_t>(pages), entries);
 	};
 	g_databaseTasks().store(query, callback);
-	m_player.addAsyncOngoingTask(PlayerAsyncTask_RecentPvPKills);
+	viewer->addAsyncOngoingTask(PlayerAsyncTask_RecentPvPKills);
 
 	g_logger().debug("Loading recent kills from the player {} took {} milliseconds.", m_player.getName(), bm_check.duration());
 }

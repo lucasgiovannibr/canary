@@ -600,6 +600,9 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "refreshVisibleCreatureIcons", PlayerFunctions::luaPlayerRefreshVisibleCreatureIcons);
 
 	Lua::registerMethod(L, "Player", "setInspectFriends", PlayerFunctions::luaPlayerSetInspectFriends);
+	Lua::registerMethod(L, "Player", "setCharacterInfoAccess", PlayerFunctions::luaPlayerSetCharacterInfoAccess);
+	Lua::registerMethod(L, "Player", "updateCharacterInfoAccess", PlayerFunctions::luaPlayerUpdateCharacterInfoAccess);
+	Lua::registerMethod(L, "Player", "hasCharacterInfoAccess", PlayerFunctions::luaPlayerHasCharacterInfoAccess);
 	Lua::registerMethod(L, "Player", "addAnimusMastery", PlayerFunctions::luaPlayerAddAnimusMastery);
 	Lua::registerMethod(L, "Player", "removeAnimusMastery", PlayerFunctions::luaPlayerRemoveAnimusMastery);
 	Lua::registerMethod(L, "Player", "hasAnimusMastery", PlayerFunctions::luaPlayerHasAnimusMastery);
@@ -5527,6 +5530,39 @@ int PlayerFunctions::luaPlayerRefreshVisibleCreatureIcons(lua_State* L) {
 
 	player->refreshVisibleCreatureIcons();
 	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetCharacterInfoAccess(lua_State* L) {
+	// player:setCharacterInfoAccess(guid, accountId, character, account, inspect): what this player may see of a character
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player) {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	player->setCharacterInfoAccess(
+		Lua::getNumber<uint32_t>(L, 2),
+		{ Lua::getNumber<uint32_t>(L, 3), Lua::getBoolean(L, 4), Lua::getBoolean(L, 5), Lua::getBoolean(L, 6) }
+	);
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerUpdateCharacterInfoAccess(lua_State* L) {
+	// player:updateCharacterInfoAccess(accountId, character, account, inspect): for the characters already given
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	Lua::pushBoolean(
+		L,
+		player && player->updateCharacterInfoAccess({ Lua::getNumber<uint32_t>(L, 2), Lua::getBoolean(L, 3), Lua::getBoolean(L, 4), Lua::getBoolean(L, 5) })
+	);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerHasCharacterInfoAccess(lua_State* L) {
+	// player:hasCharacterInfoAccess(accountId)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	Lua::pushBoolean(L, player && player->hasCharacterInfoAccess(Lua::getNumber<uint32_t>(L, 2)));
 	return 1;
 }
 

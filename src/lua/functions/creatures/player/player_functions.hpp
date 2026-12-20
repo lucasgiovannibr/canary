@@ -410,6 +410,9 @@ class PlayerFunctions {
 	static int luaPlayerRefreshVisibleCreatureIcons(lua_State* L);
 
 	static int luaPlayerSetInspectFriends(lua_State* L);
+	static int luaPlayerSetCharacterInfoAccess(lua_State* L);
+	static int luaPlayerUpdateCharacterInfoAccess(lua_State* L);
+	static int luaPlayerHasCharacterInfoAccess(lua_State* L);
 	static int luaPlayerAddAnimusMastery(lua_State* L);
 	static int luaPlayerRemoveAnimusMastery(lua_State* L);
 	static int luaPlayerHasAnimusMastery(lua_State* L);

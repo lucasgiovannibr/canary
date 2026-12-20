@@ -1209,16 +1209,17 @@ public:
 	void sendTutorial(uint8_t tutorialId) const;
 	void sendAddMarker(const Position &pos, uint8_t markType, const std::string &desc) const;
 	void sendItemInspection(uint16_t itemId, uint8_t itemCount, const std::shared_ptr<Item> &item, bool cyclopedia) const;
+	// target: another character whose data this one is allowed to see (getCharacterInfoAccess); none is this character
 	void sendCyclopediaCharacterNoData(CyclopediaCharacterInfoType_t characterInfoType, uint8_t errorCode) const;
-	void sendCyclopediaCharacterBaseInformation() const;
-	void sendCyclopediaCharacterGeneralStats() const;
+	void sendCyclopediaCharacterBaseInformation(const std::shared_ptr<Player> &target = nullptr) const;
+	void sendCyclopediaCharacterGeneralStats(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendCyclopediaCharacterRecentDeaths(uint16_t page, uint16_t pages, const std::vector<RecentDeathEntry> &entries) const;
 	void sendCyclopediaCharacterRecentPvPKills(uint16_t page, uint16_t pages, const std::vector<RecentPvPKillEntry> &entries) const;
-	void sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked) const;
+	void sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked, const std::shared_ptr<Player> &target = nullptr) const;
 	void sendCyclopediaCharacterItemSummary(const ItemsTierCountList &inventoryItems, const ItemsTierCountList &storeInboxItems, const StashItemList &stashItems, const ItemsTierCountList &depotBoxItems, const ItemsTierCountList &inboxItems) const;
-	void sendCyclopediaCharacterOutfitsMounts() const;
+	void sendCyclopediaCharacterOutfitsMounts(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendCyclopediaCharacterStoreSummary() const;
-	void sendCyclopediaCharacterInspection() const;
+	void sendCyclopediaCharacterInspection(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendCharacterInspection(const std::shared_ptr<Player> &target) const;
 	void sendInspectionState(const std::shared_ptr<Player> &target) const;
 	void sendSpellDataModification() const;
@@ -1233,14 +1234,28 @@ public:
 	bool m_inspectEveryone = false;
 	std::unordered_set<uint32_t> m_inspectAccounts;
 	uint8_t getInspectionState(const std::shared_ptr<Player> &target) const;
+
+	// characters of other people whose Cyclopedia page this one may open, by guid. data/libs/systems/friends.lua gives
+	// them with the friend list and the account search, and takes them back when the owner changes the settings
+	struct CharacterInfoAccess {
+		uint32_t accountId = 0;
+		bool character = false;
+		bool account = false;
+		bool inspect = false;
+	};
+	CharacterInfoAccess getCharacterInfoAccess(uint32_t guid) const;
+	void setCharacterInfoAccess(uint32_t guid, const CharacterInfoAccess &access);
+	bool updateCharacterInfoAccess(const CharacterInfoAccess &access);
+	bool hasCharacterInfoAccess(uint32_t accountId) const;
+	std::unordered_map<uint32_t, CharacterInfoAccess> m_characterInfoAccess;
 	bool m_allowAllInspect = false;
 	std::unordered_set<uint32_t> m_inspectAllowed;
 	std::unordered_set<uint32_t> m_inspectRequests;
-	void sendCyclopediaCharacterBadges() const;
+	void sendCyclopediaCharacterBadges(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendCyclopediaCharacterTitles() const;
-	void sendCyclopediaCharacterOffenceStats() const;
-	void sendCyclopediaCharacterDefenceStats() const;
-	void sendCyclopediaCharacterMiscStats() const;
+	void sendCyclopediaCharacterOffenceStats(const std::shared_ptr<Player> &target = nullptr) const;
+	void sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Player> &target = nullptr) const;
+	void sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendHighscoresNoData() const;
 	void sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer) const;
 	void addAsyncOngoingTask(uint64_t flags);

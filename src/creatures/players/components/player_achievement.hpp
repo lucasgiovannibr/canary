@@ -37,7 +37,7 @@ public:
 	void removePoints(uint16_t toRemovePoints) const;
 	[[nodiscard]] std::vector<std::pair<uint16_t, uint32_t>> getUnlockedAchievements() const;
 	void loadUnlockedAchievements();
-	void sendUnlockedSecretAchievements() const;
+	void sendUnlockedSecretAchievements(const std::shared_ptr<Player> &viewer) const;
 	const std::shared_ptr<KV> &getUnlockedKV();
 
 private:

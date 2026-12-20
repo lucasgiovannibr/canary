@@ -112,7 +112,7 @@ void PlayerAchievement::loadUnlockedAchievements() {
 	}
 }
 
-void PlayerAchievement::sendUnlockedSecretAchievements() const {
+void PlayerAchievement::sendUnlockedSecretAchievements(const std::shared_ptr<Player> &viewer) const {
 	std::vector<std::pair<Achievement, uint32_t>> achievementsUnlocked;
 	uint16_t unlockedSecret = 0;
 	for (const auto &[achievId, achievCreatedTime] : getUnlockedAchievements()) {
@@ -128,7 +128,7 @@ void PlayerAchievement::sendUnlockedSecretAchievements() const {
 		achievementsUnlocked.emplace_back(achievement, achievCreatedTime);
 	}
 
-	m_player.sendCyclopediaCharacterAchievements(unlockedSecret, achievementsUnlocked);
+	viewer->sendCyclopediaCharacterAchievements(unlockedSecret, achievementsUnlocked, m_player.getPlayer());
 }
 
 const std::shared_ptr<KV> &PlayerAchievement::getUnlockedKV() {

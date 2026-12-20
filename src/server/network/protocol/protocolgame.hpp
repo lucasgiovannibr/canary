@@ -352,7 +352,7 @@ private:
 	void sendForgeResult(ForgeAction_t actionType, uint16_t leftItemId, uint8_t leftTier, uint16_t rightItemId, uint8_t rightTier, bool success, uint8_t bonus, uint8_t coreCount, bool convergence);
 	void sendForgeHistory(uint8_t page);
 	void sendForgeSkillStats(NetworkMessage &msg) const;
-	double getForgeSkillStat(Slots_t slot, bool applyAmplification = true) const;
+	double getForgeSkillStat(const std::shared_ptr<Player> &target, Slots_t slot, bool applyAmplification = true) const;
 
 	void sendBosstiaryData();
 	void parseSendBosstiary();
@@ -406,23 +406,23 @@ private:
 	void sendAddMarker(const Position &pos, uint8_t markType, const std::string &desc);
 
 	void sendCyclopediaCharacterNoData(CyclopediaCharacterInfoType_t characterInfoType, uint8_t errorCode);
-	void sendCyclopediaCharacterBaseInformation();
-	void sendCyclopediaCharacterGeneralStats();
+	void sendCyclopediaCharacterBaseInformation(const std::shared_ptr<Player> &target = nullptr);
+	void sendCyclopediaCharacterGeneralStats(const std::shared_ptr<Player> &target = nullptr);
 	void sendCyclopediaCharacterRecentDeaths(uint16_t page, uint16_t pages, const std::vector<RecentDeathEntry> &entries);
 	void sendCyclopediaCharacterRecentPvPKills(uint16_t page, uint16_t pages, const std::vector<RecentPvPKillEntry> &entries);
-	void sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked);
+	void sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked, const std::shared_ptr<Player> &target = nullptr);
 	void sendCyclopediaCharacterItemSummary(const ItemsTierCountList &inventoryItems, const ItemsTierCountList &storeInboxItems, const StashItemList &stashItems, const ItemsTierCountList &depotBoxItems, const ItemsTierCountList &inboxItems);
-	void sendCyclopediaCharacterOutfitsMounts();
+	void sendCyclopediaCharacterOutfitsMounts(const std::shared_ptr<Player> &target = nullptr);
 	void sendCyclopediaCharacterStoreSummary();
-	void sendCyclopediaCharacterInspection();
+	void sendCyclopediaCharacterInspection(const std::shared_ptr<Player> &target = nullptr);
 	void AddCharacterInspection(NetworkMessage &msg, const std::shared_ptr<Player> &target);
 	void sendCharacterInspection(const std::shared_ptr<Player> &target);
 	void sendInspectionState(const std::shared_ptr<Player> &target);
-	void sendCyclopediaCharacterBadges();
+	void sendCyclopediaCharacterBadges(const std::shared_ptr<Player> &target = nullptr);
 	void sendCyclopediaCharacterTitles();
-	void sendCyclopediaCharacterOffenceStats();
-	void sendCyclopediaCharacterDefenceStats();
-	void sendCyclopediaCharacterMiscStats();
+	void sendCyclopediaCharacterOffenceStats(const std::shared_ptr<Player> &target = nullptr);
+	void sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Player> &target = nullptr);
+	void sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player> &target = nullptr);
 
 	void sendHousesInfo();
 	void parseCyclopediaHouseAuction(NetworkMessage &msg);

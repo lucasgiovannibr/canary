@@ -322,9 +322,33 @@ function FriendSystem.getSettings(accountId)
 	return settings
 end
 
+-- what viewerId may see of the characters of accountId: { showCharacterInfo, showAccountInfo, allowInspect }
+function FriendSystem.getAccess(accountId, viewerId)
+	if accountId == viewerId then
+		return { showCharacterInfo = true, showAccountInfo = true, allowInspect = true }
+	end
+	return FriendSystem.getSettings(accountId)[FriendSystem.getGroupOf(accountId, viewerId)]
+end
+
+-- the Cyclopedia page of a character can be opened (0xE5) by whoever received it in a list and is allowed to
+local function giveCharacterInfo(player, accountId, characterId, access)
+	player:setCharacterInfoAccess(characterId, accountId, access.showCharacterInfo, access.showAccountInfo, access.allowInspect)
+end
+
+-- the account changed its friends or its settings: the characters already listed to the others follow them
+function FriendSystem.refreshCharacterInfo(accountId)
+	for _, viewer in ipairs(Game.getPlayers()) do
+		if viewer:hasCharacterInfoAccess(accountId) then
+			local access = FriendSystem.getAccess(accountId, viewer:getAccountId())
+			viewer:updateCharacterInfoAccess(accountId, access.showCharacterInfo, access.showAccountInfo, access.allowInspect)
+		end
+	end
+end
+
 -- "Allow Inspect" of the friend groups: gives every online character of the account the accounts that may inspect it.
 -- The NoFriend box holds for everybody
 function FriendSystem.refreshInspection(accountId)
+	FriendSystem.refreshCharacterInfo(accountId)
 	local characters = onlinePlayersOfAccount(accountId)
 	if #characters == 0 then
 		return
@@ -452,6 +476,7 @@ function FriendSystem.sendFriendList(player)
 	msg:addU16(#list)
 	for _, entry in ipairs(list) do
 		addFriendCharacter(msg, entry.accountId, entry.main)
+		giveCharacterInfo(player, entry.accountId, entry.main.id, FriendSystem.getAccess(entry.accountId, accountId))
 		msg:addByte(entry.group)
 		-- ASSUMED(15.40): u32 +0x20 of FriendListEntry, unnamed in the QML: when the friendship began
 		msg:addU32(entry.since)
@@ -596,9 +621,9 @@ function FriendSystem.sendAccountSearch(player, name)
 
 	local viewerId = player:getAccountId()
 	local ownAccount = viewerId == found.accountId
-	local setting = FriendSystem.getSettings(found.accountId)[FriendSystem.getGroupOf(found.accountId, viewerId)]
-	local showAccountInfo = ownAccount or (setting.showAccountInfo and not hideAccount)
-	local showCharacterInfo = ownAccount or (setting.showCharacterInfo and not hideAccount)
+	local access = FriendSystem.getAccess(found.accountId, viewerId)
+	local showAccountInfo = ownAccount or (access.showAccountInfo and not hideAccount)
+	local showCharacterInfo = ownAccount or (access.showCharacterInfo and not hideAccount)
 
 	-- without "Show Character Info" only the main character and the searched one are listed
 	-- ASSUMED(15.40): which characters the official server leaves out
@@ -656,6 +681,11 @@ function FriendSystem.sendAccountSearch(player, name)
 		if index > 0xFF then
 			break
 		end
+		giveCharacterInfo(player, found.accountId, character.id, {
+			showCharacterInfo = showCharacterInfo,
+			showAccountInfo = showAccountInfo,
+			allowInspect = access.allowInspect,
+		})
 		msg:addU32(character.id)
 		msg:addString(character.name)
 		msg:addByte(boolByte(character.isMain))

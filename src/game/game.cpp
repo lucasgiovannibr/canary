@@ -10236,51 +10236,106 @@ void Game::playerFriendSystemAction(const std::shared_ptr<Player> &player, uint8
 	}
 }
 
+// A character of the friend list or of the account search. One that is not in game is read from the database and kept for
+// a minute, because the page asks for its data piece by piece; it is only read, never saved.
+std::shared_ptr<Player> Game::getCharacterInfoTarget(uint32_t guid) {
+	constexpr int64_t keepTime = 60 * 1000;
+	const int64_t now = OTSYS_TIME();
+	std::erase_if(m_characterInfoTargets, [now](const auto &entry) {
+		return entry.second.second < now;
+	});
+
+	if (const auto &online = getPlayerByGUID(guid)) {
+		m_characterInfoTargets.erase(guid);
+		return online;
+	}
+
+	if (const auto it = m_characterInfoTargets.find(guid); it != m_characterInfoTargets.end()) {
+		return it->second.first;
+	}
+
+	const auto &target = getPlayerByGUID(guid, true);
+	if (!target) {
+		return nullptr;
+	}
+
+	target->wheel().loadDBPlayerSlotPointsOnLogin();
+	target->wheel().loadRevealedGems();
+	target->wheel().loadActiveGems();
+	target->wheel().loadKVModGrades();
+	target->wheel().loadKVScrolls();
+	target->wheel().initializePlayerData();
+	target->weaponProficiency().load();
+	target->achiev().loadUnlockedAchievements();
+	target->badge().loadUnlockedBadges();
+	target->title().loadUnlockedTitles();
+	target->updateBaseSpeed();
+
+	m_characterInfoTargets[guid] = { target, now + keepTime };
+	return target;
+}
+
 void Game::playerCyclopediaCharacterInfo(const std::shared_ptr<Player> &player, uint32_t characterID, CyclopediaCharacterInfoType_t characterInfoType, uint16_t entriesPerPage, uint16_t page) {
 	uint32_t playerID = player->getID();
-	if (playerID != characterID) {
-		// For now allow viewing only our character since we don't have tournaments supported
-		player->sendCyclopediaCharacterNoData(characterInfoType, 2);
-		return;
+	std::shared_ptr<Player> target = player;
+	// the others come by guid, as the friend list and the account search (0x74) send them
+	if (characterID != playerID && characterID != player->getGUID()) {
+		// 1: no data available, 2: not allowed to see this character's data, 3: not allowed to inspect it
+		const auto access = player->getCharacterInfoAccess(characterID);
+		const bool ownerOnly = characterInfoType == CYCLOPEDIA_CHARACTERINFO_STORESUMMARY || characterInfoType == CYCLOPEDIA_CHARACTERINFO_TITLES || characterInfoType == CYCLOPEDIA_CHARACTERINFO_WHEEL;
+		if (!access.character || ownerOnly) {
+			player->sendCyclopediaCharacterNoData(characterInfoType, 2);
+			return;
+		}
+		if (characterInfoType == CYCLOPEDIA_CHARACTERINFO_INSPECTION && !access.inspect) {
+			player->sendCyclopediaCharacterNoData(characterInfoType, 3);
+			return;
+		}
+
+		target = getCharacterInfoTarget(characterID);
+		if (!target) {
+			player->sendCyclopediaCharacterNoData(characterInfoType, 1);
+			return;
+		}
 	}
 
 	switch (characterInfoType) {
 		case CYCLOPEDIA_CHARACTERINFO_BASEINFORMATION:
-			player->sendCyclopediaCharacterBaseInformation();
+			player->sendCyclopediaCharacterBaseInformation(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_GENERALSTATS:
-			player->sendCyclopediaCharacterGeneralStats();
+			player->sendCyclopediaCharacterGeneralStats(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_RECENTDEATHS:
-			player->cyclopedia().loadDeathHistory(page, entriesPerPage);
+			target->cyclopedia().loadDeathHistory(page, entriesPerPage, player);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_RECENTPVPKILLS:
-			player->cyclopedia().loadRecentKills(page, entriesPerPage);
+			target->cyclopedia().loadRecentKills(page, entriesPerPage, player);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_ACHIEVEMENTS:
-			player->achiev().sendUnlockedSecretAchievements();
+			target->achiev().sendUnlockedSecretAchievements(player);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_ITEMSUMMARY: {
-			const ItemsTierCountList &inventoryItems = player->getInventoryItemsId(true);
-			const ItemsTierCountList &storeInboxItems = player->getStoreInboxItemsId();
-			const StashItemList &stashItems = player->getStashItems();
-			const ItemsTierCountList &depotBoxItems = player->getDepotChestItemsId();
-			const ItemsTierCountList &inboxItems = player->getDepotInboxItemsId();
+			const ItemsTierCountList &inventoryItems = target->getInventoryItemsId(true);
+			const ItemsTierCountList &storeInboxItems = target->getStoreInboxItemsId();
+			const StashItemList &stashItems = target->getStashItems();
+			const ItemsTierCountList &depotBoxItems = target->getDepotChestItemsId();
+			const ItemsTierCountList &inboxItems = target->getDepotInboxItemsId();
 
 			player->sendCyclopediaCharacterItemSummary(inventoryItems, storeInboxItems, stashItems, depotBoxItems, inboxItems);
 			break;
 		}
 		case CYCLOPEDIA_CHARACTERINFO_OUTFITSMOUNTS:
-			player->sendCyclopediaCharacterOutfitsMounts();
+			player->sendCyclopediaCharacterOutfitsMounts(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_STORESUMMARY:
 			player->sendCyclopediaCharacterStoreSummary();
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_INSPECTION:
-			player->sendCyclopediaCharacterInspection();
+			player->sendCyclopediaCharacterInspection(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_BADGES:
-			player->sendCyclopediaCharacterBadges();
+			player->sendCyclopediaCharacterBadges(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_TITLES:
 			player->sendCyclopediaCharacterTitles();
@@ -10289,13 +10344,13 @@ void Game::playerCyclopediaCharacterInfo(const std::shared_ptr<Player> &player, 
 			playerOpenWheel(playerID, characterID);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_OFFENCESTATS:
-			player->sendCyclopediaCharacterOffenceStats();
+			player->sendCyclopediaCharacterOffenceStats(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_DEFENCESTATS:
-			player->sendCyclopediaCharacterDefenceStats();
+			player->sendCyclopediaCharacterDefenceStats(target);
 			break;
 		case CYCLOPEDIA_CHARACTERINFO_MISCSTATS:
-			player->sendCyclopediaCharacterMiscStats();
+			player->sendCyclopediaCharacterMiscStats(target);
 			break;
 		default:
 			player->sendCyclopediaCharacterNoData(characterInfoType, 1);

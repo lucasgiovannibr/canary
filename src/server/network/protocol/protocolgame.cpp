@@ -477,7 +477,7 @@ namespace {
 	 * @param[in] msg The network message to which the calculated skill values will be added.
 	 * @param[in] skill The specific skill to calculate (e.g., Life Leech, Mana Leech, Critical Hit Damage, etc.).
 	 */
-	void addCyclopediaSkills(std::shared_ptr<Player> &player, NetworkMessage &msg, skills_t skill, const SkillsEquipment &skillEquipment) {
+	void addCyclopediaSkills(const std::shared_ptr<Player> &player, NetworkMessage &msg, skills_t skill, const SkillsEquipment &skillEquipment) {
 		const auto skillTotal = player->getSkillLevel(skill);
 
 		double skillWheel = 0.0;
@@ -503,7 +503,7 @@ namespace {
 		msg.addDouble(skillEvent);
 	}
 
-	void addCyclopediaCriticalSkill(std::shared_ptr<Player> &player, NetworkMessage &msg, skills_t skill, const SkillsEquipment &skillEquipment) {
+	void addCyclopediaCriticalSkill(const std::shared_ptr<Player> &player, NetworkMessage &msg, skills_t skill, const SkillsEquipment &skillEquipment) {
 		const auto &playerBaseCritical = player->getBaseCritical();
 
 		double concoctionCritical = 0.0;
@@ -5148,29 +5148,33 @@ void ProtocolGame::sendCyclopediaCharacterNoData(CyclopediaCharacterInfoType_t c
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterBaseInformation() {
+void ProtocolGame::sendCyclopediaCharacterBaseInformation(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_BASEINFORMATION);
 	msg.addByte(0x00);
-	msg.addString(player->getName());
-	msg.addString(player->getVocation()->getVocName());
-	msg.add<uint16_t>(player->getLevel());
-	AddOutfit(msg, player->getDefaultOutfit(), false);
+	msg.addString(subject->getName());
+	msg.addString(subject->getVocation()->getVocName());
+	msg.add<uint16_t>(subject->getLevel());
+	AddOutfit(msg, subject->getDefaultOutfit(), false);
 
-	msg.addByte(0x01); // Store summary & Character titles
-	msg.addString(player->title().getCurrentTitleName()); // character title
+	msg.addByte(subject == player ? 0x01 : 0x00); // own character: shows the store summary and the character titles
+	msg.addString(subject->title().getCurrentTitleName()); // character title
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterGeneralStats() {
+void ProtocolGame::sendCyclopediaCharacterGeneralStats(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
@@ -5181,53 +5185,53 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats() {
 	// 3: You are not allowed to inspect this character.
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	msg.add<uint64_t>(player->getExperience());
-	msg.add<uint16_t>(player->getLevel());
-	const auto levelPercent = std::min<uint16_t>(static_cast<uint16_t>(player->getLevelPercent() * 100), 10000);
+	msg.add<uint64_t>(subject->getExperience());
+	msg.add<uint16_t>(subject->getLevel());
+	const auto levelPercent = std::min<uint16_t>(static_cast<uint16_t>(subject->getLevelPercent() * 100), 10000);
 	msg.add<uint16_t>(levelPercent);
-	msg.add<uint16_t>(player->getBaseXpGain()); // BaseXPGainRate
-	msg.add<uint16_t>(player->getDisplayGrindingXpBoost()); // LowLevelBonus
-	msg.add<uint16_t>(player->getDisplayXpBoostPercent()); // XPBoost
-	msg.add<uint16_t>(player->getStaminaXpBoost()); // StaminaMultiplier(100=x1.0)
-	msg.add<uint16_t>(player->getXpBoostTime()); // xpBoostRemainingTime
-	msg.addByte(player->getXpBoostTime() > 0 ? 0x00 : 0x01); // canBuyXpBoost
-	msg.add<uint32_t>(std::min<int32_t>(player->getHealth(), std::numeric_limits<uint16_t>::max()));
-	msg.add<uint32_t>(std::min<int32_t>(player->getMaxHealth(), std::numeric_limits<uint16_t>::max()));
-	msg.add<uint32_t>(std::min<int32_t>(player->getMana(), std::numeric_limits<uint16_t>::max()));
-	msg.add<uint32_t>(std::min<int32_t>(player->getMaxMana(), std::numeric_limits<uint16_t>::max()));
-	msg.addByte(player->getSoul());
-	msg.add<uint16_t>(player->getStaminaMinutes());
+	msg.add<uint16_t>(subject->getBaseXpGain()); // BaseXPGainRate
+	msg.add<uint16_t>(subject->getDisplayGrindingXpBoost()); // LowLevelBonus
+	msg.add<uint16_t>(subject->getDisplayXpBoostPercent()); // XPBoost
+	msg.add<uint16_t>(subject->getStaminaXpBoost()); // StaminaMultiplier(100=x1.0)
+	msg.add<uint16_t>(subject->getXpBoostTime()); // xpBoostRemainingTime
+	msg.addByte(subject->getXpBoostTime() > 0 ? 0x00 : 0x01); // canBuyXpBoost
+	msg.add<uint32_t>(std::min<int32_t>(subject->getHealth(), std::numeric_limits<uint16_t>::max()));
+	msg.add<uint32_t>(std::min<int32_t>(subject->getMaxHealth(), std::numeric_limits<uint16_t>::max()));
+	msg.add<uint32_t>(std::min<int32_t>(subject->getMana(), std::numeric_limits<uint16_t>::max()));
+	msg.add<uint32_t>(std::min<int32_t>(subject->getMaxMana(), std::numeric_limits<uint16_t>::max()));
+	msg.addByte(subject->getSoul());
+	msg.add<uint16_t>(subject->getStaminaMinutes());
 
-	std::shared_ptr<Condition> condition = player->getCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT);
+	std::shared_ptr<Condition> condition = subject->getCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT);
 	msg.add<uint16_t>(condition ? condition->getTicks() / 1000 : 0x00);
-	msg.add<uint16_t>(player->getOfflineTrainingTime() / 60 / 1000);
-	msg.add<uint16_t>(player->getSpeed());
-	msg.add<uint16_t>(player->getBaseSpeed());
-	msg.add<uint32_t>(player->getCapacity());
-	msg.add<uint32_t>(player->getBaseCapacity());
-	msg.add<uint32_t>(player->hasFlag(PlayerFlags_t::HasInfiniteCapacity) ? 1000000 : player->getFreeCapacity());
+	msg.add<uint16_t>(subject->getOfflineTrainingTime() / 60 / 1000);
+	msg.add<uint16_t>(subject->getSpeed());
+	msg.add<uint16_t>(subject->getBaseSpeed());
+	msg.add<uint32_t>(subject->getCapacity());
+	msg.add<uint32_t>(subject->getBaseCapacity());
+	msg.add<uint32_t>(subject->hasFlag(PlayerFlags_t::HasInfiniteCapacity) ? 1000000 : subject->getFreeCapacity());
 	msg.addByte(8);
 	msg.addByte(1);
-	msg.add<uint16_t>(player->getMagicLevel());
-	msg.add<uint16_t>(player->getBaseMagicLevel());
-	msg.add<uint16_t>(player->getLoyaltyMagicLevel());
-	msg.add<uint16_t>(player->getMagicLevelPercent() * 100);
+	msg.add<uint16_t>(subject->getMagicLevel());
+	msg.add<uint16_t>(subject->getBaseMagicLevel());
+	msg.add<uint16_t>(subject->getLoyaltyMagicLevel());
+	msg.add<uint16_t>(subject->getMagicLevelPercent() * 100);
 
 	for (uint8_t i = SKILL_FIRST; i < SKILL_CRITICAL_HIT_CHANCE; ++i) {
 		static const uint8_t HardcodedSkillIds[] = { 11, 9, 8, 10, 7, 6, 13 };
 		const auto skill = static_cast<skills_t>(i);
 		msg.addByte(HardcodedSkillIds[i]);
-		msg.add<uint16_t>(std::min<int32_t>(player->getSkillLevel(skill), std::numeric_limits<uint16_t>::max()));
-		msg.add<uint16_t>(player->getBaseSkill(skill));
-		msg.add<uint16_t>(player->getLoyaltySkill(skill));
-		msg.add<uint16_t>(player->getSkillPercent(skill) * 100);
+		msg.add<uint16_t>(std::min<int32_t>(subject->getSkillLevel(skill), std::numeric_limits<uint16_t>::max()));
+		msg.add<uint16_t>(subject->getBaseSkill(skill));
+		msg.add<uint16_t>(subject->getLoyaltySkill(skill));
+		msg.add<uint16_t>(subject->getSkillPercent(skill) * 100);
 	}
 
 	auto bufferPosition = msg.getBufferPosition();
 	msg.skipBytes(1);
 	uint8_t total = 0;
 	for (size_t i = 0; i < COMBAT_COUNT; i++) {
-		auto specializedMagicLevel = player->getSpecializedMagicLevel(indexToCombatType(i));
+		auto specializedMagicLevel = subject->getSpecializedMagicLevel(indexToCombatType(i));
 		if (specializedMagicLevel > 0) {
 			++total;
 			msg.addByte(getCipbiaElement(indexToCombatType(i)));
@@ -5286,16 +5290,18 @@ void ProtocolGame::sendCyclopediaCharacterRecentPvPKills(uint16_t page, uint16_t
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked) {
+void ProtocolGame::sendCyclopediaCharacterAchievements(uint16_t secretsUnlocked, const std::vector<std::pair<Achievement, uint32_t>> &achievementsUnlocked, const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_ACHIEVEMENTS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
-	msg.add<uint16_t>(player->achiev().getPoints());
+	msg.add<uint16_t>(subject->achiev().getPoints());
 	msg.add<uint16_t>(secretsUnlocked);
 	msg.add<uint16_t>(static_cast<uint16_t>(achievementsUnlocked.size()));
 	for (const auto &[achievement, addedTimestamp] : achievementsUnlocked) {
@@ -5377,25 +5383,27 @@ void ProtocolGame::sendCyclopediaCharacterItemSummary(const ItemsTierCountList &
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterOutfitsMounts() {
+void ProtocolGame::sendCyclopediaCharacterOutfitsMounts(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_OUTFITSMOUNTS);
 	msg.addByte(0x00);
-	Outfit_t currentOutfit = player->getDefaultOutfit();
+	Outfit_t currentOutfit = subject->getDefaultOutfit();
 
 	uint16_t outfitSize = 0;
 	auto startOutfits = msg.getBufferPosition();
 	msg.skipBytes(2);
 
-	const auto outfits = Outfits::getInstance().getOutfits(player->getSex());
+	const auto outfits = Outfits::getInstance().getOutfits(subject->getSex());
 	for (const auto &outfit : outfits) {
 		uint8_t addons;
-		if (!player->getOutfitAddons(outfit, addons)) {
+		if (!subject->getOutfitAddons(outfit, addons)) {
 			continue;
 		}
 		const std::string from = outfit->from;
@@ -5429,7 +5437,7 @@ void ProtocolGame::sendCyclopediaCharacterOutfitsMounts() {
 	msg.skipBytes(2);
 	for (const auto &mount : g_game().mounts->getMounts()) {
 		const std::string type = mount->type;
-		if (player->hasMount(mount)) {
+		if (subject->hasMount(mount)) {
 			++mountSize;
 
 			msg.add<uint16_t>(mount->clientId);
@@ -5454,10 +5462,10 @@ void ProtocolGame::sendCyclopediaCharacterOutfitsMounts() {
 	uint16_t familiarsSize = 0;
 	auto startFamiliars = msg.getBufferPosition();
 	msg.skipBytes(2);
-	const auto familiars = Familiars::getInstance().getFamiliars(player->getVocationId());
+	const auto familiars = Familiars::getInstance().getFamiliars(subject->getVocationId());
 	for (const auto &familiar : familiars) {
 		const std::string type = familiar->type;
-		if (!player->getFamiliar(familiar)) {
+		if (!subject->getFamiliar(familiar)) {
 			continue;
 		}
 		++familiarsSize;
@@ -5559,16 +5567,18 @@ void ProtocolGame::sendCyclopediaCharacterStoreSummary() {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterInspection() {
+void ProtocolGame::sendCyclopediaCharacterInspection(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_INSPECTION);
 	msg.addByte(0x00);
-	AddCharacterInspection(msg, player);
+	AddCharacterInspection(msg, subject);
 	writeToOutputBuffer(msg);
 }
 
@@ -5731,28 +5741,45 @@ void ProtocolGame::sendInspectionState(const std::shared_ptr<Player> &target) {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterBadges() {
+void ProtocolGame::sendCyclopediaCharacterBadges(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_BADGES);
 	msg.addByte(0x00);
-	msg.addByte(0x01); // ShowAccountInformation, if 0x01 will show IsOnline, IsPremium, character title, badges
+	const bool showAccount = subject == player || player->getCharacterInfoAccess(subject->getGUID()).account;
+	msg.addByte(showAccount ? 0x01 : 0x00); // ShowAccountInformation, if 0x01 will show IsOnline, IsPremium, character title, badges
+	if (!showAccount) {
+		writeToOutputBuffer(msg);
+		return;
+	}
 
-	const auto loggedPlayer = g_game().getPlayerByName(player->getName());
+	// the badges the owner hid in the Social dialog are not for the others
+	std::unordered_set<uint32_t> hiddenBadges;
+	if (subject != player) {
+		if (auto result = g_database().storeQuery(fmt::format("SELECT `badge_id` FROM `account_badge_visibility` WHERE `account_id` = {} AND `visible` = 0", subject->getAccountId()))) {
+			do {
+				hiddenBadges.insert(result->getNumber<uint32_t>("badge_id"));
+			} while (result->next());
+		}
+	}
+
+	const auto loggedPlayer = g_game().getPlayerByName(subject->getName());
 	msg.addByte(loggedPlayer ? 0x01 : 0x00); // IsOnline
-	msg.addByte(player->isPremium() ? 0x01 : 0x00); // IsPremium (GOD has always 'Premium')
+	msg.addByte(subject->isPremium() ? 0x01 : 0x00); // IsPremium (GOD has always 'Premium')
 	// Character loyalty title
-	msg.addString(player->getLoyaltyTitle());
+	msg.addString(subject->getLoyaltyTitle());
 
 	uint8_t badgesSize = 0;
 	auto badgesSizePosition = msg.getBufferPosition();
 	msg.skipBytes(1);
 	for (const auto &badge : g_game().getBadges()) {
-		if (player->badge().hasBadge(badge.m_id)) {
+		if (subject->badge().hasBadge(badge.m_id) && !hiddenBadges.contains(badge.m_id)) {
 			msg.add<uint32_t>(badge.m_id);
 			msg.addString(badge.m_name);
 			badgesSize++;
@@ -5791,27 +5818,29 @@ void ProtocolGame::sendCyclopediaCharacterTitles() {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
+void ProtocolGame::sendCyclopediaCharacterOffenceStats(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_OFFENCESTATS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	const auto &skilsEquipment = player->getSkillsEquipment();
+	const auto &skilsEquipment = subject->getSkillsEquipment();
 
-	addCyclopediaCriticalSkill(player, msg, SKILL_CRITICAL_HIT_CHANCE, skilsEquipment[SKILL_CRITICAL_HIT_CHANCE]);
-	addCyclopediaCriticalSkill(player, msg, SKILL_CRITICAL_HIT_DAMAGE, skilsEquipment[SKILL_CRITICAL_HIT_DAMAGE]);
+	addCyclopediaCriticalSkill(subject, msg, SKILL_CRITICAL_HIT_CHANCE, skilsEquipment[SKILL_CRITICAL_HIT_CHANCE]);
+	addCyclopediaCriticalSkill(subject, msg, SKILL_CRITICAL_HIT_DAMAGE, skilsEquipment[SKILL_CRITICAL_HIT_DAMAGE]);
 
-	addCyclopediaSkills(player, msg, SKILL_LIFE_LEECH_AMOUNT, skilsEquipment[SKILL_LIFE_LEECH_AMOUNT]);
-	addCyclopediaSkills(player, msg, SKILL_MANA_LEECH_AMOUNT, skilsEquipment[SKILL_MANA_LEECH_AMOUNT]);
+	addCyclopediaSkills(subject, msg, SKILL_LIFE_LEECH_AMOUNT, skilsEquipment[SKILL_LIFE_LEECH_AMOUNT]);
+	addCyclopediaSkills(subject, msg, SKILL_MANA_LEECH_AMOUNT, skilsEquipment[SKILL_MANA_LEECH_AMOUNT]);
 
-	const double onslaughtForge = getForgeSkillStat(CONST_SLOT_LEFT);
-	const double onslaughtEquipment = getForgeSkillStat(CONST_SLOT_LEFT, false);
-	const double onslaughtReward = player->getRewardMonthBonus("onslaught") / 100.;
+	const double onslaughtForge = getForgeSkillStat(subject, CONST_SLOT_LEFT);
+	const double onslaughtEquipment = getForgeSkillStat(subject, CONST_SLOT_LEFT, false);
+	const double onslaughtReward = subject->getRewardMonthBonus("onslaught") / 100.;
 	msg.addDouble(onslaughtForge + onslaughtReward); // Onslaught Total
 	msg.addDouble(onslaughtEquipment);
 	msg.addDouble(onslaughtForge - onslaughtEquipment);
@@ -5820,20 +5849,20 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	// ASSUMED(15.40): its place inside the group; sent last.
 	msg.addDouble(onslaughtReward);
 
-	msg.addDouble(player->getCleavePercent() / 100.);
+	msg.addDouble(subject->getCleavePercent() / 100.);
 
 	// Perfect shot range (12.70)
 	for (uint8_t range = 1; range <= 7; range++) {
-		msg.add<uint16_t>(static_cast<uint16_t>(player->getPerfectShotDamage(range)));
+		msg.add<uint16_t>(static_cast<uint16_t>(subject->getPerfectShotDamage(range)));
 	}
 
-	const auto flatBonus = player->calculateFlatDamageHealing();
+	const auto flatBonus = subject->calculateFlatDamageHealing();
 	uint16_t flatDamageHealingUnknown = 0;
 	msg.add<uint16_t>(flatBonus); // Flat Damage and Healing Total
 	msg.add<uint16_t>(flatBonus);
 	msg.add<uint16_t>(flatDamageHealingUnknown);
 
-	const auto &weapon = player->getWeapon();
+	const auto &weapon = subject->getWeapon();
 	if (weapon) {
 		const ItemType &it = Item::items[weapon->getID()];
 		if (it.weaponType == WEAPON_WAND) {
@@ -5849,23 +5878,23 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 			msg.addByte(0x00);
 		} else if (it.weaponType == WEAPON_DISTANCE || it.weaponType == WEAPON_AMMO || it.weaponType == WEAPON_MISSILE) {
 			int32_t physicalAttack = std::max<int32_t>(0, weapon->getAttack());
-			physicalAttack += player->weaponProficiency().getStat(WeaponProficiencyBonus_t::ATTACK_DAMAGE);
+			physicalAttack += subject->weaponProficiency().getStat(WeaponProficiencyBonus_t::ATTACK_DAMAGE);
 			int32_t elementalAttack = 0;
 			if (it.abilities && it.abilities->elementType != COMBAT_NONE) {
 				elementalAttack = std::max<int32_t>(0, it.abilities->elementDamage);
 			}
 			int32_t attackValue = physicalAttack + elementalAttack;
 			if (it.weaponType == WEAPON_AMMO) {
-				std::shared_ptr<Item> weaponItem = player->getWeapon(true);
+				std::shared_ptr<Item> weaponItem = subject->getWeapon(true);
 				if (weaponItem) {
 					attackValue += weaponItem->getAttack();
 				}
 			}
 
-			int32_t distanceValue = player->getSkillLevel(SKILL_DISTANCE);
-			int32_t attackSkill = player->getDistanceAttackSkill(distanceValue, attackValue);
-			const auto attackRawTotal = player->attackRawTotal(flatBonus, attackValue, distanceValue);
-			const auto attackTotal = player->attackTotal(flatBonus, attackValue, distanceValue);
+			int32_t distanceValue = subject->getSkillLevel(SKILL_DISTANCE);
+			int32_t attackSkill = subject->getDistanceAttackSkill(distanceValue, attackValue);
+			const auto attackRawTotal = subject->attackRawTotal(flatBonus, attackValue, distanceValue);
+			const auto attackTotal = subject->attackTotal(flatBonus, attackValue, distanceValue);
 
 			msg.add<uint16_t>(attackTotal);
 			msg.add<uint16_t>(flatBonus);
@@ -5884,10 +5913,10 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 				}
 				msg.addByte(getCipbiaElement(it.abilities->elementType));
 			} else {
-				handleImbuementDamage(msg, player);
+				handleImbuementDamage(msg, subject);
 			}
 
-			const auto distanceAccuracy = player->getDamageAccuracy(it);
+			const auto distanceAccuracy = subject->getDamageAccuracy(it);
 			const auto distanceAccuracySize = distanceAccuracy.size();
 			msg.addByte(distanceAccuracy.size());
 			for (uint8_t i = 0; i < distanceAccuracySize; ++i) {
@@ -5896,17 +5925,17 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 			}
 		} else {
 			int32_t physicalAttack = std::max<int32_t>(0, weapon->getAttack());
-			physicalAttack += player->weaponProficiency().getStat(WeaponProficiencyBonus_t::ATTACK_DAMAGE);
+			physicalAttack += subject->weaponProficiency().getStat(WeaponProficiencyBonus_t::ATTACK_DAMAGE);
 			int32_t elementalAttack = 0;
 			if (it.abilities && it.abilities->elementType != COMBAT_NONE) {
 				elementalAttack = std::max<int32_t>(0, it.abilities->elementDamage);
 			}
 			int32_t weaponAttack = physicalAttack + elementalAttack;
-			int32_t weaponSkill = player->getWeaponSkill(weapon);
-			int32_t attackSkill = player->getAttackSkill(weapon);
-			uint8_t skillId = player->getWeaponSkillId(weapon);
-			const auto attackRawTotal = player->attackRawTotal(flatBonus, weaponAttack, weaponSkill);
-			const auto attackTotal = player->attackTotal(flatBonus, weaponAttack, weaponSkill);
+			int32_t weaponSkill = subject->getWeaponSkill(weapon);
+			int32_t attackSkill = subject->getAttackSkill(weapon);
+			uint8_t skillId = subject->getWeaponSkillId(weapon);
+			const auto attackRawTotal = subject->attackRawTotal(flatBonus, weaponAttack, weaponSkill);
+			const auto attackTotal = subject->attackTotal(flatBonus, weaponAttack, weaponSkill);
 
 			msg.add<uint16_t>(attackTotal);
 			msg.add<uint16_t>(flatBonus);
@@ -5925,16 +5954,16 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 				}
 				msg.addByte(getCipbiaElement(it.abilities->elementType));
 			} else {
-				handleImbuementDamage(msg, player);
+				handleImbuementDamage(msg, subject);
 			}
 			msg.addByte(0x00);
 		}
 	} else {
 		uint16_t attackValue = 7;
-		int32_t fistValue = player->getSkillLevel(SKILL_FIST);
-		int32_t attackSkill = player->getDistanceAttackSkill(fistValue, attackValue);
-		const auto attackRawTotal = player->attackRawTotal(flatBonus, attackValue, fistValue);
-		const auto attackTotal = player->attackTotal(flatBonus, attackValue, fistValue);
+		int32_t fistValue = subject->getSkillLevel(SKILL_FIST);
+		int32_t attackSkill = subject->getDistanceAttackSkill(fistValue, attackValue);
+		const auto attackRawTotal = subject->attackRawTotal(flatBonus, attackValue, fistValue);
+		const auto attackTotal = subject->attackTotal(flatBonus, attackValue, fistValue);
 
 		msg.add<uint16_t>(attackTotal);
 		msg.add<uint16_t>(flatBonus);
@@ -5949,19 +5978,19 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 		msg.addByte(0x00);
 	}
 
-	msg.addDouble(player->weaponProficiency().getPowerfulFoeDamage()); // Influenced/Bosses damage
+	msg.addDouble(subject->weaponProficiency().getPowerfulFoeDamage()); // Influenced/Bosses damage
 
-	const auto &runesCritical = player->weaponProficiency().getRunesCritical();
-	const auto &autoAttackCritical = player->weaponProficiency().getAutoAttackCritical();
+	const auto &runesCritical = subject->weaponProficiency().getRunesCritical();
+	const auto &autoAttackCritical = subject->weaponProficiency().getAutoAttackCritical();
 
-	const auto &bestiariesDamage = player->weaponProficiency().getActiveBestiariesDamage();
+	const auto &bestiariesDamage = subject->weaponProficiency().getActiveBestiariesDamage();
 	msg.add<uint16_t>(bestiariesDamage.size()); // Bestiary Damage size
 	for (const auto &[name, amount] : bestiariesDamage) {
 		msg.addString(name); // Bestiary category name
 		msg.addDouble(amount); // Amount
 	}
 
-	const auto &elementalCriticalChanceOpt = player->weaponProficiency().getActiveElementalCriticalType(WeaponProficiencyBonus_t::ELEMENTAL_HIT_CHANCE);
+	const auto &elementalCriticalChanceOpt = subject->weaponProficiency().getActiveElementalCriticalType(WeaponProficiencyBonus_t::ELEMENTAL_HIT_CHANCE);
 	msg.addByte(elementalCriticalChanceOpt.has_value()); // Has Element Critical Chance
 	if (elementalCriticalChanceOpt.has_value()) {
 		msg.addByte(elementalCriticalChanceOpt.value().first); // Element Critical Chance Element ID
@@ -5971,7 +6000,7 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	msg.addDouble(runesCritical.chance); // Offensive Runes Critical Chance
 	msg.addDouble(autoAttackCritical.chance); // Auto Attack Critical Chance
 
-	const auto &elementalCriticalDamageOpt = player->weaponProficiency().getActiveElementalCriticalType(WeaponProficiencyBonus_t::ELEMENTAL_CRITICAL_EXTRA_DAMAGE);
+	const auto &elementalCriticalDamageOpt = subject->weaponProficiency().getActiveElementalCriticalType(WeaponProficiencyBonus_t::ELEMENTAL_CRITICAL_EXTRA_DAMAGE);
 	msg.addByte(elementalCriticalDamageOpt.has_value()); // Has Element Critical Damage
 	if (elementalCriticalDamageOpt.has_value()) {
 		msg.addByte(elementalCriticalDamageOpt.value().first); // Element Critical Damage Element ID
@@ -5981,10 +6010,10 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	msg.addDouble(runesCritical.damage); // Offensive Runes Critical Damage
 	msg.addDouble(autoAttackCritical.damage); // Auto Attack Critical Damage
 
-	msg.add<uint16_t>(player->weaponProficiency().getStat(WeaponProficiencyBonus_t::LIFE_GAIN_ON_HIT)); // Life Gain on Hit
-	msg.add<uint16_t>(player->weaponProficiency().getStat(WeaponProficiencyBonus_t::MANA_GAIN_ON_HIT)); // Mana Gain on Hit
-	msg.add<uint16_t>(player->weaponProficiency().getStat(WeaponProficiencyBonus_t::LIFE_GAIN_ON_KILL)); // Life Gain on Kill
-	msg.add<uint16_t>(player->weaponProficiency().getStat(WeaponProficiencyBonus_t::MANA_GAIN_ON_KILL)); // Mana Gain on Kill
+	msg.add<uint16_t>(subject->weaponProficiency().getStat(WeaponProficiencyBonus_t::LIFE_GAIN_ON_HIT)); // Life Gain on Hit
+	msg.add<uint16_t>(subject->weaponProficiency().getStat(WeaponProficiencyBonus_t::MANA_GAIN_ON_HIT)); // Mana Gain on Hit
+	msg.add<uint16_t>(subject->weaponProficiency().getStat(WeaponProficiencyBonus_t::LIFE_GAIN_ON_KILL)); // Life Gain on Kill
+	msg.add<uint16_t>(subject->weaponProficiency().getStat(WeaponProficiencyBonus_t::MANA_GAIN_ON_KILL)); // Mana Gain on Kill
 
 	skills_t skill = SKILL_NONE;
 	if (weapon) {
@@ -6009,11 +6038,11 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 		}
 	}
 
-	const auto &skillPercentage = player->weaponProficiency().getSkillPercentage(skill);
+	const auto &skillPercentage = subject->weaponProficiency().getSkillPercentage(skill);
 
 	double playerSkill = 0.0;
 	if (skillPercentage.skill != SKILL_NONE) {
-		playerSkill = skillPercentage.skill == SKILL_MAGLEVEL ? player->getMagicLevel() : player->getSkillLevel(skillPercentage.skill);
+		playerSkill = skillPercentage.skill == SKILL_MAGLEVEL ? subject->getMagicLevel() : subject->getSkillLevel(skillPercentage.skill);
 	}
 
 	bool hasAutoAttackSkill = skillPercentage.skill != SKILL_NONE && skillPercentage.autoAttack;
@@ -6048,47 +6077,49 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
+void ProtocolGame::sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_DEFENCESTATS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	const double dodgeReward = player->getRewardMonthBonus("ruse") / 100.;
-	const double dodgeTotal = getForgeSkillStat(CONST_SLOT_ARMOR) + player->wheel().getStat(WheelStat_t::DODGE) + dodgeReward;
+	const double dodgeReward = subject->getRewardMonthBonus("ruse") / 100.;
+	const double dodgeTotal = getForgeSkillStat(subject, CONST_SLOT_ARMOR) + subject->wheel().getStat(WheelStat_t::DODGE) + dodgeReward;
 	msg.addDouble(dodgeTotal);
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR, false));
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR) - getForgeSkillStat(CONST_SLOT_ARMOR, false));
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_ARMOR, false));
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_ARMOR) - getForgeSkillStat(subject, CONST_SLOT_ARMOR, false));
 	msg.addDouble(0.00);
-	msg.addDouble(player->wheel().getStat(WheelStat_t::DODGE));
+	msg.addDouble(subject->wheel().getStat(WheelStat_t::DODGE));
 	msg.addDouble(dodgeReward); // 15.40: Reward of the Month bonus, ASSUMED(15.40) place (last of the group)
 
-	msg.add<uint32_t>(player->getMagicShieldCapacityFlat() * (1 + player->getMagicShieldCapacityPercent()));
-	msg.add<uint16_t>(static_cast<uint16_t>(player->getMagicShieldCapacityFlat())); // Direct bonus
-	msg.addDouble(player->getMagicShieldCapacityPercent()); // Percentage bonus
+	msg.add<uint32_t>(subject->getMagicShieldCapacityFlat() * (1 + subject->getMagicShieldCapacityPercent()));
+	msg.add<uint16_t>(static_cast<uint16_t>(subject->getMagicShieldCapacityFlat())); // Direct bonus
+	msg.addDouble(subject->getMagicShieldCapacityPercent()); // Percentage bonus
 
-	msg.add<uint16_t>(static_cast<uint16_t>(player->getReflectFlat(COMBAT_PHYSICALDAMAGE)));
+	msg.add<uint16_t>(static_cast<uint16_t>(subject->getReflectFlat(COMBAT_PHYSICALDAMAGE)));
 
-	msg.add<uint16_t>(player->getArmor());
-	msg.add<uint16_t>(player->getMantra());
+	msg.add<uint16_t>(subject->getArmor());
+	msg.add<uint16_t>(subject->getMantra());
 
-	const auto shieldingSkill = player->getSkillLevel(SKILL_SHIELD);
-	const uint16_t defenseWheel = player->wheel().getMajorStatConditional("Combat Mastery", WheelMajor_t::DEFENSE);
-	msg.add<uint16_t>(player->getDefense(true));
-	msg.add<uint16_t>(player->getDefenseEquipment());
+	const auto shieldingSkill = subject->getSkillLevel(SKILL_SHIELD);
+	const uint16_t defenseWheel = subject->wheel().getMajorStatConditional("Combat Mastery", WheelMajor_t::DEFENSE);
+	msg.add<uint16_t>(subject->getDefense(true));
+	msg.add<uint16_t>(subject->getDefenseEquipment());
 	msg.addByte(0x06);
 	msg.add<uint16_t>(shieldingSkill);
 	msg.add<uint16_t>(defenseWheel);
 
-	const auto wheelMultiplier = player->wheel().getMitigationMultiplier();
-	msg.addDouble(player->getMitigation() / 100.);
+	const auto wheelMultiplier = subject->wheel().getMitigationMultiplier();
+	msg.addDouble(subject->getMitigation() / 100.);
 	msg.addDouble(0.0);
-	msg.addDouble(player->getDefenseEquipment() / 10000.);
-	msg.addDouble(player->getSkillLevel(SKILL_SHIELD) * player->getVocation()->mitigationFactor / 10000.);
+	msg.addDouble(subject->getDefenseEquipment() / 10000.);
+	msg.addDouble(subject->getSkillLevel(SKILL_SHIELD) * subject->getVocation()->mitigationFactor / 10000.);
 	msg.addDouble(wheelMultiplier / 100.);
 
 	// Store the "combats" to increase in absorb values function and send to client later
@@ -6097,7 +6128,7 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
 	msg.skipBytes(1);
 
 	// Calculate and parse the combat absorbs values
-	calculateAbsorbValues(player, msg, combats);
+	calculateAbsorbValues(subject, msg, combats);
 
 	// Now set the buffer position skiped and send the total combats count
 	auto endCombats = msg.getBufferPosition();
@@ -6108,37 +6139,39 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendCyclopediaCharacterMiscStats() {
+void ProtocolGame::sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player> &target) {
 	if (!player || oldProtocol) {
 		return;
 	}
+
+	const auto &subject = target ? target : player;
 
 	NetworkMessage msg;
 	msg.addByte(0xDA);
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_MISCSTATS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	const double momentumReward = player->getRewardMonthBonus("momentum") / 100.;
-	const double transcendenceReward = player->getRewardMonthBonus("transcendence") / 100.;
-	const double amplificationReward = player->getRewardMonthBonus("amplification") / 100.;
-	const double momentumTotal = getForgeSkillStat(CONST_SLOT_HEAD) + player->wheel().getBonusData().momentum + momentumReward;
+	const double momentumReward = subject->getRewardMonthBonus("momentum") / 100.;
+	const double transcendenceReward = subject->getRewardMonthBonus("transcendence") / 100.;
+	const double amplificationReward = subject->getRewardMonthBonus("amplification") / 100.;
+	const double momentumTotal = getForgeSkillStat(subject, CONST_SLOT_HEAD) + subject->wheel().getBonusData().momentum + momentumReward;
 	msg.addDouble(momentumTotal);
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD, false));
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD) - getForgeSkillStat(CONST_SLOT_HEAD, false));
-	msg.addDouble(player->wheel().getBonusData().momentum);
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_HEAD, false));
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_HEAD) - getForgeSkillStat(subject, CONST_SLOT_HEAD, false));
+	msg.addDouble(subject->wheel().getBonusData().momentum);
 	msg.addDouble(0.00);
 	// 15.40: every forge group has one more value, the Reward of the Month bonus (Anniversary Calendar).
 	// ASSUMED(15.40): its place inside each group; sent last.
 	msg.addDouble(momentumReward);
 
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) + transcendenceReward);
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS, false));
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) - getForgeSkillStat(CONST_SLOT_LEGS, false));
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_LEGS) + transcendenceReward);
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_LEGS, false));
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_LEGS) - getForgeSkillStat(subject, CONST_SLOT_LEGS, false));
 	msg.addDouble(0.09);
 	msg.addDouble(transcendenceReward);
 
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false) + amplificationReward);
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_FEET, false) + amplificationReward);
+	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_FEET, false));
 	msg.addDouble(0.00);
 	msg.addDouble(amplificationReward);
 
@@ -6148,7 +6181,7 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 			continue;
 		}
 
-		if (player->hasBlessing(enumToValue(bless))) {
+		if (subject->hasBlessing(enumToValue(bless))) {
 			++haveBlesses;
 		}
 	}
@@ -6156,14 +6189,14 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	msg.addByte(haveBlesses);
 	msg.addByte(magic_enum::enum_count<Blessings>() - 1); // Skip Twist of Fate
 
-	auto activeConcoctions = player->getActiveConcoctions();
+	auto activeConcoctions = subject->getActiveConcoctions();
 	for (const auto &[concoctionId, duration] : activeConcoctions) {
 		if (duration == 0) {
 			g_logger().error(
 				"sendCyclopediaCharacterMiscStats: Player {} has concoction with itemId {} and timeLeft 0, this should not happen.",
-				player->getName(), concoctionId
+				subject->getName(), concoctionId
 			);
-			player->updateConcoction(concoctionId, duration);
+			subject->updateConcoction(concoctionId, duration);
 		}
 	}
 
@@ -6175,7 +6208,7 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 		msg.add<uint32_t>(duration);
 	}
 
-	const auto &activeFoods = player->getActiveFoods();
+	const auto &activeFoods = subject->getActiveFoods();
 	msg.addByte(activeFoods.size());
 	for (const auto &[foodId, duration] : activeFoods) {
 		msg.add<uint16_t>(foodId);
@@ -6184,7 +6217,7 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 		msg.add<uint32_t>(duration);
 	}
 
-	const auto &weaponProficiencyAugments = player->weaponProficiency().getActiveAugments();
+	const auto &weaponProficiencyAugments = subject->weaponProficiency().getActiveAugments();
 	msg.addByte(weaponProficiencyAugments.size());
 	for (const auto &[key, value] : weaponProficiencyAugments) {
 		msg.add<uint16_t>(key.first); // Spell ID
@@ -6192,7 +6225,7 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 		msg.addDouble(value); // Spell Augment Value
 	}
 
-	const auto &wheelAugments = player->wheel().getActiveAugments();
+	const auto &wheelAugments = subject->wheel().getActiveAugments();
 	msg.addByte(wheelAugments.size());
 	for (const auto &[key, value] : wheelAugments) {
 		msg.add<uint16_t>(key.first); // Spell ID
@@ -6200,7 +6233,7 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 		msg.addDouble(value); // Spell Augment Value
 	}
 
-	const auto &equippedAugments = player->getEquippedAugments();
+	const auto &equippedAugments = subject->getEquippedAugments();
 	msg.addByte(equippedAugments.size());
 	for (const auto &[key, value] : equippedAugments) {
 		msg.add<uint16_t>(key.first); // Spell ID
@@ -10608,13 +10641,13 @@ void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
 	const double totalCriticalChance = player->getBaseCritical().chance + (player->getSkillLevel(SKILL_CRITICAL_HIT_CHANCE) / 10000.0);
 	msg.addDouble(std::min(totalCriticalChance, 1.0)); // Total Critical Hit Chance
 	msg.addDouble(player->getBaseCritical().damage + (player->getSkillLevel(SKILL_CRITICAL_HIT_DAMAGE) / 10000.0)); // Total Critical Extra Damage
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEFT)); // Onslaught
+	msg.addDouble(getForgeSkillStat(player, CONST_SLOT_LEFT)); // Onslaught
 
 	msg.add<uint16_t>(player->getDefense(true));
 	msg.add<uint16_t>(player->getArmor());
 	msg.add<uint16_t>(player->getPartyMantra());
 	msg.addDouble(player->getMitigation() / 100.); // Mitigation
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR)); // Dodge (Ruse)
+	msg.addDouble(getForgeSkillStat(player, CONST_SLOT_ARMOR)); // Dodge (Ruse)
 	msg.add<uint16_t>(static_cast<uint16_t>(player->getReflectFlat(COMBAT_PHYSICALDAMAGE))); // Damage Reflection
 
 	// Store the "combats" to increase in absorb values function and send to client later
@@ -10632,9 +10665,9 @@ void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
 	msg.setBufferPosition(endCombats);
 
 	// Forge Bonus
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD)); // Momentum
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS)); // Transcedence
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false)); // Amplification
+	msg.addDouble(getForgeSkillStat(player, CONST_SLOT_HEAD)); // Momentum
+	msg.addDouble(getForgeSkillStat(player, CONST_SLOT_LEGS)); // Transcedence
+	msg.addDouble(getForgeSkillStat(player, CONST_SLOT_FEET, false)); // Amplification
 }
 
 void ProtocolGame::AddOutfit(NetworkMessage &msg, const Outfit_t &outfit, bool addMount /* = true*/) {
@@ -11782,13 +11815,13 @@ void ProtocolGame::sendForgeSkillStats(NetworkMessage &msg) const {
 	}
 }
 
-double ProtocolGame::getForgeSkillStat(Slots_t slot, bool applyAmplification /*= true*/) const {
+double ProtocolGame::getForgeSkillStat(const std::shared_ptr<Player> &target, Slots_t slot, bool applyAmplification /*= true*/) const {
 	if (oldProtocol) {
 		return 0;
 	}
 
 	double skill = 0;
-	if (const auto &item = player->getInventoryItem(slot); item) {
+	if (const auto &item = target->getInventoryItem(slot); item) {
 		const ItemType &it = Item::items[item->getID()];
 		if (it.isWeapon()) {
 			skill = item->getFatalChance();
@@ -11809,7 +11842,7 @@ double ProtocolGame::getForgeSkillStat(Slots_t slot, bool applyAmplification /*=
 
 	if (applyAmplification && slot != CONST_SLOT_FEET) {
 		// boots plus the Anniversary Calendar bonus
-		skill *= 1 + (player->getAmplificationPercent() / 100);
+		skill *= 1 + (target->getAmplificationPercent() / 100);
 	}
 
 	return skill / 100;
