@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `server_config` (
     CONSTRAINT `server_config_pk` PRIMARY KEY (`config`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '65'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
+INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '69'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
 
 -- Table structure `accounts`
 CREATE TABLE IF NOT EXISTS `accounts` (
@@ -938,7 +938,100 @@ CREATE TABLE IF NOT EXISTS `store_history_market` (
     `coins` int(11) UNSIGNED NOT NULL,
     `piece_price` bigint(20) UNSIGNED NOT NULL,
     `total_price` bigint(20) UNSIGNED NOT NULL,
-    CONSTRAINT `store_history_market_pk` PRIMARY KEY (`history_id`)
+    `offer_id` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    `offer_created` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
+    `offer_left` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    CONSTRAINT `store_history_market_pk` PRIMARY KEY (`history_id`),
+    INDEX `store_history_market_offer` (`offer_id`, `offer_created`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `account_friends`
+CREATE TABLE IF NOT EXISTS `account_friends` (
+    `account_id` int(11) UNSIGNED NOT NULL,
+    `friend_account_id` int(11) UNSIGNED NOT NULL,
+    `friend_group` tinyint(3) UNSIGNED NOT NULL DEFAULT '2',
+    `created_at` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    CONSTRAINT `account_friends_pk` PRIMARY KEY (`account_id`, `friend_account_id`),
+    INDEX `account_friends_friend` (`friend_account_id`),
+    CONSTRAINT `account_friends_account_fk`
+        FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `account_friends_friend_fk`
+        FOREIGN KEY (`friend_account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `account_friend_invites`
+CREATE TABLE IF NOT EXISTS `account_friend_invites` (
+    `inviter_account_id` int(11) UNSIGNED NOT NULL,
+    `invitee_account_id` int(11) UNSIGNED NOT NULL,
+    `inviter_player_id` int(11) NOT NULL,
+    `created_at` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    CONSTRAINT `account_friend_invites_pk` PRIMARY KEY (`inviter_account_id`, `invitee_account_id`),
+    INDEX `account_friend_invites_invitee` (`invitee_account_id`),
+    CONSTRAINT `account_friend_invites_inviter_fk`
+        FOREIGN KEY (`inviter_account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `account_friend_invites_invitee_fk`
+        FOREIGN KEY (`invitee_account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `account_friend_invites_player_fk`
+        FOREIGN KEY (`inviter_player_id`) REFERENCES `players` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `account_friend_blacklist`
+CREATE TABLE IF NOT EXISTS `account_friend_blacklist` (
+    `account_id` int(11) UNSIGNED NOT NULL,
+    `blocked_account_id` int(11) UNSIGNED NOT NULL,
+    `created_at` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    CONSTRAINT `account_friend_blacklist_pk` PRIMARY KEY (`account_id`, `blocked_account_id`),
+    CONSTRAINT `account_friend_blacklist_account_fk`
+        FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `account_friend_blacklist_blocked_fk`
+        FOREIGN KEY (`blocked_account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `account_friend_settings`
+CREATE TABLE IF NOT EXISTS `account_friend_settings` (
+    `account_id` int(11) UNSIGNED NOT NULL,
+    `friend_group` tinyint(3) UNSIGNED NOT NULL,
+    `show_character_info` tinyint(1) NOT NULL DEFAULT '0',
+    `show_account_info` tinyint(1) NOT NULL DEFAULT '0',
+    `allow_inspect` tinyint(1) NOT NULL DEFAULT '0',
+    CONSTRAINT `account_friend_settings_pk` PRIMARY KEY (`account_id`, `friend_group`),
+    CONSTRAINT `account_friend_settings_account_fk`
+        FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `account_badge_visibility`
+CREATE TABLE IF NOT EXISTS `account_badge_visibility` (
+    `account_id` int(11) UNSIGNED NOT NULL,
+    `badge_id` int(11) UNSIGNED NOT NULL,
+    `visible` tinyint(1) NOT NULL DEFAULT '1',
+    CONSTRAINT `account_badge_visibility_pk` PRIMARY KEY (`account_id`, `badge_id`),
+    CONSTRAINT `account_badge_visibility_account_fk`
+        FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Table structure `account_trusted_devices`
+CREATE TABLE IF NOT EXISTS `account_trusted_devices` (
+    `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+    `account_id` int(11) UNSIGNED NOT NULL,
+    `token_hash` char(64) NOT NULL,
+    `created_at` bigint(20) UNSIGNED NOT NULL,
+    `expires_at` bigint(20) UNSIGNED NOT NULL,
+    `last_used_at` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
+    CONSTRAINT `account_trusted_devices_pk` PRIMARY KEY (`id`),
+    UNIQUE KEY `account_trusted_devices_token` (`token_hash`),
+    INDEX `account_trusted_devices_account` (`account_id`, `expires_at`),
+    CONSTRAINT `account_trusted_devices_account_fk`
+        FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 -- Table structure `tile_store`
