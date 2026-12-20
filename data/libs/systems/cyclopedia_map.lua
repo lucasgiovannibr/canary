@@ -421,6 +421,13 @@ local function completeSubarea(player, subareaId)
 	CyclopediaMap.sendSubarea(player, subareaId)
 	CyclopediaMap.sendExploringSubarea(player)
 	CyclopediaMap.sendDiscoveryData(player)
+
+	-- info banners (0x75): the subarea, and the area once none of its subareas is left
+	player:sendGameEvent(GAME_EVENT_SUBAREA_UNLOCKED, subareaId)
+	local areaId = subareas[subareaId] and subareas[subareaId].parent
+	if areaId and CyclopediaMap.areaPercent(areaId, completed) == 100 then
+		player:sendGameEvent(GAME_EVENT_AREA_UNLOCKED, areaId)
+	end
 end
 
 -- called by the player think event: current area and points of interest reached

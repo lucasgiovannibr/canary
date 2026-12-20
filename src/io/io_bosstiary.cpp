@@ -190,6 +190,7 @@ void IOBosstiary::addBosstiaryKill(const std::shared_ptr<Player> &player, const 
 		return;
 	}
 	player->sendBosstiaryEntryChanged(bossId);
+	player->sendGameEvent(GAME_EVENT_BOSSTIARY, bossId, 0, "", newBossLevel);
 
 	auto bossRace = mtype->info.bosstiaryRace;
 	const std::vector<LevelInfo> &infoForCurrentRace = levelInfos.at(bossRace);

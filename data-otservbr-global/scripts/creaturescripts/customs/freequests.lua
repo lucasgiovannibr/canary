@@ -385,7 +385,10 @@ local function playerFreeQuestStart(playerId, index)
 		if not questData.storage then
 			logger.warn("[Freequest System]: error storage for '" .. questData.storageName .. "' is nil for the index")
 		elseif currentStorageValue ~= questData.storageValue then
+			-- access given at once for dozens of quests: no info banner for each one
+			QuestBannersMuted = true
 			player:setStorageValue(questData.storage, questData.storageValue)
+			QuestBannersMuted = false
 		elseif currentStorageValue == -1 then
 			logger.warn("[Freequest System]: warning Storage '" .. questData.storageName .. "' currently nil for player ID " .. playerId)
 		end

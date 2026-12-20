@@ -1242,6 +1242,63 @@ function Player.sendUpdateTrackedQuest(self, mission)
 	return true
 end
 
+-- true while a script gives many quests at once (free quests)
+QuestBannersMuted = false
+
+-- Started and completed state of a quest, as questIsStarted/questIsCompleted, with a given value for one storage
+local function questState(player, quest, key, value)
+	local function read(storageId)
+		if tonumber(storageId) == key then
+			return value
+		end
+		return player:getStorageValue(storageId)
+	end
+
+	local startValue = read(quest.startStorageId)
+	local started = startValue ~= -1 and startValue >= quest.startStorageValue
+	if not started then
+		return false, false
+	end
+
+	if quest.endStorageId and quest.endStorageValue then
+		local endValue = read(quest.endStorageId)
+		return true, endValue ~= -1 and endValue >= quest.endStorageValue
+	end
+
+	local missions = quest.missions
+	if not missions or #missions == 0 then
+		return true, false
+	end
+	for _, mission in ipairs(missions) do
+		local missionValue = read(mission.storageId)
+		if missionValue == -1 or missionValue < mission.endValue then
+			return true, false
+		end
+	end
+	return true, true
+end
+
+-- "Quest started" and "Quest completed" info banners (0x75, 15.40): only when this storage changed the state
+function Player.sendQuestBanners(self, key, value, oldValue)
+	key = tonumber(key)
+	if QuestBannersMuted or not key or value == oldValue then
+		return
+	end
+
+	for questId in pairs(Quests) do
+		local quest = Game.getQuest(questId)
+		if quest and questUsesStorageKey(quest, key) then
+			local wasStarted, wasCompleted = questState(self, quest, key, oldValue)
+			local started, completed = questState(self, quest, key, value)
+			if completed and not wasCompleted then
+				self:sendGameEvent(GAME_EVENT_QUEST, quest.name, true)
+			elseif started and not wasStarted then
+				self:sendGameEvent(GAME_EVENT_QUEST, quest.name, false)
+			end
+		end
+	end
+end
+
 function Player.updateStorage(self, key, value, oldValue, currentFrameTime)
 	local playerId = self:getId()
 	local isQuestStorage = Game.isQuestStorage(key, value, oldValue)
@@ -1256,6 +1313,7 @@ function Player.updateStorage(self, key, value, oldValue, currentFrameTime)
 		self:refreshTrackedMissions()
 
 		self:processAutomaticQuestTracker(key, value, oldValue)
+		self:sendQuestBanners(key, value, oldValue)
 	end
 end
 

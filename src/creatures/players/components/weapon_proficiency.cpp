@@ -1021,6 +1021,14 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 
 	uint32_t maxExperience = getMaxExperience(weaponId);
 
+	// "Weapon Proficiency" info banner (0x75, 15.40), once per gain that unlocks a level
+	const auto previousLevels = getUnlockedLevelCount(weaponId);
+	const auto notifyLevel = [this, weaponId, previousLevels] {
+		if (getUnlockedLevelCount(weaponId) > previousLevels) {
+			m_player.sendGameEvent(GAME_EVENT_PROFICIENCY, weaponId, 0, Item::items[weaponId].name, 0);
+		}
+	};
+
 	if (!proficiency.contains(weaponId)) {
 		const auto [_, inserted] = proficiency.try_emplace(weaponId, std::min(experience, maxExperience));
 		if (!inserted) {
@@ -1028,6 +1036,7 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 			return;
 		}
 		m_player.sendWeaponProficiency(weaponId);
+		notifyLevel();
 
 		return;
 	}
@@ -1038,6 +1047,7 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 		proficiency[weaponId].mastered = true;
 		proficiency[weaponId].experience = maxExperience;
 		m_player.sendWeaponProficiency(weaponId);
+		notifyLevel();
 
 		return;
 	}
@@ -1045,6 +1055,7 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 	proficiency[weaponId].experience = static_cast<uint32_t>(newExperience);
 
 	m_player.sendWeaponProficiency(weaponId);
+	notifyLevel();
 }
 
 uint32_t WeaponProficiency::getBosstiaryExperience(BosstiaryRarity_t rarity) const {
