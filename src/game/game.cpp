@@ -4423,6 +4423,7 @@ bool Game::playerBroadcastMessage(const std::shared_ptr<Player> &player, const s
 
 	for (const auto &it : players) {
 		it.second->sendPrivateMessage(player, TALKTYPE_BROADCAST, text);
+		it.second->sendSingleSoundEffect(it.second->getPosition(), SoundEffect_t::ACTION_XYLOPHONE_SLOW_DRUM, SourceEffect_t::GLOBAL);
 	}
 
 	return true;
@@ -9795,11 +9796,14 @@ void Game::addBestiaryList(uint16_t raceid, const std::string &name) {
 	BestiaryList.insert(std::pair<uint16_t, std::string>(raceid, name));
 }
 
-void Game::broadcastMessage(const std::string &text, MessageClasses type) const {
+void Game::broadcastMessage(const std::string &text, MessageClasses type, SoundEffect_t soundId /* = SoundEffect_t::SILENCE*/) const {
 	if (!text.empty()) {
 		g_logger().info("Broadcasted message: {}", text);
 		for (const auto &it : players) {
 			it.second->sendTextMessage(type, text);
+			if (soundId != SoundEffect_t::SILENCE) {
+				it.second->sendSingleSoundEffect(it.second->getPosition(), soundId, SourceEffect_t::GLOBAL);
+			}
 		}
 	}
 }
@@ -10061,7 +10065,7 @@ void Game::playerInspectCharacter(uint32_t playerId, uint32_t targetId, uint8_t 
 			break;
 		}
 		case 2: { // ask
-			if (target->canBeInspectedBy(playerId) || !target->m_inspectRequests.insert(playerId).second) {
+			if (target->canBeInspectedBy(player) || !target->m_inspectRequests.insert(playerId).second) {
 				return;
 			}
 			target->sendTextMessage(MESSAGE_LOOK, fmt::format("{} asks for your permission to inspect you.", player->getName()));
@@ -10076,7 +10080,7 @@ void Game::playerInspectCharacter(uint32_t playerId, uint32_t targetId, uint8_t 
 			break;
 		}
 		case 4: { // inspect
-			if (!target->canBeInspectedBy(playerId)) {
+			if (!target->canBeInspectedBy(player)) {
 				player->sendTextMessage(MESSAGE_FAILURE, "You are not allowed to inspect this character.");
 				player->sendInspectionState(target);
 				return;
@@ -10096,13 +10100,7 @@ void Game::playerSetAllowAllInspect(uint32_t playerId, bool enabled) {
 	}
 
 	player->m_allowAllInspect = enabled;
-	for (const auto &spectator : Spectators().find<Player>(player->getPosition(), true)) {
-		const auto &other = spectator->getPlayer();
-		if (other && other != player && other->canSeeCreature(player)) {
-			other->sendInspectionState(player);
-			player->sendInspectionState(other);
-		}
-	}
+	player->refreshInspectionStates();
 }
 
 void Game::playerPassPartyLeadership(uint32_t playerId, uint32_t newLeaderId) {
@@ -11315,7 +11313,8 @@ namespace {
 	// The description and coin_type 1 (GameStore.CoinType.Transferable) are read by the gamestore scripts.
 	// A sale takes coins out of the account (negative amount); a purchase adds them (positive amount).
 	// The text of the purchase row is ASSUMED(15.40): the official wording was not found.
-	void recordMarketCoinTransaction(const std::shared_ptr<Player> &player, uint32_t coins, uint64_t piecePrice, bool isPurchase) {
+	// soldOffer: the sell offer the coins left, before this sale. Its sales are put together in the details (0xCB, form 1)
+	void recordMarketCoinTransaction(const std::shared_ptr<Player> &player, uint32_t coins, uint64_t piecePrice, bool isPurchase, const MarketOfferEx* soldOffer = nullptr) {
 		const auto &account = player->getAccount();
 		if (!account) {
 			return;
@@ -11332,8 +11331,9 @@ namespace {
 		}
 
 		db.executeQuery(fmt::format(
-			"INSERT INTO `store_history_market` (`history_id`, `character_name`, `coins`, `piece_price`, `total_price`) VALUES ({}, {}, {}, {}, {})",
-			db.getLastInsertId(), db.escapeString(player->getName()), coins, piecePrice, piecePrice * coins
+			"INSERT INTO `store_history_market` (`history_id`, `character_name`, `coins`, `piece_price`, `total_price`, `offer_id`, `offer_created`, `offer_left`) VALUES ({}, {}, {}, {}, {}, {}, {}, {})",
+			db.getLastInsertId(), db.escapeString(player->getName()), coins, piecePrice, piecePrice * coins,
+			soldOffer ? soldOffer->id : 0, soldOffer ? soldOffer->timestamp : 0, soldOffer ? soldOffer->amount - coins : 0
 		));
 	}
 } // namespace
@@ -11532,7 +11532,7 @@ void Game::playerAcceptMarketOffer(uint32_t playerId, uint32_t timestamp, uint16
 			g_metrics().addCounter("balance_increase", totalPrice, { { "player", sellerPlayer->getName() }, { "context", "market_sale" } });
 			if (it.id == ITEM_STORE_COIN) {
 				sellerPlayer->getAccount()->registerCoinTransaction(CoinTransactionType::Remove, CoinType::Transferable, amount, "Sold on Market");
-				recordMarketCoinTransaction(sellerPlayer, amount, offer.price, false);
+				recordMarketCoinTransaction(sellerPlayer, amount, offer.price, false, &offer);
 			}
 
 			if (it.id != ITEM_STORE_COIN) {

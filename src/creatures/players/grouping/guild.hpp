@@ -64,9 +64,7 @@ public:
 	uint64_t getBankBalance() const override {
 		return bankBalance;
 	}
-	void setBankBalance(uint64_t balance) override {
-		bankBalance = balance;
-	}
+	void setBankBalance(uint64_t balance) override;
 
 	const std::vector<GuildRank_ptr> &getRanks() const {
 		return ranks;

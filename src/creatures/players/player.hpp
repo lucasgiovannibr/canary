@@ -1218,10 +1218,15 @@ public:
 	void sendInspectionState(const std::shared_ptr<Player> &target) const;
 	void sendSpellDataModification() const;
 
-	// permissions to inspect this character; they last while it is online
-	bool canBeInspectedBy(uint32_t playerId) const {
-		return m_allowAllInspect || m_inspectAllowed.contains(playerId);
-	}
+	void sendGuildBankBalance() const;
+
+	// permissions to inspect this character; they last while it is online. The ones of the friend groups belong to the
+	// account: data/libs/systems/friends.lua sends them here at the login and whenever they change
+	bool canBeInspectedBy(const std::shared_ptr<Player> &other) const;
+	void setInspectFriends(bool everyone, std::unordered_set<uint32_t> accounts);
+	void refreshInspectionStates();
+	bool m_inspectEveryone = false;
+	std::unordered_set<uint32_t> m_inspectAccounts;
 	uint8_t getInspectionState(const std::shared_ptr<Player> &target) const;
 	bool m_allowAllInspect = false;
 	std::unordered_set<uint32_t> m_inspectAllowed;

@@ -1762,6 +1762,14 @@
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
+        "name": "setRespawnAreas",
+        "params": [
+          "areas: number|boolean|table|i"
+        ],
+        "return": "number|nil",
+        "source": "src/lua/functions/core/game/game_functions.cpp"
+      },
+      {
         "name": "setWorldType",
         "params": [
           "type: any"
@@ -7636,6 +7644,15 @@
         "name": "setHazardSystemPoints",
         "params": [
           "amount: number"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "setInspectFriends",
+        "params": [
+          "everyone: boolean",
+          "accountIds: table"
         ],
         "return": "boolean",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"

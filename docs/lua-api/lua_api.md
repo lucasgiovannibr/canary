@@ -5160,6 +5160,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:setInspectFriends(everyone: boolean, accountIds: table)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:setKills(kills: any)`
 
 - Returns: `boolean|nil`

@@ -88,8 +88,9 @@ return function(api)
 		bountyPoints = 0x56,
 		taskHuntingPoints = 0x32,
 		soulseals = 0x57,
-		-- 15.40: the Elite Bounty Points are a resource of the client (0x58 is a candidate, not confirmed)
-		elitePoints = 0x58,
+		-- 15.40 (names table of client.exe): RESOURCE_BOUNTY_TASK_REROLL_TOKENS and RESOURCE_ELITE_BOUNTY_POINTS
+		rerollTokens = 0x58,
+		elitePoints = 0x5A,
 	}
 
 	api.creatureIcon = {

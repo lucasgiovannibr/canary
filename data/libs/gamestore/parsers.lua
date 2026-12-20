@@ -103,8 +103,51 @@ local function parseSetHirelingName(playerId, msg)
 end
 
 -- 0xC9 GETTRANSACTIONDETAILS, 15.40 (client.exe 140684d70): u32 transaction (the id sent in 0xFD).
--- Answered with 0xCB. Only coins sold or bought on the Market have details (store_history_market): one row each,
--- so the answer is always the form of one transaction.
+-- Answered with 0xCB. Only coins sold or bought on the Market have details (store_history_market).
+-- A sell offer that was sold little by little is answered with all its sales (form 1), the others with the single one.
+-- ASSUMED(15.40): every sale keeps its own row in the history, and all of them open the same details
+local function offerInParts(accountId, offerId, offerCreated)
+	if offerId == 0 then
+		return nil
+	end
+	local resultId = db.storeQuery(string.format("SELECT h.`time`, h.`description`, m.`character_name`, m.`coins`, m.`piece_price`, m.`total_price`, m.`offer_left` FROM `store_history` h INNER JOIN `store_history_market` m ON m.`history_id` = h.`id` WHERE h.`account_id` = %d AND m.`offer_id` = %d AND m.`offer_created` = %d ORDER BY h.`id`", accountId, offerId, offerCreated))
+	if not resultId then
+		return nil
+	end
+
+	local details = { soldCoins = 0, receivedGold = 0, coinsInMarket = 0, parts = {} }
+	local left = 0
+	repeat
+		local coins, gold = Result.getNumber(resultId, "coins"), Result.getNumber(resultId, "total_price")
+		details.character = Result.getString(resultId, "character_name")
+		details.piecePrice = Result.getNumber(resultId, "piece_price")
+		details.soldCoins = details.soldCoins + coins
+		details.receivedGold = details.receivedGold + gold
+		left = Result.getNumber(resultId, "offer_left")
+		-- ASSUMED(15.40): one line for each sale, with the gold it brought
+		table.insert(details.parts, {
+			time = Result.getNumber(resultId, "time"),
+			description = string.format("%d Tibia Coins sold", coins),
+			currency = 0,
+			balance = gold,
+		})
+	until not Result.next(resultId)
+	Result.free(resultId)
+
+	if #details.parts == 1 and left == 0 then
+		return nil
+	end
+	details.totalCoins = details.soldCoins + left
+
+	-- a cancelled or expired offer left the Market: its coins went back to the account
+	resultId = db.storeQuery(string.format("SELECT `amount` FROM `market_offers` WHERE `id` = %d AND `created` = %d", offerId, offerCreated))
+	if resultId then
+		details.coinsInMarket = Result.getNumber(resultId, "amount")
+		Result.free(resultId)
+	end
+	return details
+end
+
 local function parseGetTransactionDetails(playerId, msg)
 	local transactionId = msg:getU32()
 	local player = Player(playerId)
@@ -112,7 +155,7 @@ local function parseGetTransactionDetails(playerId, msg)
 		return
 	end
 
-	local resultId = db.storeQuery("SELECT h.`time`, h.`description`, h.`coin_amount`, m.`character_name`, m.`coins`, m.`piece_price`, m.`total_price` FROM `store_history` h INNER JOIN `store_history_market` m ON m.`history_id` = h.`id` WHERE h.`id` = " .. transactionId .. " AND h.`account_id` = " .. player:getAccountId())
+	local resultId = db.storeQuery("SELECT h.`time`, h.`description`, h.`coin_amount`, m.`character_name`, m.`coins`, m.`piece_price`, m.`total_price`, m.`offer_id`, m.`offer_created` FROM `store_history` h INNER JOIN `store_history_market` m ON m.`history_id` = h.`id` WHERE h.`id` = " .. transactionId .. " AND h.`account_id` = " .. player:getAccountId())
 	if not resultId then
 		return addPlayerEvent(sendStoreError, 250, playerId, GameStore.StoreErrors.STORE_ERROR_HISTORY, "No transaction details available for this transaction.")
 	end
@@ -128,8 +171,9 @@ local function parseGetTransactionDetails(playerId, msg)
 		piecePrice = Result.getNumber(resultId, "piece_price"),
 		gold = sold and totalPrice or -totalPrice,
 	}
+	local offerId, offerCreated = Result.getNumber(resultId, "offer_id"), Result.getNumber(resultId, "offer_created")
 	Result.free(resultId)
-	sendTransactionDetails(playerId, transactionId, details)
+	sendTransactionDetails(playerId, transactionId, offerInParts(player:getAccountId(), offerId, offerCreated) or details)
 end
 
 local function parseRequestStoreOffersTail(oldProtocol, msg)

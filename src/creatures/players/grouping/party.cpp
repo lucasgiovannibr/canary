@@ -242,6 +242,11 @@ bool Party::leaveParty(const std::shared_ptr<Player> &player, bool forceRemove /
 	std::ostringstream ss;
 	ss << player->getName() << " has left the party.";
 	broadcastPartyMessage(MESSAGE_PARTY_MANAGEMENT, ss.str());
+	// the player is no longer a member; a leader that closes the party hears it through the party
+	broadcastPartySound(SoundEffect_t::ACTION_HARP_2);
+	if (player != getLeader()) {
+		player->sendSingleSoundEffect(player->getPosition(), SoundEffect_t::ACTION_HARP_2, SourceEffect_t::OWN);
+	}
 
 	const auto &mantraHolder = m_mantraHolder.lock();
 	player->resetBuff(BUFF_MANTRA);
@@ -405,6 +410,8 @@ bool Party::joinParty(const std::shared_ptr<Player> &player) {
 	ss.str(std::string());
 	ss << "You have joined " << leaderName << "'" << (leaderName.back() == 's' ? "" : "s") << " party. Open the party channel to communicate with your companions.";
 	player->sendTextMessage(MESSAGE_PARTY_MANAGEMENT, ss.str());
+	// ASSUMED(15.40): the sound bank has four party sounds (2778, 2779, 2817, 2818) without a name for each use
+	broadcastPartySound(SoundEffect_t::ACTION_HARP_1);
 	updateTrackerAnalyzer();
 	return true;
 }
@@ -516,6 +523,17 @@ void Party::updateAllPartyIcons() {
 	}
 	leader->sendPartyCreatureShield(leader);
 	updateTrackerAnalyzer();
+}
+
+// "Join/leave Party" of the UI sounds
+void Party::broadcastPartySound(SoundEffect_t soundId) {
+	for (const auto &member : getMembers()) {
+		member->sendSingleSoundEffect(member->getPosition(), soundId, SourceEffect_t::OWN);
+	}
+
+	if (const auto &leader = getLeader()) {
+		leader->sendSingleSoundEffect(leader->getPosition(), soundId, SourceEffect_t::OWN);
+	}
 }
 
 void Party::broadcastPartyMessage(MessageClasses msgClass, const std::string &msg, bool sendToInvitations /*= false*/) {

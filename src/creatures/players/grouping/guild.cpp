@@ -9,6 +9,7 @@
 
 #include "creatures/players/grouping/guild.hpp"
 
+#include "creatures/players/player.hpp"
 #include "game/game.hpp"
 
 void Guild::addMember(const std::shared_ptr<Player> &player) {
@@ -28,6 +29,17 @@ void Guild::removeMember(const std::shared_ptr<Player> &player) {
 	g_game().updatePlayerHelpers(player);
 	if (membersOnline.empty()) {
 		g_game().removeGuild(id);
+	}
+}
+
+void Guild::setBankBalance(uint64_t balance) {
+	if (bankBalance == balance) {
+		return;
+	}
+
+	bankBalance = balance;
+	for (const auto &member : membersOnline) {
+		member->sendGuildBankBalance();
 	}
 }
 

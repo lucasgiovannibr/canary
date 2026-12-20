@@ -567,6 +567,9 @@ ACHIEVEMENTS = {
 	[568] = { name = "Bat Person", grade = 1, points = 3, description = "No matter your command, this beast is all ears!" },
 	[569] = { name = "Illuminator", grade = 1, points = 3, description = "Joran and Yvette have brought the colours back to the world, and you have freed it from the monsters of this story. The world of books is now yours." },
 	[570] = { name = "Power of Words", grade = 2, points = 5, description = "The pen is mightier than the sword. In a way, yes, you have had this experience. You have seen with your own eyes what the power of words can do, the written word, to be precise." },
+	-- ids and texts of the client. ASSUMED(15.40): the points
+	[640] = { name = "Party in the Saddle", grade = 1, points = 3, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Settle into the saddle and get the party started right then and there!" },
+	[641] = { name = "Eight Legs to Party", grade = 1, points = 3, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Hop on its back and let eight legs carry you straight to the party!" },
 }
 
 --[[
@@ -590,7 +593,11 @@ Functions:
 ]]
 
 ACHIEVEMENT_FIRST = 1
-ACHIEVEMENT_LAST = #ACHIEVEMENTS
+-- the ids have gaps, so the last one is not the length of the table
+ACHIEVEMENT_LAST = 0
+for id in pairs(ACHIEVEMENTS) do
+	ACHIEVEMENT_LAST = math.max(ACHIEVEMENT_LAST, id)
+end
 
 for id, achievTable in pairs(ACHIEVEMENTS) do
 	if achievTable.name == nil then
@@ -631,8 +638,8 @@ end
 function Player.getAchievements(self)
 	local unlockedAchievements = {}
 	local index = 1
-	for achievIdentifier = 1, #ACHIEVEMENTS do
-		if self:hasAchievement(achievIdentifier) then
+	for achievIdentifier = ACHIEVEMENT_FIRST, ACHIEVEMENT_LAST do
+		if ACHIEVEMENTS[achievIdentifier] and self:hasAchievement(achievIdentifier) then
 			unlockedAchievements[index] = achievIdentifier
 			index = index + 1
 		end

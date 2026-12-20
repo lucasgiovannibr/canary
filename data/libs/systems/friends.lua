@@ -322,6 +322,30 @@ function FriendSystem.getSettings(accountId)
 	return settings
 end
 
+-- "Allow Inspect" of the friend groups: gives every online character of the account the accounts that may inspect it.
+-- The NoFriend box holds for everybody
+function FriendSystem.refreshInspection(accountId)
+	local characters = onlinePlayersOfAccount(accountId)
+	if #characters == 0 then
+		return
+	end
+	local settings = FriendSystem.getSettings(accountId)
+	local allowed = {}
+	local resultId = db.storeQuery(string.format("SELECT `friend_account_id`, `friend_group` FROM `account_friends` WHERE `account_id` = %d", accountId))
+	if resultId then
+		repeat
+			local setting = settings[Result.getNumber(resultId, "friend_group")]
+			if setting and setting.allowInspect then
+				allowed[#allowed + 1] = Result.getNumber(resultId, "friend_account_id")
+			end
+		until not Result.next(resultId)
+		Result.free(resultId)
+	end
+	for _, character in ipairs(characters) do
+		character:setInspectFriends(settings[Group.NoFriend].allowInspect, allowed)
+	end
+end
+
 -- unlocked badges of the whole account: KV of every character (online ones from memory)
 function FriendSystem.getUnlockedBadges(accountId)
 	local unlocked = {}
@@ -699,6 +723,8 @@ function FriendSystem.acceptInvite(player, inviterId, group)
 	db.query(string.format("INSERT INTO `account_friends` (`account_id`, `friend_account_id`, `friend_group`, `created_at`) VALUES (%d, %d, %d, %d) ON DUPLICATE KEY UPDATE `friend_group` = VALUES(`friend_group`)", accountId, inviterId, group, now))
 	db.query(string.format("INSERT IGNORE INTO `account_friends` (`account_id`, `friend_account_id`, `friend_group`, `created_at`) VALUES (%d, %d, %d, %d)", inviterId, accountId, Group.Friend, now))
 	db.query(string.format("DELETE FROM `account_friend_invites` WHERE (`inviter_account_id` = %d AND `invitee_account_id` = %d) OR (`inviter_account_id` = %d AND `invitee_account_id` = %d)", inviterId, accountId, accountId, inviterId))
+	FriendSystem.refreshInspection(accountId)
+	FriendSystem.refreshInspection(inviterId)
 	FriendSystem.sendNotice(inviterId, FriendSystem.DataType.FriendshipNotice)
 	FriendSystem.sendFriendList(player)
 	FriendSystem.sendInviteList(player)
@@ -734,6 +760,8 @@ end
 function FriendSystem.removeFriend(player, friendId)
 	local accountId = player:getAccountId()
 	db.query(string.format("DELETE FROM `account_friends` WHERE (`account_id` = %d AND `friend_account_id` = %d) OR (`account_id` = %d AND `friend_account_id` = %d)", accountId, friendId, friendId, accountId))
+	FriendSystem.refreshInspection(accountId)
+	FriendSystem.refreshInspection(friendId)
 	FriendSystem.sendFriendList(player)
 end
 
@@ -742,6 +770,7 @@ function FriendSystem.changeFriendGroup(player, friendId, group)
 		return other(player, "Invalid friend group.")
 	end
 	db.query(string.format("UPDATE `account_friends` SET `friend_group` = %d WHERE `account_id` = %d AND `friend_account_id` = %d", group, player:getAccountId(), friendId))
+	FriendSystem.refreshInspection(player:getAccountId())
 	FriendSystem.sendFriendList(player)
 end
 
@@ -764,6 +793,7 @@ function FriendSystem.changeSetting(player, group, showCharacterInfo, showAccoun
 	local insert = "INSERT INTO `account_friend_settings` (`account_id`, `friend_group`, `show_character_info`, `show_account_info`, `allow_inspect`) VALUES (%d, %d, %d, %d, %d) "
 	local update = "ON DUPLICATE KEY UPDATE `show_character_info` = VALUES(`show_character_info`), `show_account_info` = VALUES(`show_account_info`), `allow_inspect` = VALUES(`allow_inspect`)"
 	db.query(string.format(insert .. update, player:getAccountId(), group, boolByte(showCharacterInfo), boolByte(showAccountInfo), boolByte(allowInspect)))
+	FriendSystem.refreshInspection(player:getAccountId())
 	FriendSystem.sendSettings(player)
 end
 

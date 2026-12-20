@@ -236,4 +236,14 @@
 	<mount id="234" clientid="1834" name="Leaf Locust" speed="10" premium="no" type="store" />
 	<mount id="235" clientid="1835" name="Pearl Locust" speed="10" premium="no" type="store" />
 	<mount id="236" clientid="1866" name="Gloom Maw" speed="10" premium="yes" type="quest" />
+	<mount id="237" clientid="2005" name="Red Horsey" speed="10" premium="yes" type="quest" />
+	<mount id="238" clientid="2006" name="Blue Horsey" speed="10" premium="yes" type="quest" />
+	<mount id="239" clientid="2007" name="Green Horsey" speed="10" premium="yes" type="quest" />
+	<mount id="240" clientid="2008" name="Pink Horsey" speed="10" premium="yes" type="quest" />
+	<mount id="241" clientid="2009" name="Yellow Horsey" speed="10" premium="yes" type="quest" />
+	<mount id="242" clientid="2010" name="Red Spidey" speed="10" premium="yes" type="quest" />
+	<mount id="243" clientid="2011" name="Blue Spidey" speed="10" premium="yes" type="quest" />
+	<mount id="244" clientid="2012" name="Green Spidey" speed="10" premium="yes" type="quest" />
+	<mount id="245" clientid="2013" name="Pink Spidey" speed="10" premium="yes" type="quest" />
+	<mount id="246" clientid="2014" name="Yellow Spidey" speed="10" premium="yes" type="quest" />
 </mounts>

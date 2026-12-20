@@ -8723,6 +8723,38 @@ void Player::sendSpellDataModification() const {
 	}
 }
 
+void Player::sendGuildBankBalance() const {
+	if (client) {
+		client->sendGuildBankBalance();
+	}
+}
+
+bool Player::canBeInspectedBy(const std::shared_ptr<Player> &other) const {
+	return m_allowAllInspect || m_inspectEveryone || m_inspectAllowed.contains(other->getID()) || m_inspectAccounts.contains(other->getAccountId());
+}
+
+void Player::setInspectFriends(bool everyone, std::unordered_set<uint32_t> accounts) {
+	if (m_inspectEveryone == everyone && m_inspectAccounts == accounts) {
+		return;
+	}
+
+	m_inspectEveryone = everyone;
+	m_inspectAccounts = std::move(accounts);
+	refreshInspectionStates();
+}
+
+// sends 0x77 to this character and to the ones that see it
+void Player::refreshInspectionStates() {
+	const auto &self = static_self_cast<Player>();
+	for (const auto &spectator : Spectators().find<Player>(getPosition(), true)) {
+		const auto &other = spectator->getPlayer();
+		if (other && other != self && other->canSeeCreature(self)) {
+			other->sendInspectionState(self);
+			sendInspectionState(other);
+		}
+	}
+}
+
 // Flags of 0x77 and of the creature data (15.40 client.exe: 140297f80 to 140297fb0 and the creature menu 14070e2a0):
 // 1 the character asked to inspect this one, 4 this one may inspect it, 8 it may inspect this one.
 // ASSUMED(15.40): 2 is the request of this one, which no menu uses
@@ -8738,10 +8770,10 @@ uint8_t Player::getInspectionState(const std::shared_ptr<Player> &target) const 
 	if (target->m_inspectRequests.contains(getID())) {
 		state |= 2;
 	}
-	if (target->canBeInspectedBy(getID())) {
+	if (target->canBeInspectedBy(std::const_pointer_cast<Player>(static_self_cast<Player>()))) {
 		state |= 4;
 	}
-	if (canBeInspectedBy(target->getID())) {
+	if (canBeInspectedBy(target)) {
 		state |= 8;
 	}
 	return state;
@@ -9651,6 +9683,7 @@ void Player::setGuild(const std::shared_ptr<Guild> &newGuild) {
 		guild = newGuild;
 		guildRank = rank;
 		newGuild->addMember(static_self_cast<Player>());
+		sendGuildBankBalance();
 	}
 
 	if (oldGuild != guild) {

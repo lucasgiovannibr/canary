@@ -4044,6 +4044,11 @@ function Player:setGuildNick(nick) end
 ---@return boolean
 function Player:setHazardSystemPoints(amount) end
 
+---@param everyone boolean
+---@param accountIds table
+---@return boolean
+function Player:setInspectFriends(everyone, accountIds) end
+
 ---@param kills any
 ---@return boolean|nil
 function Player:setKills(kills) end

@@ -61,6 +61,11 @@ AnniversaryCalendar.config = {
 	buffSeconds = 2 * 3600, -- counted only while the character has the battle sign
 	buffTick = 5,
 	presentItemId = 3599, -- candy cane
+	mountDay = 38, -- Desmond Cheers hands out the mounts from the server save of this day until xpEnd
+	mounts = {
+		horse = { achievement = "Party in the Saddle", red = 237, blue = 238, green = 239, pink = 240, yellow = 241 },
+		spider = { achievement = "Eight Legs to Party", red = 242, blue = 243, green = 244, pink = 245, yellow = 246 },
+	},
 }
 
 local function tokens()
@@ -170,6 +175,17 @@ local function startTime()
 	return os.time({ year = config.startYear, month = config.startMonth, day = config.startDay, hour = 0, min = 0, sec = 0 }) + saveOffset()
 end
 
+local function endTime()
+	local finish = AnniversaryCalendar.config.xpEnd
+	return os.time({ year = finish.year, month = finish.month, day = finish.day, hour = 0, min = 0, sec = 0 }) + saveOffset()
+end
+
+-- true while Desmond Cheers is in Thais: from the first day until the end of the hand-out of the mounts
+function AnniversaryCalendar.isRunning()
+	local now = os.time()
+	return now >= startTime() and now < endTime()
+end
+
 local UNIT_PERCENT = string.byte("%")
 local UNIT_COUNT = string.byte("x")
 
@@ -239,8 +255,7 @@ function AnniversaryCalendar.getXpPercent(player)
 		return 0
 	end
 	local config = AnniversaryCalendar.config
-	local finish = config.xpEnd
-	if os.time() >= os.time({ year = finish.year, month = finish.month, day = finish.day, hour = 0, min = 0, sec = 0 }) + saveOffset() then
+	if os.time() >= endTime() then
 		return 0
 	end
 	return math.min(config.maxXpPercent, countClaims(claimedDays(player)) * config.xpPercentPerClaim)
@@ -381,10 +396,43 @@ function AnniversaryCalendar.claim(player, index)
 	claimed[tostring(index)] = true
 	scoped(player):set("claimed", claimed)
 	if countClaims(claimed) == config.requiredClaims then
-		-- the Anniversary Mount is not defined yet: only the eligibility is recorded
+		-- the mount itself is chosen at Desmond Cheers
 		scoped(player):set("mount-eligible", true)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You are now eligible for the Anniversary Mount.")
 	end
+	return true
+end
+
+-- "soon", "open" or "over": the days in which the mount can be chosen
+function AnniversaryCalendar.mountWindow()
+	local now = os.time()
+	if now >= endTime() then
+		return "over"
+	end
+	return now >= startTime() + (AnniversaryCalendar.config.mountDay - 1) * 86400 and "open" or "soon"
+end
+
+-- "ready", "claims" (not enough rewards claimed) or "chosen" (one mount for each character)
+function AnniversaryCalendar.mountState(player)
+	if scoped(player):get("mount-chosen") then
+		return "chosen"
+	end
+	local config = AnniversaryCalendar.config
+	local claims = countClaims(claimedDays(player))
+	return claims >= config.requiredClaims and "ready" or "claims", claims
+end
+
+function AnniversaryCalendar.giveMount(player, kind, color)
+	local mounts = AnniversaryCalendar.config.mounts[kind]
+	local mountId = mounts and color ~= "achievement" and mounts[color]
+	if not mountId or AnniversaryCalendar.mountWindow() ~= "open" or AnniversaryCalendar.mountState(player) ~= "ready" then
+		return false
+	end
+	if not player:addMount(mountId) then
+		return false
+	end
+	scoped(player):set("mount-chosen", mountId)
+	player:addAchievement(mounts.achievement)
 	return true
 end
 

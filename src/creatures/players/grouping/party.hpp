@@ -73,6 +73,7 @@ public:
 
 	bool isPlayerInvited(const std::shared_ptr<Player> &player) const;
 	void updateAllPartyIcons();
+	void broadcastPartySound(SoundEffect_t soundId);
 	void broadcastPartyMessage(MessageClasses msgClass, const std::string &msg, bool sendToInvitations = false);
 	bool empty() const;
 	bool canOpenCorpse(uint32_t ownerId) const;

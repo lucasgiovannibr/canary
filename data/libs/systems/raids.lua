@@ -171,6 +171,9 @@ function Raid:addBroadcast(message, type)
 	return self:addStage({
 		start = function()
 			self:broadcast(type, message)
+			for _, player in ipairs(Game.getPlayers()) do
+				player:sendSingleSoundEffect(SOUND_EFFECT_TYPE_ACTION_DRUMS, false)
+			end
 			Webhook.sendMessage(":space_invader: " .. message, announcementChannels["raids"])
 		end,
 	})

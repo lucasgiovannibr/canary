@@ -29,7 +29,7 @@ local function ServerSaveWarning(time)
 	if configManager.getBoolean(configKeys.GLOBAL_SERVER_SAVE_NOTIFY_MESSAGE) then
 		local message = "Server is saving the game in " .. (remainingTime / 60000) .. " minute(s). Please logout."
 		Webhook.sendMessage("Server save", message, WEBHOOK_COLOR_WARNING)
-		Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT)
+		Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT, SOUND_EFFECT_TYPE_ACTION_XYLOPHONE_SLOW_DRUM)
 	end
 
 	if remainingTime > 60000 then
@@ -48,7 +48,7 @@ function globalServerSave.onTime(interval)
 	if configManager.getBoolean(configKeys.GLOBAL_SERVER_SAVE_NOTIFY_MESSAGE) then
 		local message = "Server is saving the game in " .. (remainingTime / 60000) .. " minute(s). Please logout."
 		Webhook.sendMessage("Server save", message, WEBHOOK_COLOR_WARNING)
-		Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT)
+		Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT, SOUND_EFFECT_TYPE_ACTION_XYLOPHONE_SLOW_DRUM)
 	end
 
 	-- Schedule the next warning event in 1 minute (60000 milliseconds)

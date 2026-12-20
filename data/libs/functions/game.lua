@@ -31,13 +31,17 @@ function setGlobalStorage(key, value)
 	db.query("INSERT INTO `global_storage` (`key`, `value`) VALUES (" .. key .. ", " .. value .. ") ON DUPLICATE KEY UPDATE `value` = " .. value)
 end
 
-function Game.broadcastMessage(message, messageType)
+-- soundId: optional sound of the announcement, filtered by its own box of the sound options
+function Game.broadcastMessage(message, messageType, soundId)
 	if not messageType then
 		messageType = MESSAGE_GAME_HIGHLIGHT
 	end
 
 	for _, player in ipairs(Game.getPlayers()) do
 		player:sendTextMessage(messageType, message)
+		if soundId then
+			player:sendSingleSoundEffect(soundId, false)
+		end
 	end
 end
 

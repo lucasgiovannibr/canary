@@ -58,8 +58,7 @@ local TEMPLE_TELEPORT_SCROLL = 25718
 local XP_BOOST_MINUTES = 30
 -- Resource id of the Cosmetic Token balance before 15.40 (custom, only sent to OTClient)
 local RESOURCE_COSMETIC_TOKENS = 22
--- 15.40 (client.exe): the reward wall storage keeps three balances, 0x14, 0x15 and 0x59, and 0x59 is one of the
--- ids the 0xEE reader takes as s32. ASSUMED(15.40): that this third balance is the Cosmetic Tokens one.
+-- 15.40 (names table of client.exe): RESOURCE_COSMETIC_TOKENS, read as s32
 local RESOURCE_COSMETIC_TOKENS_1540 = 0x59
 
 --[[ Account Status ]]

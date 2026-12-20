@@ -8,7 +8,7 @@ local function serverSave(interval)
 
 	saveServer()
 	local message = string.format(SAVE_INTERVAL_CONFIG_TIME > 1 and "Server save complete. Next save in %d %ss!" or "Server save complete. Next save in %d %s!", SAVE_INTERVAL_CONFIG_TIME, SAVE_INTERVAL_TYPE)
-	Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT)
+	Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT, SOUND_EFFECT_TYPE_ACTION_XYLOPHONE_SLOW_DRUM)
 	logger.info(message)
 	Webhook.sendMessage("Server save", message, WEBHOOK_COLOR_WARNING)
 end
@@ -32,7 +32,7 @@ function save.onTime(interval)
 
 	local warningSeconds = math.floor(warningDuration / 1000)
 	local message = "The server will save all accounts within " .. warningSeconds .. " seconds. You might lag or freeze for 5 seconds, please find a safe place."
-	Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT)
+	Game.broadcastMessage(message, MESSAGE_GAME_HIGHLIGHT, SOUND_EFFECT_TYPE_ACTION_XYLOPHONE_SLOW_DRUM)
 	logger.info(message)
 	isSaveScheduled = true
 	addEvent(serverSave, warningDuration, interval)

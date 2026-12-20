@@ -336,7 +336,7 @@ public:
 	bool internalStartTrade(const std::shared_ptr<Player> &player, const std::shared_ptr<Player> &partner, const std::shared_ptr<Item> &tradeItem);
 	void internalCloseTrade(const std::shared_ptr<Player> &player);
 	bool playerBroadcastMessage(const std::shared_ptr<Player> &player, const std::string &text) const;
-	void broadcastMessage(const std::string &text, MessageClasses type) const;
+	void broadcastMessage(const std::string &text, MessageClasses type, SoundEffect_t soundId = SoundEffect_t::SILENCE) const;
 
 	// Implementation of player invoked events
 	void playerTeleport(uint32_t playerId, const Position &pos);

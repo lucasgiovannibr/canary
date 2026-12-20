@@ -202,7 +202,8 @@ namespace {
 			case RESOURCE_UNSPENT_SKILL_POINTS:
 			case RESOURCE_BOUNTY_POINTS:
 			case RESOURCE_SOULSEALS:
-			// 15.40 (client.exe 14066c630): 0x58 (Task Board elite points), 0x59 and 0x5A are read as s32 too
+			// 15.40 (client.exe 14066c630): 0x58 (Bounty Reroll Tokens), 0x59 (Cosmetic Tokens) and 0x5A (Elite Bounty
+			// Points) are read as s32 too
 			case 0x58:
 			case 0x59:
 			case 0x5A:
@@ -7117,6 +7118,18 @@ void ProtocolGame::sendResourcesBalance(uint64_t money /*= 0*/, uint64_t bank /*
 	sendResourceBalance(RESOURCE_FORGE_DUST, forgeDust);
 	sendResourceBalance(RESOURCE_FORGE_SLIVER, forgeSliver);
 	sendResourceBalance(RESOURCE_FORGE_CORES, forgeCores);
+	sendGuildBankBalance();
+}
+
+// Only for a character with a guild: the client shows this balance as soon as it receives one
+void ProtocolGame::sendGuildBankBalance() {
+	if (!hasProtocolFeature(protocolProfile, ProtocolFeature::CurrentPayload)) {
+		return;
+	}
+
+	if (const auto &guild = player->getGuild()) {
+		sendResourceBalance(RESOURCE_GUILD_BANK, guild->getBankBalance());
+	}
 }
 
 void ProtocolGame::sendResourceBalance(Resource_t resourceType, uint64_t value) {
@@ -7180,13 +7193,14 @@ void ProtocolGame::sendSaleItemList(const std::vector<ShopBlock> &shopVector, co
 			playerMoney += static_cast<uint64_t>(it->second);
 		}
 		sendResourceBalance(RESOURCE_INVENTORY_MONEY, playerMoney);
-	} else {
+	} else if (oldProtocol) {
+		// The current client has no resource for the currency of an NPC: it counts the item in the inventory list (0xF5)
 		uint64_t customCurrencyValue = 0;
 		auto search = inventoryMap.find(currency);
 		if (search != inventoryMap.end()) {
 			customCurrencyValue += static_cast<uint64_t>(search->second);
 		}
-		sendResourceBalance(oldProtocol ? RESOURCE_INVENTORY_MONEY : RESOURCE_INVENTORY_CURRENCY_CUSTOM, customCurrencyValue);
+		sendResourceBalance(RESOURCE_INVENTORY_MONEY, customCurrencyValue);
 	}
 
 	NetworkMessage msg;

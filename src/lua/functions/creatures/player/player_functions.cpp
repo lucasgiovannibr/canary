@@ -599,6 +599,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "clearRaceIconOverlays", PlayerFunctions::luaPlayerClearRaceIconOverlays);
 	Lua::registerMethod(L, "Player", "refreshVisibleCreatureIcons", PlayerFunctions::luaPlayerRefreshVisibleCreatureIcons);
 
+	Lua::registerMethod(L, "Player", "setInspectFriends", PlayerFunctions::luaPlayerSetInspectFriends);
 	Lua::registerMethod(L, "Player", "addAnimusMastery", PlayerFunctions::luaPlayerAddAnimusMastery);
 	Lua::registerMethod(L, "Player", "removeAnimusMastery", PlayerFunctions::luaPlayerRemoveAnimusMastery);
 	Lua::registerMethod(L, "Player", "hasAnimusMastery", PlayerFunctions::luaPlayerHasAnimusMastery);
@@ -5523,6 +5524,26 @@ int PlayerFunctions::luaPlayerRefreshVisibleCreatureIcons(lua_State* L) {
 	}
 
 	player->refreshVisibleCreatureIcons();
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetInspectFriends(lua_State* L) {
+	// player:setInspectFriends(everyone, accountIds): who may inspect this character through the friend groups
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player || !lua_istable(L, 3)) {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	std::unordered_set<uint32_t> accounts;
+	lua_pushnil(L);
+	while (lua_next(L, 3) != 0) {
+		accounts.insert(Lua::getNumber<uint32_t>(L, -1));
+		lua_pop(L, 1);
+	}
+
+	player->setInspectFriends(Lua::getBoolean(L, 2), std::move(accounts));
 	Lua::pushBoolean(L, true);
 	return 1;
 }
