@@ -3,7 +3,8 @@
 -- dano recebido (fisico 70%, terra 85%, fogo 75%, morte 75%, energia 90%, sagrado 75%, gelo 80%), falas, loot
 -- (Moonsilver Strike Helm, Moonsilver Trail Hood, figurine). raceId 2815 e lookType 1959 do staticdata do client 15.40.
 -- ASSUMED(15.30): vida (wiki em branco; usada a da Mimar Haffar, mesma experiencia), ataques, velocidade, corpo,
--- loot comum e chances. Sala nao existe no mapa: fase 7 so com dados.
+-- loot comum e chances. Sala em world/custom/make-believe.otbm; fases em
+-- scripts/quests/make_believe_quest/maior_domus_fight.lua.
 local mType = Game.createMonsterType("Maior Domus")
 local monster = {}
 

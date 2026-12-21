@@ -9,6 +9,7 @@
 ---@field private requiredLevel number
 ---@field private disabled boolean
 ---@field private onUseExtra function
+---@field private onStart function|nil called when the fight begins: onStart(boss, players, difficultyLevel, zone)
 ---@field private _position Position
 ---@field private _uid number
 ---@field private _aid number
@@ -76,6 +77,7 @@ setmetatable(BossLever, {
 			minPlayers = config.minPlayers or 1,
 			playerPositions = config.playerPositions,
 			onUseExtra = config.onUseExtra or function() end,
+			onStart = config.onStart,
 			exitTeleporter = config.exitTeleporter,
 			exit = config.exit,
 			area = config.specPos,
@@ -286,6 +288,9 @@ function BossLever:onUse(player, confirmedLevel)
 				self.fight = BossDifficulty.beginFight(self.bossMonster, fightPlayers, difficultyLevel, zone)
 			end
 			BossDifficulty.clearSelection(player, self.name)
+		end
+		if self.onStart and self.bossMonster then
+			self.onStart(self.bossMonster, fightPlayers, difficultyLevel or 1, zone)
 		end
 		if difficultyLevel == 0 and not BossDifficulty.LEARNING_USES_COOLDOWN then
 			-- Aprendizado sem tempo de espera (ASSUMED, desligado por padrao).

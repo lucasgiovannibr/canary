@@ -1,7 +1,7 @@
 -- Phosphorus, Make Believe Quest, 15.30 (Summer Update 2026). Boss Difficulty System.
 -- No oficial a luta tem 3 estagios: a forma inicial (estagio 1) e a final, Phosphorus (Final), no estagio 3, que e a
--- que da o loot. Sem a sala (Radiant Ascendancy), aqui e um monstro so: ataques da forma inicial, experiencia e loot
--- da final.
+-- que da o loot. E o mesmo monstro na luta toda (o nome tambem e o mesmo), com as
+-- fases em scripts/quests/make_believe_quest/phosphorus_fight.lua: ataques da forma inicial, experiencia e loot da final.
 -- Fonte: TibiaWiki/Fandom (lido em 2026-12-05): ataques da forma inicial (melee 1500~3600+, Holy Strike 1500+,
 -- Ice Spear 2100+, Fire Wave 2300~2700+, Mana Drain Beam 400+, Ice Beam 3000+, Paralyze Ring), dano recebido
 -- (terra 105%, fogo 95%, energia 100%, gelo 95%), fala, experiencia da final (16.000.000), Nemesis, cooldown 68 h, loot

@@ -3,7 +3,8 @@
 -- sem empurrar, empurra itens, ve invisivel, loot (Moonsilver Battle Visor, Moonsilver Spirit Mask, figurine,
 -- dirty turban e o loot comum das estatisticas). raceId 2812 e lookType 1953 do staticdata do client 15.40.
 -- ASSUMED(15.30): ataques, defesas, velocidade, corpo, resistencias (wiki: "100%?") e chances do loot.
--- Sala (Moonstone Crater) nao existe no mapa: fase 7 so com dados (docs/guia/24-dificuldade-de-boss.md do OTClient).
+-- Sala em world/custom/make-believe.otbm; fases da luta em scripts/quests/make_believe_quest/mimar_haffar_fight.lua.
+-- Tipos de dano (sagrado, fisico e life drain): relato de fansite da estreia; os valores sao ASSUMED(15.30).
 local mType = Game.createMonsterType("Mimar Haffar")
 local monster = {}
 
@@ -114,10 +115,10 @@ monster.loot = {
 -- ASSUMED(15.30): a wiki nao publica os ataques; valores na escala dos da Phosphorus (melee 1500~3600).
 monster.attacks = {
 	{ name = "melee", interval = 2000, chance = 100, minDamage = -1200, maxDamage = -3200 },
-	{ name = "combat", interval = 2000, chance = 20, type = COMBAT_ENERGYDAMAGE, minDamage = -1500, maxDamage = -2600, length = 6, spread = 0, effect = CONST_ME_ENERGYAREA, target = false },
-	{ name = "combat", interval = 2000, chance = 15, type = COMBAT_FIREDAMAGE, minDamage = -1800, maxDamage = -2600, radius = 3, effect = CONST_ME_FIREAREA, target = false },
-	{ name = "combat", interval = 2000, chance = 15, type = COMBAT_DEATHDAMAGE, minDamage = -1400, maxDamage = -2200, range = 7, radius = 2, shootEffect = CONST_ANI_SUDDENDEATH, effect = CONST_ME_MORTAREA, target = true },
-	{ name = "combat", interval = 2000, chance = 10, type = COMBAT_MANADRAIN, minDamage = -300, maxDamage = -600, range = 7, shootEffect = CONST_ANI_ENERGY, effect = CONST_ME_PURPLEENERGY, target = true },
+	{ name = "combat", interval = 2000, chance = 20, type = COMBAT_HOLYDAMAGE, minDamage = -1500, maxDamage = -2600, length = 6, spread = 0, effect = CONST_ME_HOLYAREA, target = false },
+	{ name = "combat", interval = 2000, chance = 15, type = COMBAT_PHYSICALDAMAGE, minDamage = -1800, maxDamage = -2600, radius = 3, effect = CONST_ME_GROUNDSHAKER, target = false },
+	{ name = "combat", interval = 2000, chance = 15, type = COMBAT_HOLYDAMAGE, minDamage = -1400, maxDamage = -2200, range = 7, radius = 2, shootEffect = CONST_ANI_HOLY, effect = CONST_ME_HOLYDAMAGE, target = true },
+	{ name = "combat", interval = 2000, chance = 10, type = COMBAT_LIFEDRAIN, minDamage = -900, maxDamage = -1600, range = 7, effect = CONST_ME_MAGIC_RED, target = true },
 }
 
 monster.defenses = {

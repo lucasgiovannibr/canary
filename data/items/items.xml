@@ -86163,6 +86163,8 @@ Granted by TibiaGoals.com"/>
 		<attribute key="weight" value="200"/>
 	</item>
 	<item id="54267" article="a" name="moonsilver crystals">
+		<attribute key="duration" value="60"/>
+		<attribute key="decayTo" value="0"/>
 		<attribute key="weight" value="300"/>
 	</item>
 	<item id="54268" article="a" name="figurine of Mimar Haffar">
@@ -86177,10 +86179,14 @@ Granted by TibiaGoals.com"/>
 		<attribute key="primarytype" value="creature products"/>
 		<attribute key="weight" value="100"/>
 	</item>
+	<item id="54325" article="a" name="sanctified draining rift"/>
+	<item id="54395" article="a" name="draining field"/>
+	<item id="54478" article="a" name="shimmering field"/>
 	<item id="54480" article="an" name="auric moon sigil">
 		<attribute key="primarytype" value="valuables"/>
 		<attribute key="weight" value="180"/>
 	</item>
+	<item id="54608" article="a" name="teleporter"/>
 	<item id="54640" article="a" name="scraps of a radiant attire">
 		<attribute key="weight" value="30"/>
 	</item>
