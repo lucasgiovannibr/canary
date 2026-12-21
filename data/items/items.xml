@@ -31022,7 +31022,8 @@
 		<attribute key="description" value="Granted by RadioTibia.com.br to hear the sounds of Tibia"/>
 		<attribute key="weight" value="4015"/>
 	</item>
-	<item fromid="12815" toid="12816" name="unknown item"/>
+	<item id="12815" name="unknown item"/>
+	<item id="12816" article="a" name="slain mutated pumpkin"/>
 	<item id="12817" name="RESERVED SPRITE"/>
 	<item id="12818" name="unknown item"/>
 	<item id="12819" name="prepared bucket">

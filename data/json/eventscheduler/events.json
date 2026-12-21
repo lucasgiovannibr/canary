@@ -24,7 +24,8 @@
 			"startdate": "12/12/2026",
 			"enddate": "01/01/2027",
 			"hour": "06:00",
-			"description": "The cities of Tibia are decorated for Christmas.",
+			"script": "christmas.lua",
+			"description": "Santa Claus visits the cities of Tibia. Ask him for a present, and beware of the Grynch Clan from December 20 on.",
 			"colors": {
 				"colordark": "#735D10",
 				"colorlight": "#8B6D05"
@@ -1172,7 +1173,8 @@
 			"startdate": "10/31/2027",
 			"enddate": "11/04/2027",
 			"hour": "06:00",
-			"description": "Creatures of the night haunt Tibia.",
+			"script": "halloween.lua",
+			"description": "The Mutated Pumpkin appears west of Darashia every four hours until the server save of November 3. The Halloween Hare is only around on October 31.",
 			"colors": {
 				"colordark": "#735D10",
 				"colorlight": "#8B6D05"
@@ -1316,7 +1318,8 @@
 			"startdate": "12/12/2027",
 			"enddate": "01/01/2028",
 			"hour": "06:00",
-			"description": "The cities of Tibia are decorated for Christmas.",
+			"script": "christmas.lua",
+			"description": "Santa Claus visits the cities of Tibia. Ask him for a present, and beware of the Grynch Clan from December 20 on.",
 			"colors": {
 				"colordark": "#735D10",
 				"colorlight": "#8B6D05"

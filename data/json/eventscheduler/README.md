@@ -73,7 +73,7 @@ Here is a breakdown of the `events.json` structure:
 - **startdate**: The start date of the event in the format `mm/dd/yyyy`.
 - **enddate**: The end date of the event in the format `mm/dd/yyyy`.
 - **hour**: Hour of the start and of the end, `hh:mm` (optional). The events of this file use `06:00`, the server save, so they start and end with the restart of their days. Without it an event goes from 00:00 of the first day to 23:59:59 of the last one. `starthour` and `endhour` set each one apart.
-- **script**: File of the `scripts` folder, loaded only on the days of the event (optional). `winterlight_solstice.lua` opens the boat to the island.
+- **script**: File of the `scripts` folder, loaded only on the days of the event (optional). `winterlight_solstice.lua` opens the boat to the island; `christmas.lua` brings Santa Claus and the Grynch Clan to the cities.
 
 The file is read when the server starts: an event only starts or ends at the next restart. Two events on the same day multiply their rates, except when the rate is the same (then only one counts and a warning is logged).
 
