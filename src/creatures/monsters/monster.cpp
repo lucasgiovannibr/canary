@@ -1408,6 +1408,12 @@ int32_t Monster::getArmor() const {
 	return m_monsterType->info.armor * getDefenseMultiplier();
 }
 
+namespace {
+	// Condition added by data/scripts/eventcallbacks/creature/on_combat_stances.lua
+	constexpr uint32_t EXPOSED_WEAKNESS_SUBID = 77002;
+	constexpr int32_t EXPOSED_WEAKNESS_PIERCE = 8;
+}
+
 BlockType_t Monster::blockHit(const std::shared_ptr<Creature> &attacker, const CombatType_t &combatType, int32_t &damage, bool checkDefense /* = false*/, bool checkArmor /* = false*/, bool /* field = false */) {
 	BlockType_t blockType = Creature::blockHit(attacker, combatType, damage, checkDefense, checkArmor);
 
@@ -1422,6 +1428,23 @@ BlockType_t Monster::blockHit(const std::shared_ptr<Creature> &attacker, const C
 		const auto &player = attacker ? attacker->getPlayer() : nullptr;
 		if (player && player->wheel().getInstant("Ballistic Mastery")) {
 			elementMod -= player->wheel().checkElementSensitiveReduction(combatType);
+		}
+
+		// Aura of Exposed Weakness: every attacker has 8% elemental pierce against the target
+		// ASSUMED(15.40): physical damage is not elemental
+		switch (combatType) {
+			case COMBAT_ENERGYDAMAGE:
+			case COMBAT_EARTHDAMAGE:
+			case COMBAT_FIREDAMAGE:
+			case COMBAT_ICEDAMAGE:
+			case COMBAT_HOLYDAMAGE:
+			case COMBAT_DEATHDAMAGE:
+				if (hasCondition(CONDITION_ATTRIBUTES, EXPOSED_WEAKNESS_SUBID)) {
+					elementMod -= EXPOSED_WEAKNESS_PIERCE;
+				}
+				break;
+			default:
+				break;
 		}
 
 		if (elementMod != 0) {
@@ -3530,7 +3553,7 @@ std::vector<CreatureIcon> Monster::getIcons() const {
 		icons.emplace_back(CreatureIcon(TurnedMelee));
 	}
 
-	if (varBuffs[BUFF_DAMAGERECEIVED] > 100) {
+	if (varBuffs[BUFF_DAMAGERECEIVED] > 100 || hasCondition(CONDITION_ATTRIBUTES, EXPOSED_WEAKNESS_SUBID)) {
 		icons.emplace_back(CreatureIcon(HigherDamageReceived));
 	}
 

@@ -1786,6 +1786,8 @@ struct CombatDamage {
 
 	std::string instantSpellName;
 	std::string runeSpellName;
+	// The element of the spell was changed by a Master stance: the bonus of the stance is only for the natural spells.
+	bool stanceConverted = false;
 
 	CombatDamage() = default;
 

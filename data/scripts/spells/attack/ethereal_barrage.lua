@@ -36,7 +36,9 @@ function spell.onCastSpell(creature, var)
 		creature:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return false
 	end
-	return combat:execute(creature, Variant(position))
+	local target = Variant(position)
+	target.instantName = "Ethereal Barrage" -- the wheel and the proficiency find the spell by the name
+	return combat:execute(creature, target)
 end
 
 spell:group("attack")

@@ -28,6 +28,7 @@
 #include "creatures/players/components/player_title.hpp"
 #include "creatures/players/components/pvp/player_pvp.hpp"
 #include "creatures/players/components/wheel/player_wheel.hpp"
+#include "creatures/players/components/player_stances.hpp"
 #include "creatures/players/components/player_vip.hpp"
 #include "creatures/players/components/wheel/wheel_gems.hpp"
 #include "creatures/players/components/player_attached_effects.hpp"
@@ -212,6 +213,10 @@ public:
 	 * @param notifyClient Whether to send the updated state to the client.
 	 */
 	void setVirtue(Virtue_t virtue, bool notifyClient = true);
+
+	PlayerStances &stances() {
+		return m_stances;
+	}
 
 	/**
 	 * @brief Sets the player's serene state.
@@ -1822,6 +1827,7 @@ private:
 
 	uint8_t harmony = 0;
 	Virtue_t virtue = Virtue_t::None;
+	PlayerStances m_stances;
 	std::unordered_set<uint16_t> aimAtTargetSpellIds;
 	SpellAim m_spellAim;
 

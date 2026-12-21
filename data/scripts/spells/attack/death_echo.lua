@@ -45,13 +45,15 @@ function spell.onCastSpell(creature, var)
 	-- the position comes from the aiming mode chosen in the client (crosshair, cursor or target feet)
 	local position = SpellAim and SpellAim.consume(creature, "exevo mort ora") or creature:getPosition()
 	local creatureId = creature:getId()
-	if not firstImpact:execute(creature, Variant(position)) then
+	local target = Variant(position)
+	target.instantName = "Death Echo" -- the wheel, the proficiency and the stances find the spell by the name
+	if not firstImpact:execute(creature, target) then
 		return false
 	end
 	addEvent(function()
 		local caster = Creature(creatureId)
 		if caster then
-			secondImpact:execute(caster, Variant(position))
+			secondImpact:execute(caster, target)
 		end
 	end, SECOND_IMPACT_DELAY)
 	return true

@@ -175,6 +175,7 @@ function playerLoginGlobal.onLogin(player)
 	player:registerEvent("SpellAim")
 	player:registerEvent("StanceDodge")
 	player:registerEvent("StanceLogout")
+	StanceGroup.restore(player)
 	player:registerEvent("StoreHistoryDetails")
 	player:registerEvent("TaskboardElite")
 

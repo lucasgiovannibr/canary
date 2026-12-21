@@ -1435,6 +1435,10 @@ bool InstantSpell::executeCastSpell(const std::shared_ptr<Creature> &creature, c
 
 	lua_State* L = getScriptInterface()->getLuaState();
 
+	if (const auto &player = creature->getPlayer()) {
+		player->stances().beginCast(getName());
+	}
+
 	getScriptInterface()->pushFunction(getScriptId());
 
 	LuaScriptInterface::pushUserdata<Creature>(L, creature);

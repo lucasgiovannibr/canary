@@ -339,7 +339,12 @@ private:
 	 * @return The calculated level formula.
 	 */
 	int32_t getLevelFormula(const std::shared_ptr<Player> &player, const std::shared_ptr<Spell> &wheelSpell, const CombatDamage &damage) const;
-	CombatDamage getCombatDamage(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target) const;
+	CombatDamage getCombatDamage(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target, CombatType_t stanceElement = COMBAT_NONE) const;
+	// Element that a Master stance gives to this spell, or COMBAT_NONE.
+	CombatType_t getStanceConversion(const std::shared_ptr<Creature> &caster) const;
+	bool hasDamageFormula() const {
+		return params.valueCallback || formulaType != COMBAT_FORMULA_UNDEFINED;
+	}
 
 	// configureable
 	CombatParams params;

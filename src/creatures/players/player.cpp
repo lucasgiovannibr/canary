@@ -7901,6 +7901,7 @@ int32_t Player::getSpecializedMagicLevel(CombatType_t combat, bool useCharges) c
 	int32_t result = specializedMagicLevel[combatTypeToIndex(combat)];
 	result += m_wheelPlayer.getSpecializedMagic(combat);
 	result += m_weaponProficiency.getSpecializedMagic(combat);
+	result += m_stances.getMagicLevelBonus(combat, getMagicLevel(), getSkillLevel(SKILL_DISTANCE));
 	for (const auto &item : getEquippedItems()) {
 		const ItemType &itemType = Item::items[item->getID()];
 		if (!itemType.abilities) {

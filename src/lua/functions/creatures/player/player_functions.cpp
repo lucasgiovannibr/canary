@@ -614,6 +614,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "setSerene", PlayerFunctions::luaPlayerSetSerene);
 	Lua::registerMethod(L, "Player", "getVirtue", PlayerFunctions::luaPlayerGetVirtue);
 	Lua::registerMethod(L, "Player", "setVirtue", PlayerFunctions::luaPlayerSetVirtue);
+	Lua::registerMethod(L, "Player", "setStance", PlayerFunctions::luaPlayerSetStance);
 	Lua::registerMethod(L, "Player", "fillHarmony", PlayerFunctions::luaPlayerFillHarmony);
 	Lua::registerMethod(L, "Player", "getSpellAim", PlayerFunctions::luaPlayerGetSpellAim);
 	Lua::registerMethod(L, "Player", "getHarmony", PlayerFunctions::luaPlayerGetHarmony);
@@ -5733,6 +5734,24 @@ int PlayerFunctions::luaPlayerSetVirtue(lua_State* L) {
 	const auto virtue = Lua::getNumber<Virtue_t>(L, 2, Virtue_t::None);
 	player->setVirtue(virtue);
 	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetStance(lua_State* L) {
+	// player:setStance(name, active)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	const bool known = player->stances().set(Lua::getString(L, 2), Lua::getBoolean(L, 3, false));
+	if (known) {
+		// the magic levels of the stances are in the skills
+		player->sendSkills();
+	}
+	Lua::pushBoolean(L, known);
 	return 1;
 }
 

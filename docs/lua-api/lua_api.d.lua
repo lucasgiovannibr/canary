@@ -4178,6 +4178,11 @@ function Player:setTown(town) end
 ---@return boolean|nil
 function Player:setTraining(value) end
 
+---@param name string
+---@param active boolean
+---@return boolean
+function Player:setStance(name, active) end
+
 ---@param virtue any
 ---@return boolean
 function Player:setVirtue(virtue) end

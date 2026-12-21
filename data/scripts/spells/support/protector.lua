@@ -7,19 +7,8 @@ combat:setParameter(COMBAT_PARAM_AGGRESSIVE, false)
 local spell = Spell("instant")
 
 function spell.onCastSpell(creature, variant)
-	local ok, activating = StanceGroup.toggle(creature, "Protector", 2 * 1000)
-	if not ok then
+	if not StanceGroup.toggle(creature, "Protector", 2 * 1000) then
 		return false
-	end
-	if activating then
-		local condition = Condition(CONDITION_ATTRIBUTES)
-		condition:setParameter(CONDITION_PARAM_SUBID, AttrSubId_BloodRageProtector)
-		condition:setParameter(CONDITION_PARAM_TICKS, -1)
-		condition:setParameter(CONDITION_PARAM_SKILL_SHIELDPERCENT, 130)
-		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGEDEALT, 85)
-		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 85)
-		condition:setParameter(CONDITION_PARAM_BUFF_SPELL, true)
-		creature:addCondition(condition)
 	end
 	return combat:execute(creature, variant)
 end

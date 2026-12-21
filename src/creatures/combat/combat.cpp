@@ -152,10 +152,57 @@ int32_t Combat::getLevelFormula(const std::shared_ptr<Player> &player, const std
 	return levelFormula;
 }
 
-CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target) const {
+namespace {
+	// Combat whose element was converted by a stance, while it runs: its effects are shown in the colour of the element.
+	// The parameters are shared by all the casters, so they are not changed.
+	const CombatParams* convertedParams = nullptr;
+	CombatType_t convertedElement = COMBAT_NONE;
+
+	class ConvertedCombatScope {
+	public:
+		ConvertedCombatScope(const CombatParams &params, CombatType_t element) :
+			previousParams(convertedParams), previousElement(convertedElement) {
+			convertedParams = element != COMBAT_NONE ? &params : nullptr;
+			convertedElement = element;
+		}
+		~ConvertedCombatScope() {
+			convertedParams = previousParams;
+			convertedElement = previousElement;
+		}
+		ConvertedCombatScope(const ConvertedCombatScope &) = delete;
+		ConvertedCombatScope &operator=(const ConvertedCombatScope &) = delete;
+
+	private:
+		const CombatParams* previousParams;
+		CombatType_t previousElement;
+	};
+
+	uint16_t getImpactEffect(const CombatParams &params) {
+		return &params == convertedParams ? PlayerStances::getConvertedEffect(params.impactEffect, convertedElement) : params.impactEffect;
+	}
+
+	uint16_t getDistanceEffect(const CombatParams &params) {
+		return &params == convertedParams ? PlayerStances::getConvertedMissile(params.distanceEffect, convertedElement) : params.distanceEffect;
+	}
+}
+
+CombatType_t Combat::getStanceConversion(const std::shared_ptr<Creature> &caster) const {
+	const auto &player = caster ? caster->getPlayer() : nullptr;
+	// ASSUMED(15.40): the spells that only apply a condition (Ignite, Electrify, Curse) do not take part
+	if (!player || !params.aggressive || !hasDamageFormula()) {
+		return COMBAT_NONE;
+	}
+	return player->stances().resolveConversion(instantSpellName, params.combatType);
+}
+
+CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target, CombatType_t stanceElement /* = COMBAT_NONE*/) const {
 	CombatDamage damage;
 	damage.origin = params.origin;
 	damage.primary.type = params.combatType;
+	if (stanceElement != COMBAT_NONE) {
+		damage.primary.type = stanceElement;
+		damage.stanceConverted = true;
+	}
 
 	// If the caster is a player and their vocation is "Monk" (CipSoft style),
 	// and the spell isn't a healing spell, try applying the elementalBond from the equipped weapon if it exists and is valid.
@@ -222,6 +269,15 @@ CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, 
 				}
 			}
 		}
+		// Master of Flames: more base power, which is all the damage but the part of the level
+		if (casterPlayer && !instantSpellName.empty() && !damage.stanceConverted && damage.primary.type == COMBAT_FIREDAMAGE && hasDamageFormula() && casterPlayer->stances().isElement(COMBAT_FIREDAMAGE)) {
+			static constexpr std::array<double, 4> lordOfDestruction = { 0.0, 0.02, 0.03, 0.04 };
+			const auto stage = std::min<size_t>(casterPlayer->wheel().getStage(WheelStage_t::LORD_OF_DESTRUCTION), 3);
+			const double levelPart = std::min<double>(casterPlayer->getLevel() / 5.0, std::abs(damage.primary.value));
+			const double bonus = (std::abs(damage.primary.value) - levelPart) * (PlayerStances::MASTER_BASE_POWER + lordOfDestruction[stage]);
+			damage.primary.value += static_cast<int32_t>(std::lround(damage.primary.value < 0 ? -bonus : bonus));
+		}
+
 		if (casterPlayer && wheelSpell && wheelSpell->isInstant()) {
 			wheelSpell->getCombatDataAugment(casterPlayer, damage);
 			casterPlayer->weaponProficiency().applySpellAugment(damage, wheelSpell->getSpellId());
@@ -1278,7 +1334,7 @@ void Combat::combatTileEffects(const CreatureVector &spectators, const std::shar
 	}
 
 	if (params.impactEffect != CONST_ME_NONE) {
-		Combat::sendCombatEffect(caster, tile->getPosition(), params.impactEffect);
+		Combat::sendCombatEffect(caster, tile->getPosition(), getImpactEffect(params));
 	}
 
 	if (params.soundImpactEffect != SoundEffect_t::SILENCE) {
@@ -1290,7 +1346,7 @@ void Combat::combatTileEffects(const CreatureVector &spectators, const std::shar
 
 void Combat::postCombatEffects(const std::shared_ptr<Creature> &caster, const Position &origin, const Position &pos, const CombatParams &params) {
 	if (caster && params.distanceEffect != CONST_ANI_NONE) {
-		addDistanceEffect(caster, origin, pos, params.distanceEffect);
+		addDistanceEffect(caster, origin, pos, getDistanceEffect(params));
 	}
 
 	if (params.soundImpactEffect != SoundEffect_t::SILENCE) {
@@ -1461,6 +1517,8 @@ bool Combat::doCombatChain(const std::shared_ptr<Creature> &caster, const std::s
 	auto affected = targets.size();
 	int i = 0;
 	auto combat = this;
+	const auto stanceElement = getStanceConversion(caster);
+	const auto chainEffect = stanceElement != COMBAT_NONE ? PlayerStances::getConvertedEffect(params.chainEffect, stanceElement) : params.chainEffect;
 	for (const auto &[from, toVector] : targets) {
 		auto delay = i * std::max<int32_t>(50, g_configManager().getNumber(COMBAT_CHAIN_DELAY));
 		++i;
@@ -1470,9 +1528,9 @@ bool Combat::doCombatChain(const std::shared_ptr<Creature> &caster, const std::s
 				continue;
 			}
 			g_dispatcher().scheduleEvent(
-				delay, [combat, caster, nextTarget, from, affected]() {
+				delay, [combat, caster, nextTarget, from, affected, chainEffect]() {
 					if (combat && caster && nextTarget) {
-						Combat::doChainEffect(caster, from, nextTarget->getPosition(), combat->params.chainEffect);
+						Combat::doChainEffect(caster, from, nextTarget->getPosition(), chainEffect);
 						combat->doCombat(caster, nextTarget, from, affected);
 					}
 				},
@@ -1495,7 +1553,9 @@ bool Combat::doCombat(const std::shared_ptr<Creature> &caster, const std::shared
 bool Combat::doCombat(const std::shared_ptr<Creature> &caster, const std::shared_ptr<Creature> &target, const Position &origin, int affected /* = 1 */) const {
 	// target combat callback function
 	if (params.combatType != COMBAT_NONE) {
-		CombatDamage damage = getCombatDamage(caster, target);
+		const auto stanceElement = getStanceConversion(caster);
+		const ConvertedCombatScope convertedScope(params, stanceElement);
+		CombatDamage damage = getCombatDamage(caster, target, stanceElement);
 		damage.affected = affected;
 		if (damage.primary.type != COMBAT_MANADRAIN) {
 			doCombatHealth(caster, target, origin, damage, params);
@@ -1516,7 +1576,9 @@ bool Combat::doCombat(const std::shared_ptr<Creature> &caster, const Position &p
 
 	// area combat callback function
 	if (params.combatType != COMBAT_NONE) {
-		CombatDamage damage = getCombatDamage(caster, nullptr);
+		const auto stanceElement = getStanceConversion(caster);
+		const ConvertedCombatScope convertedScope(params, stanceElement);
+		CombatDamage damage = getCombatDamage(caster, nullptr, stanceElement);
 		if (damage.primary.type != COMBAT_MANADRAIN) {
 			doCombatHealth(caster, position, area, damage, params);
 		} else {
@@ -1723,7 +1785,7 @@ void Combat::doCombatHealth(const std::shared_ptr<Creature> &caster, const std::
 	if ((caster && target)
 	    && (caster == target || canCombat)
 	    && (params.impactEffect != CONST_ME_NONE)) {
-		Combat::sendCombatEffect(caster, target->getPosition(), params.impactEffect);
+		Combat::sendCombatEffect(caster, target->getPosition(), getImpactEffect(params));
 	}
 
 	if (target && params.combatType == COMBAT_HEALING) {
@@ -1766,7 +1828,7 @@ void Combat::doCombatHealth(const std::shared_ptr<Creature> &caster, const std::
 		}
 
 		if (target && caster && params.distanceEffect != CONST_ANI_NONE) {
-			addDistanceEffect(caster, origin, target->getPosition(), params.distanceEffect);
+			addDistanceEffect(caster, origin, target->getPosition(), getDistanceEffect(params));
 		}
 
 		CombatHealthFunc(caster, target, params, &damage);
@@ -2746,6 +2808,18 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 		player->weaponProficiency().applyAutoAttackCritical(damage);
 		player->weaponProficiency().applyRunesCritical(damage, params.aggressive);
 		player->weaponProficiency().applyElementCritical(damage);
+
+		// Master of Thunder and Master of Decay, with Lord of Destruction, for the natural spells of the element
+		if (!damage.instantSpellName.empty() && !damage.stanceConverted && player->stances().isElement(damage.primary.type)) {
+			const auto stage = std::min<size_t>(player->wheel().getStage(WheelStage_t::LORD_OF_DESTRUCTION), 3);
+			if (damage.primary.type == COMBAT_ENERGYDAMAGE) {
+				static constexpr std::array<int32_t, 4> lordOfDestruction = { 0, 200, 300, 400 };
+				damage.criticalChance += PlayerStances::MASTER_CRITICAL_CHANCE + lordOfDestruction[stage];
+			} else if (damage.primary.type == COMBAT_DEATHDAMAGE) {
+				static constexpr std::array<int32_t, 4> lordOfDestruction = { 0, 1500, 2550, 3000 };
+				damage.criticalDamage += PlayerStances::MASTER_CRITICAL_DAMAGE + lordOfDestruction[stage];
+			}
+		}
 
 		baseBonus += damage.criticalDamage;
 		baseChance += static_cast<uint16_t>(damage.criticalChance);

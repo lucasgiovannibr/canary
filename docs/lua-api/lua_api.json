@@ -7901,6 +7901,15 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "setStance",
+        "params": [
+          "name: string",
+          "active: boolean"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "setVirtue",
         "params": [
           "virtue: any"
