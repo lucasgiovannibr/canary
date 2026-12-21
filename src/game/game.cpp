@@ -5957,6 +5957,9 @@ void Game::playerSeekInContainer(uint32_t playerId, uint8_t containerId, uint16_
 		g_logger().debug("Setting new container with store inbox category name {}", enumName);
 	}
 
+		if (!magic_enum::enum_contains<ContainerCategory_t>(containerCategory)) {
+			return;
+		}
 	if ((index % container->capacity()) != 0 || index >= container->size()) {
 		return;
 	}

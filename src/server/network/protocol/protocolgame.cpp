@@ -6966,7 +6966,8 @@ void ProtocolGame::sendContainer(uint8_t cid, const std::shared_ptr<Container> &
 	if (!itemsStoreInboxToSend.empty()) {
 		containerSize = itemsStoreInboxToSend.size();
 	}
-	msg.add<uint16_t>(containerSize);
+	// the client shows "+" after the number of pages when the field is at its limit
+	msg.add<uint16_t>(static_cast<uint16_t>(std::min<uint32_t>(containerSize, std::numeric_limits<uint16_t>::max())));
 	msg.add<uint16_t>(firstIndex);
 
 	uint32_t maxItemsToSend;
@@ -6981,9 +6982,10 @@ void ProtocolGame::sendContainer(uint8_t cid, const std::shared_ptr<Container> &
 	if (firstIndex >= containerSize) {
 		msg.addByte(0x00);
 	} else if (container->getID() == ITEM_STORE_INBOX && !itemsStoreInboxToSend.empty()) {
-		msg.addByte(std::min<uint32_t>(maxItemsToSend, containerSize));
-		for (const auto &item : itemsStoreInboxToSend) {
-			AddItem(msg, item);
+		const auto itemsToSend = std::min<uint32_t>(maxItemsToSend, containerSize - firstIndex);
+		msg.addByte(itemsToSend);
+		for (uint32_t i = 0; i < itemsToSend; ++i) {
+			AddItem(msg, itemsStoreInboxToSend[firstIndex + i]);
 		}
 	} else {
 		msg.addByte(std::min<uint32_t>(maxItemsToSend, containerSize));
