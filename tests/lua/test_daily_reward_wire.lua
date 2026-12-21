@@ -156,16 +156,15 @@ test("15.40: 0xE2 not collected sends the jokers needed (0), not the balance", f
 	assert_equal(12, bytes[9], "streak")
 end)
 
-test("15.40: 0xE2 collected sends state 1 and the u16 even with no jokers", function()
+test("15.40: 0xE2 collected sends streak state 0, without the u16", function()
 	local player = makePlayer(1540, 12, 0, true)
 	player:sendOpenRewardWall(0)
 	local bytes = player.sent[1]
-	-- opcode, shrine, next reward time, day, state, message, streak state, jokers needed, streak
-	assert_equal(9, #bytes, "fields")
+	-- opcode, shrine, next reward time, day, state, message, streak state, streak
+	assert_equal(8, #bytes, "fields")
 	assert_equal(1, bytes[5], "state")
-	assert_equal(1, bytes[7], "streak state")
-	assert_equal(0, bytes[8], "jokers needed")
-	assert_equal(12, bytes[9], "streak")
+	assert_equal(0, bytes[7], "streak state")
+	assert_equal(12, bytes[8], "streak")
 end)
 
 test("older clients still get the joker balance in 0xE2", function()

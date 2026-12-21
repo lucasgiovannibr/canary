@@ -364,11 +364,11 @@ function Player.sendOpenRewardWall(self, shrine)
 	if DailyReward.isRewardTaken(self:getId()) then -- state (player already took reward? but just make sure noone wpe)
 		msg:addByte(1)
 		msg:addString("Sorry, you have already taken your daily reward or you are unable to collect it.", "Player.sendOpenRewardWall - Sorry, you have already taken your daily reward or you are unable to collect it.") -- Unknown message
-		if self:getJokerTokens() > 0 or official then
-			-- 15.40: after the state 1 the u16 always comes (even 0)
+		if not official and self:getJokerTokens() > 0 then
 			msg:addByte(1)
 			msg:addU16(stateJokers)
 		else
+			-- 15.40: streak state 0 = already collected, without the u16 (1 is "expired")
 			msg:addByte(0)
 		end
 	else
