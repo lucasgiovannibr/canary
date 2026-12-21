@@ -1010,6 +1010,9 @@ local activeRaids = {}
 local notices = { area = {}, subarea = {} }
 local raidPlaces = {}
 
+-- raids that a script starts by itself: { [name] = { position, monsters, running, startsAt } }
+CyclopediaMap.eventRaids = {}
+
 function CyclopediaMap.scheduleRaid(name, startTime)
 	scheduledRaids[name] = startTime
 end
@@ -1057,6 +1060,9 @@ function CyclopediaMap.getRaids()
 			running = raid.currentStage ~= Encounter.unstarted,
 			startsAt = raid:getPlannedStart(),
 		}
+	end
+	for name, raid in pairs(CyclopediaMap.eventRaids) do
+		raids[name] = raid
 	end
 	for name, raid in pairs(raids) do
 		raid.startsAt = raid.startsAt or scheduledRaids[name]

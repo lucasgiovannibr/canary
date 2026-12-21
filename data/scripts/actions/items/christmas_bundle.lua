@@ -12,6 +12,8 @@ function christmasBundle.onUse(player, item, fromPosition, target, toPosition, i
 		return true
 	end
 
+	-- a copy, because each gift leaves the list when it is drawn
+	targetItem = table.copy(targetItem)
 	local rewards = {}
 	while #rewards < 7 do
 		local randIndex = math.random(#targetItem)

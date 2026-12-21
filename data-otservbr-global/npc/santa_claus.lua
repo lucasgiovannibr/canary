@@ -27,7 +27,6 @@ npcConfig.speechBubble = SPEECHBUBBLE_TRADE
 local keywordHandler = KeywordHandler:new()
 local npcHandler = NpcHandler:new(keywordHandler)
 
-local talkState = {}
 npcType.onAppear = function(npc, creature)
 	npcHandler:onAppear(npc, creature)
 end
@@ -82,46 +81,44 @@ local veryRareItems = {
 	{ 5804 },
 }
 
+-- ASSUMED(15.40): the chance of each list is not public
 local function getReward()
-	local rewardTable = {}
 	local random = math.random(100)
-	if random <= 90 then
-		rewardTable = normalItems
-	elseif random <= 70 then
-		rewardTable = semiRareItems
-	elseif random <= 30 then
-		rewardTable = rareItems
-	elseif random <= 10 then
+	local rewardTable = normalItems
+	if random <= 2 then
 		rewardTable = veryRareItems
+	elseif random <= 10 then
+		rewardTable = rareItems
+	elseif random <= 30 then
+		rewardTable = semiRareItems
 	end
-
-	local rewardItem = rewardTable[math.random(#rewardTable)]
-	return rewardItem
+	return rewardTable[math.random(#rewardTable)]
 end
 
 local function creatureSayCallback(npc, creature, type, message)
-	local talkUser = NPCHANDLER_CONVBEHAVIOR == CONVERSATION_DEFAULT and 0 or creature
+	local player = Player(creature)
+	if not player or not npcHandler:checkInteraction(npc, creature) then
+		return false
+	end
 
 	if MsgContains(message, "present") then
-		local player = Player(creature)
-		if player:getStorageValue(840293) == 1 then
+		-- one present for each character every year
+		local store, year = player:kv():scoped("christmas"), tonumber(os.date("%Y"))
+		if store:get("present") == year then
 			npcHandler:say("You can't get other present.", npc, creature)
-			return false
+			return true
 		end
 
-		local reward = getReward()
-		local cont = Container(Player(creature):addItem(6510):getUniqueId())
-		local count = 1
-
-		for i = 1, #reward do
-			if reward[i] == 2992 or reward[i] == 3599 then
-				count = 10
-			end
-
-			cont:addItem(reward[i], count)
+		local present = Game.createItem(6510, 1)
+		for _, itemId in ipairs(getReward()) do
+			present:addItem(itemId, (itemId == 2992 or itemId == 3599) and 10 or 1)
+		end
+		if player:addItemEx(present) ~= RETURNVALUE_NOERROR then
+			npcHandler:say("You have no room or capacity for my present. Come back when you can carry it!", npc, creature)
+			return true
 		end
 
-		player:setStorageValue(840293, 1)
+		store:set("present", year)
 		npcHandler:say("Merry Christmas!", npc, creature)
 	end
 

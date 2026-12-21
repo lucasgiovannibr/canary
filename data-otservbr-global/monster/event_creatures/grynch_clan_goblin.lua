@@ -103,37 +103,44 @@ monster.voices = {
 	{ text = "Catch me if you can!", yell = false },
 }
 
+-- chances of the loot statistics of TibiaWiki, about 25,000 goblins
 monster.loot = {
-	{ id = 2639, chance = 4000 }, -- picture
-	{ id = 2950, chance = 5000 }, -- lute
-	{ id = 2983, chance = 500 }, -- flower bowl
-	{ id = 2992, chance = 7000, maxCount = 5 }, -- snowball
-	{ name = "piggy bank", chance = 1000 },
-	{ name = "gold coin", chance = 22500, maxCount = 22 },
-	{ name = "scarab coin", chance = 500, maxCount = 2 },
-	{ id = 3047, chance = 4000 }, -- magic light wand
-	{ name = "blank rune", chance = 5000 },
-	{ id = 3211, chance = 1500 }, -- witchesbroom
-	{ id = 3463, chance = 1000 }, -- mirror
-	{ name = "scarf", chance = 4000 },
-	{ name = "red apple", chance = 700, maxCount = 3 },
-	{ name = "orange", chance = 7000, maxCount = 3 },
-	{ name = "cherry", chance = 7000, maxCount = 4 },
-	{ name = "cookie", chance = 7000, maxCount = 5 },
-	{ name = "candy cane", chance = 5000, maxCount = 3 },
-	{ id = 3606, chance = 5000, maxCount = 2 }, -- egg
-	{ name = "explorer brooch", chance = 4000 },
-	{ name = "orichalcum pearl", chance = 500, maxCount = 2 },
-	{ id = 5792, chance = 1000 }, -- die
-	{ name = "chicken feather", chance = 4000, maxCount = 5 },
-	{ name = "bat wing", chance = 4000, maxCount = 3 },
-	{ name = "honeycomb", chance = 4000 },
-	{ name = "lump of cake dough", chance = 7000, maxCount = 3 },
-	{ name = "valentine's cake", chance = 1500 },
-	{ name = "christmas present bag", chance = 7000 },
-	{ name = "gingerbreadman", chance = 4000, maxCount = 2 },
-	{ name = "walnut", chance = 3500, maxCount = 5 },
-	{ name = "peanut", chance = 3500, maxCount = 100 },
+	{ name = "gold coin", chance = 55250, maxCount = 16 },
+	{ name = "christmas present bag", chance = 30020 },
+	{ id = 2992, chance = 15040, maxCount = 3 }, -- snowball
+	{ name = "red apple", chance = 10200, maxCount = 3 },
+	{ name = "cookie", chance = 8000, maxCount = 5 },
+	{ name = "orange", chance = 5090, maxCount = 2 },
+	{ name = "lump of cake dough", chance = 4990 },
+	{ name = "walnut", chance = 2050, maxCount = 4 },
+	{ id = 3606, chance = 1050, maxCount = 2 }, -- egg
+	{ name = "candy cane", chance = 970, maxCount = 3 },
+	{ name = "snowman package", chance = 960 },
+	{ name = "peanut", chance = 950, maxCount = 5 },
+	{ name = "scarf", chance = 830 },
+	{ name = "bat wing", chance = 640, maxCount = 3 },
+	{ id = 2875, chance = 540 }, -- bottle
+	{ name = "explorer brooch", chance = 470 },
+	{ id = 3454, chance = 410 }, -- broom
+	{ name = "chicken feather", chance = 400, maxCount = 3 },
+	{ name = "gingerbreadman", chance = 400, maxCount = 2 },
+	{ name = "honeycomb", chance = 390 },
+	{ name = "cherry", chance = 330, maxCount = 4 },
+	{ name = "blank rune", chance = 120 },
+	{ id = 2983, chance = 120 }, -- flower bowl
+	{ id = 2906, chance = 120 }, -- watch
+	{ id = 5792, chance = 110 }, -- die
+	{ id = 3047, chance = 110 }, -- magic light wand
+	{ id = 2639, chance = 110 }, -- picture
+	{ name = "cream cake", chance = 100 },
+	{ name = "valentine's cake", chance = 100 },
+	{ id = 2950, chance = 100 }, -- lute
+	{ name = "scarab coin", chance = 100 },
+	{ name = "orichalcum pearl", chance = 80 },
+	{ id = 3003, chance = 80 }, -- rope
+	{ id = 2392, chance = 80 }, -- small white pillow
+	{ id = 3463, chance = 70 }, -- mirror
+	{ name = "piggy bank", chance = 70 },
 }
 
 monster.attacks = {}
