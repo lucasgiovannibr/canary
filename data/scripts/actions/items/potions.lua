@@ -72,6 +72,17 @@ local potions = {
 	},
 }
 
+-- The Colours of Magic gives better potions to the world: Feiz of Power adds to the skill potions, Fern of Nature to the healing ones
+local function applyWizardReward()
+	local bonus = ColoursOfMagic and ColoursOfMagic.isWinner("violet") and ColoursOfMagic.config.potionBonus or 0
+	berserk:setParameter(CONDITION_PARAM_SKILL_MELEE, 5 + bonus)
+	berserk:setParameter(CONDITION_PARAM_SKILL_SHIELD, -10 + bonus)
+	bullseye:setParameter(CONDITION_PARAM_SKILL_DISTANCE, 5 + bonus)
+	bullseye:setParameter(CONDITION_PARAM_SKILL_SHIELD, -10 + bonus)
+	mastermind:setParameter(CONDITION_PARAM_STAT_MAGICPOINTS, 3 + bonus)
+	transcendence:setParameter(CONDITION_PARAM_SKILL_FIST, 4 + bonus)
+end
+
 local flaskPotion = Action()
 
 function flaskPotion.onUse(player, item, fromPosition, target, toPosition, isHotkey)
@@ -85,13 +96,18 @@ function flaskPotion.onUse(player, item, fromPosition, target, toPosition, isHot
 		return true
 	end
 
+	if potion.condition then
+		applyWizardReward()
+	end
+	local factor = ColoursOfMagic and ColoursOfMagic.isWinner("green") and ColoursOfMagic.config.potionFactor or 1
+
 	if potion.health or potion.mana or potion.combat then
 		if potion.health then
-			doTargetCombatHealth(player, target, COMBAT_HEALING, potion.health[1], potion.health[2], CONST_ME_MAGIC_BLUE)
+			doTargetCombatHealth(player, target, COMBAT_HEALING, math.floor(potion.health[1] * factor), math.floor(potion.health[2] * factor), CONST_ME_MAGIC_BLUE)
 		end
 
 		if potion.mana then
-			doTargetCombatMana(0, target, potion.mana[1], potion.mana[2], CONST_ME_MAGIC_BLUE)
+			doTargetCombatMana(0, target, math.floor(potion.mana[1] * factor), math.floor(potion.mana[2] * factor), CONST_ME_MAGIC_BLUE)
 		end
 
 		if potion.combat then

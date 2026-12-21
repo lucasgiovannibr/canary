@@ -77,6 +77,10 @@ function Party:onShareExperience(exp, bonusAllowed)
 	if bonusAllowed ~= false then
 		local vocations = self:getUniqueVocationsCount()
 		multiplier = 1 + (SHARED_EXPERIENCE_BONUS[vocations] or (vocations >= 4 and 1.0 or 0))
+		-- the reward of Furb of Fun, one of the wizards of The Colours of Magic
+		if ColoursOfMagic and ColoursOfMagic.isWinner("orange") then
+			multiplier = multiplier + ColoursOfMagic.config.partyBonus
+		end
 	end
 
 	-- even division, rounded up to the next integer (manual 5.3.13 c)

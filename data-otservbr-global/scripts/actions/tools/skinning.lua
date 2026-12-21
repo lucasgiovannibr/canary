@@ -207,6 +207,10 @@ function skinning.onUse(player, item, fromPosition, target, toPosition, isHotkey
 	end
 
 	local random, effect, transform = math.random(1, chanceRange), CONST_ME_MAGIC_GREEN, true
+	-- Furb of Fun, one of the wizards of The Colours of Magic, makes the statues of marble and ice ten times as likely
+	if ColoursOfMagic.isWinner("orange") and table.contains({ 10426, 7441, 7442, 7444, 7445 }, target.itemid) then
+		random = random / ColoursOfMagic.config.sculptFactor
+	end
 	if type(skin[1]) == "table" then
 		local added = false
 		local _skin

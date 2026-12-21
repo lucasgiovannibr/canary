@@ -128,14 +128,10 @@ function Event.invade(city)
 	return true
 end
 
--- Every city once a day, at equal times and in an order that changes with the day but not with a restart.
--- A day goes from one server save to the next one.
+-- Every city once in the day of this date, at equal times and in an order that changes with the day but not with a restart.
+-- A day goes from one server save to the next one. Used by other events too (april_fools.lua).
 ---@return table list of { city, time }
-function Event.plan(now)
-	local date = os.date("*t", now - config.serverSave * 60 * 60)
-	if not (date.month == 12 and date.day >= config.invasion.firstDay and date.day < config.invasion.lastDay) then
-		return {}
-	end
+function Event.cityOrder(date)
 	local order = {}
 	for _, city in ipairs(config.cities) do
 		if city.center then
@@ -154,6 +150,14 @@ function Event.plan(now)
 		plan[index] = { city = city, time = save + 10 * 60 + (index - 1) * gap }
 	end
 	return plan
+end
+
+function Event.plan(now)
+	local date = os.date("*t", now - config.serverSave * 60 * 60)
+	if not (date.month == 12 and date.day >= config.invasion.firstDay and date.day < config.invasion.lastDay) then
+		return {}
+	end
+	return Event.cityOrder(date)
 end
 
 local function raidName(city)

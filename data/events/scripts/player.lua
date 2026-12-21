@@ -651,6 +651,16 @@ function Player:onGainExperience(target, exp, rawExp)
 		end
 	end
 
+	-- Reward of Feiz of Power, one of the wizards of The Colours of Magic
+	if ColoursOfMagic then
+		exp = exp * ColoursOfMagic.getExperienceFactor(target:getName())
+	end
+
+	-- Reward of the world quest A Piece of Cake
+	if PieceOfCake then
+		exp = exp * PieceOfCake.getExperienceFactor(self)
+	end
+
 	-- Soul War Experience by Taint
 	if SoulWarQuest then
 		local monsterType = target:getType()

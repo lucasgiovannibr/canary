@@ -113,7 +113,8 @@
 			"startdate": "12/31/2026",
 			"enddate": "01/04/2027",
 			"hour": "06:00",
-			"description": "Tibia welcomes the new year.",
+			"script": "new_year.lua",
+			"description": "Tibia welcomes the new year. Ned Nobel sells fireworks rockets near the entrance of Ab'Dendriel.",
 			"colors": {
 				"colordark": "#735D10",
 				"colorlight": "#8B6D05"
@@ -129,7 +130,8 @@
 			"startdate": "01/07/2027",
 			"enddate": "01/11/2027",
 			"hour": "06:00",
-			"description": "Tibia celebrates its birthday.",
+			"script": "anniversary.lua",
+			"description": "Tibia celebrates its birthday. Use old rags on the sewing table in the sorcerer guild of Thais to call the pinata dragons.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -305,9 +307,10 @@
 		{
 			"name": "A Piece of Cake",
 			"startdate": "02/21/2027",
-			"enddate": "02/27/2027",
+			"enddate": "02/26/2027",
 			"hour": "06:00",
-			"description": "The bakers of Tibia need help. Fight with cakes and win sweet rewards.",
+			"script": "piece_of_cake.lua",
+			"description": "The bakers of Tibia need help. Lure the cake golems into the machines, build a bridge and eat the giant cake south of Cormaya.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -392,9 +395,10 @@
 		{
 			"name": "The Colours of Magic",
 			"startdate": "03/15/2027",
-			"enddate": "03/24/2027",
+			"enddate": "03/23/2027",
 			"hour": "06:00",
-			"description": "Choose a colour and gather magical energy for it.",
+			"script": "colours_of_magic.lua",
+			"description": "Three wizards compete for followers. Look for their envelopes, use the powder on yourself and mix your colour with another player.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -445,7 +449,8 @@
 			"startdate": "04/01/2027",
 			"enddate": "04/15/2027",
 			"hour": "06:00",
-			"description": "Undead jesters are up to mischief. Do not believe everything you see.",
+			"script": "april_fools.lua",
+			"description": "Undead jesters raid the cities of Tibia once a day. Do not believe everything you see.",
 			"colors": {
 				"colordark": "#735D10",
 				"colorlight": "#8B6D05"
@@ -996,9 +1001,10 @@
 		{
 			"name": "The Colours of Magic",
 			"startdate": "09/15/2027",
-			"enddate": "09/24/2027",
+			"enddate": "09/23/2027",
 			"hour": "06:00",
-			"description": "Choose a colour and gather magical energy for it.",
+			"script": "colours_of_magic.lua",
+			"description": "Three wizards compete for followers. Look for their envelopes, use the powder on yourself and mix your colour with another player.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -1407,7 +1413,8 @@
 			"startdate": "12/31/2027",
 			"enddate": "01/04/2028",
 			"hour": "06:00",
-			"description": "Tibia welcomes the new year.",
+			"script": "new_year.lua",
+			"description": "Tibia welcomes the new year. Ned Nobel sells fireworks rockets near the entrance of Ab'Dendriel.",
 			"colors": {
 				"colordark": "#735D10",
 				"colorlight": "#8B6D05"
