@@ -1846,8 +1846,13 @@ bool isValidObjectCategory(ObjectCategory_t category) {
 
 uint8_t forgeBonus(int32_t number) {
 	// None
-	if (number < 7400) {
+	if (number < 7375) {
 		return 0;
+	}
+	// Dust refilled up to the dust limit (EXALTATION_FUSION_BONUS_BACKFILL_DUST of the official client).
+	// ASSUMED(15.40): the chance is not published; the same as the other rare bonuses (0.25%)
+	if (number < 7400) {
+		return 9;
 	}
 	// Dust not consumed
 	if (number >= 7400 && number < 9000) {

@@ -11968,6 +11968,9 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 				secondForgedItem->setTier(tier + 1);
 			} else if (bonus == 7) {
 				firstForgedItem->setTier(tier + 2);
+			} else if (bonus == 9) {
+				// after the cost of the fusion was taken
+				setForgeDusts(std::max<uint64_t>(getForgeDusts(), getForgeDustLevel()));
 			}
 
 			if (bonus != 4 && bonus != 5 && bonus != 6 && bonus != 8) {

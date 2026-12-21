@@ -8110,7 +8110,7 @@ void ProtocolGame::sendForgeHistory(uint8_t page) {
 			msg.add<uint32_t>(static_cast<uint32_t>(history.createdAt / 1000));
 			msg.addByte(action);
 			msg.addString(history.description);
-			msg.addByte((history.bonus >= 1 && history.bonus < 8) ? 0x01 : 0x00);
+			msg.addByte(((history.bonus >= 1 && history.bonus < 8) || history.bonus == 9) ? 0x01 : 0x00);
 		}
 	}
 
