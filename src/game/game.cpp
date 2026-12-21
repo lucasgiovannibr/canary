@@ -8631,6 +8631,11 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 		realHealthChange = target->getHealth() - realHealthChange;
 
 		if (realHealthChange > 0 && !target->isInGhostMode()) {
+			// The blue "CRIT!", pair of the red one of the attacks
+			if (damage.critical) {
+				addMagicEffect(targetPos, CONST_ME_CRITICAL_HEAL);
+			}
+
 			if (targetPlayer) {
 				targetPlayer->updateImpactTracker(COMBAT_HEALING, realHealthChange);
 				// Open PvP: healing an attacker counts for the unjustified points of the healer (manual 5.3.12 a)
