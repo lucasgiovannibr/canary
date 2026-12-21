@@ -9436,6 +9436,15 @@ void Player::sendModalWindow(const ModalWindow &modalWindow) {
 	client->sendModalWindow(modalWindow);
 }
 
+void Player::sendMultiOfflineTrainingDialog(const Position &trainerPosition) {
+	if (!client) {
+		return;
+	}
+
+	offlineTrainerPosition = trainerPosition;
+	client->sendMultiOfflineTrainingDialog();
+}
+
 // container
 
 void Player::closeAllExternalContainers() {

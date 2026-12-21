@@ -1039,6 +1039,13 @@ public:
 	void sendUseItemCooldown(uint32_t time) const;
 	void reloadCreature(const std::shared_ptr<Creature> &creature) const;
 	void sendModalWindow(const ModalWindow &modalWindow);
+	void sendMultiOfflineTrainingDialog(const Position &trainerPosition);
+	const Position &getOfflineTrainerPosition() const {
+		return offlineTrainerPosition;
+	}
+	void clearOfflineTrainerPosition() {
+		offlineTrainerPosition = Position();
+	}
 
 	// container
 	void closeAllExternalContainers();
@@ -1914,6 +1921,8 @@ private:
 	int32_t shieldBlockCount = 0;
 	int8_t offlineTrainingSkill = SKILL_NONE;
 	int32_t offlineTrainingTime = 0;
+	// trainer that opened the offline training dialog: the choice is taken only next to it
+	Position offlineTrainerPosition;
 	int32_t idleTime = 0;
 	int32_t m_deathTime = 0;
 	uint32_t coinBalance = 0;

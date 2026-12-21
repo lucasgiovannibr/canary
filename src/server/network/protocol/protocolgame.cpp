@@ -3423,7 +3423,8 @@ void ProtocolGame::parseSetVocation(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseStartOfflineTraining(NetworkMessage &msg) {
-	msg.getByte(true);
+	// 0x74 of the 15.40 client: u8 EOfflineTrainingSkillType, the skill picked in the dialog of the 0x1B
+	g_game().playerStartOfflineTraining(player->getID(), msg.getByte());
 }
 
 void ProtocolGame::parseContainerAction(NetworkMessage &msg) {
@@ -10236,6 +10237,13 @@ void ProtocolGame::sendPreyPrices() {
 		}
 	}
 
+	writeToOutputBuffer(msg);
+}
+
+void ProtocolGame::sendMultiOfflineTrainingDialog() {
+	// 0x1B of the 15.40 client, opcode only: opens the dialog where the skill of the offline training is picked
+	NetworkMessage msg;
+	msg.addByte(0x1B);
 	writeToOutputBuffer(msg);
 }
 

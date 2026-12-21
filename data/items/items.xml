@@ -85289,6 +85289,10 @@ Granted by TibiaGoals.com"/>
 		<attribute key="primarytype" value="extra slot"/>
 		<attribute key="weight" value="75"/>
 	</item>
+	<item id="52963" article="a" name="skill trainer">
+		<!-- ASSUMED(15.40): object of the Skill Trainer (All); only object of the client with the flags of the other trainers -->
+		<attribute key="description" value="Use this statue to train one of your skills and shielding offline."/>
+	</item>
 	<item id="53207" article="a" name="moonsilver epee">
 		<attribute key="primarytype" value="sword weapons"/>
 		<attribute key="weaponType" value="sword"/>

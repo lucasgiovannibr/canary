@@ -3935,6 +3935,10 @@ function Player:sendInventory() end
 ---@return boolean|nil
 function Player:sendLootStats(item, count) end
 
+---@param trainerPosition Position
+---@return boolean|nil
+function Player:sendMultiOfflineTrainingDialog(trainerPosition) end
+
 ---@param id any
 ---@return boolean
 function Player:sendMusicSoundEffect(id) end

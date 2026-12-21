@@ -277,6 +277,7 @@ public:
 	void playerTaskHuntingAction(uint32_t playerId, uint8_t slot, uint8_t action, bool upgrade, uint16_t raceId);
 	void playerNpcGreet(uint32_t playerId, uint32_t npcId);
 	void playerAnswerModalWindow(uint32_t playerId, uint32_t modalWindowId, uint8_t button, uint8_t choice);
+	void playerStartOfflineTraining(uint32_t playerId, uint8_t skillType);
 	void playerForgeFuseItems(
 		uint32_t playerId,
 		ForgeAction_t actionType,

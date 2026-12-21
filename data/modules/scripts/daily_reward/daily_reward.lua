@@ -9,7 +9,7 @@ local ServerPackets = {
 	ShowDialog = 0xED, -- universal
 	DailyRewardCollectionState = 0xDE, -- undone
 	OpenRewardWall = 0xE2, -- Done
-	CloseRewardWall = 0xE3, -- is it necessary?
+	CloseRewardWall = 0xE3, -- opcode only: the client closes the wall
 	DailyRewardBasic = 0xE4, -- Done
 	DailyRewardHistory = 0xE5, -- Done
 	-- RestingAreaState = 0xA9 -- Moved to cpp
@@ -378,6 +378,14 @@ function Player.sendOpenRewardWall(self, shrine)
 		msg:addU16(stateJokers)
 	end
 	msg:addU16(self:getStreakLevel()) -- day strike
+	msg:sendToPlayer(self)
+end
+
+-- Closes the Reward Wall of the client. Not called by the scripts: no official source
+-- says when the server sends it, so it stays for the script that needs it.
+function Player.sendCloseRewardWall(self)
+	local msg = NetworkMessage()
+	msg:addByte(ServerPackets.CloseRewardWall)
 	msg:sendToPlayer(self)
 end
 

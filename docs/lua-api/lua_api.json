@@ -7443,6 +7443,14 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "sendMultiOfflineTrainingDialog",
+        "params": [
+          "trainerPosition: Position"
+        ],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "sendMusicSoundEffect",
         "params": [
           "id: any"

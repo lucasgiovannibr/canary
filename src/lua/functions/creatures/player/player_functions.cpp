@@ -326,6 +326,7 @@ void PlayerFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Player", "getOfflineTrainingSkill", PlayerFunctions::luaPlayerGetOfflineTrainingSkill);
 	Lua::registerMethod(L, "Player", "setOfflineTrainingSkill", PlayerFunctions::luaPlayerSetOfflineTrainingSkill);
+	Lua::registerMethod(L, "Player", "sendMultiOfflineTrainingDialog", PlayerFunctions::luaPlayerSendMultiOfflineTrainingDialog);
 
 	Lua::registerMethod(L, "Player", "getItemCount", PlayerFunctions::luaPlayerGetItemCount);
 	Lua::registerMethod(L, "Player", "getStashItemCount", PlayerFunctions::luaPlayerGetStashItemCount);
@@ -1949,6 +1950,19 @@ int PlayerFunctions::luaPlayerGetOfflineTrainingSkill(lua_State* L) {
 	} else {
 		lua_pushnil(L);
 	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSendMultiOfflineTrainingDialog(lua_State* L) {
+	// player:sendMultiOfflineTrainingDialog(trainerPosition)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	player->sendMultiOfflineTrainingDialog(Lua::getPosition(L, 2));
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

@@ -11655,9 +11655,49 @@ void Game::sendOfflineTrainingDialog(const std::shared_ptr<Player> &player) {
 		return;
 	}
 
-	if (!player->hasModalWindowOpen(offlineTrainingWindow.id)) {
-		player->sendModalWindow(offlineTrainingWindow);
+	// the 15.40 client has a single offline training dialog (0x1B), the same of the Skill Trainer (All)
+	if (const auto &bedItem = player->getBedItem()) {
+		player->sendMultiOfflineTrainingDialog(bedItem->getPosition());
 	}
+}
+
+void Game::playerStartOfflineTraining(uint32_t playerId, uint8_t skillType) {
+	const auto &player = getPlayerByID(playerId);
+	if (!player) {
+		return;
+	}
+
+	// only after the dialog, standing next to the trainer that opened it
+	const Position trainer = player->getOfflineTrainerPosition();
+	player->clearOfflineTrainerPosition();
+	if (trainer.x == 0 || !Position::areInRange<1, 1, 0>(trainer, player->getPosition())) {
+		return;
+	}
+
+	// EOfflineTrainingSkillType of the 15.40 client: 1 sword, 2 axe, 3 club, 4 distance, 5 magic, 6 fist
+	static constexpr std::array<skills_t, 7> skills { SKILL_NONE, SKILL_SWORD, SKILL_AXE, SKILL_CLUB, SKILL_DISTANCE, SKILL_MAGLEVEL, SKILL_FIST };
+	if (skillType == 0 || skillType >= skills.size()) {
+		return;
+	}
+
+	if (player->isPzLocked()) {
+		player->sendCancelMessage(RETURNVALUE_YOUMAYNOTLOGOUTDURINGAFIGHT);
+		return;
+	}
+
+	// a bed: the player lies down on it and leaves the game
+	const auto &bedItem = player->getBedItem();
+	if (bedItem && bedItem->getPosition() == trainer) {
+		if (bedItem->sleep(player)) {
+			player->setOfflineTrainingSkill(skills[skillType]);
+		} else {
+			player->setBedItem(nullptr);
+		}
+		return;
+	}
+
+	player->setOfflineTrainingSkill(skills[skillType]);
+	player->removePlayer(true, false);
 }
 
 void Game::playerAnswerModalWindow(uint32_t playerId, uint32_t modalWindowId, uint8_t button, uint8_t choice) {

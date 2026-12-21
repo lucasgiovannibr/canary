@@ -5040,6 +5040,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:sendMultiOfflineTrainingDialog(trainerPosition: Position)`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:sendMusicSoundEffect(id: any)`
 
 - Returns: `boolean`
