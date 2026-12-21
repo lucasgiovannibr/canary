@@ -567,6 +567,11 @@ ACHIEVEMENTS = {
 	[568] = { name = "Bat Person", grade = 1, points = 3, description = "No matter your command, this beast is all ears!" },
 	[569] = { name = "Illuminator", grade = 1, points = 3, description = "Joran and Yvette have brought the colours back to the world, and you have freed it from the monsters of this story. The world of books is now yours." },
 	[570] = { name = "Power of Words", grade = 2, points = 5, description = "The pen is mightier than the sword. In a way, yes, you have had this experience. You have seen with your own eyes what the power of words can do, the written word, to be precise." },
+	-- Echo Raids. The client only has the ids, texts and grades of the first three; the last one is secret
+	[586] = { name = "Echo Initiate", grade = 1, points = 1, description = "You are quite curious about these echoes." },
+	[587] = { name = "Echo Hunter", grade = 1, points = 3, description = "The echoes are beginning to infiltrate your dreams." },
+	[588] = { name = "Echo Walker", grade = 2, points = 5, description = "Walking past an echo is no option. You're already addicted." },
+	[589] = { name = "Echo Conqueror", grade = 3, points = 7, secret = true, description = "Exploring the echoes was only the beginning. Now, you conquer them." },
 	-- ids and texts of the client. ASSUMED(15.40): the points
 	[640] = { name = "Party in the Saddle", grade = 1, points = 3, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Settle into the saddle and get the party started right then and there!" },
 	[641] = { name = "Eight Legs to Party", grade = 1, points = 3, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Hop on its back and let eight legs carry you straight to the party!" },

@@ -24,6 +24,11 @@ for scrollId = 51444, 51467 do
 	imbuement:id(scrollId)
 end
 
+-- Register Basic Scrolls (Echo Wardens)
+for scrollId = 53751, 53774 do
+	imbuement:id(scrollId)
+end
+
 -- Register Intricate Scrolls
 for scrollId = 51724, 51747 do
 	imbuement:id(scrollId)

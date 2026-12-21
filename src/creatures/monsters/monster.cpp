@@ -227,6 +227,12 @@ double_t Monster::getReflectPercent(CombatType_t reflectType, bool useCharges) c
 		result += monsterReflectIt->second;
 	}
 
+	// Echo Raids: the creatures near an Echo Warden reflect damage
+	// ASSUMED(15.40): the effect is known, the percentage and the damage types are not public
+	if (m_echoEmpowered && reflectType != COMBAT_HEALING) {
+		result += g_configManager().getNumber(ECHO_RAIDS_AURA_REFLECT);
+	}
+
 	if (result != 0) {
 		g_logger().debug("[{}] (final) after monster reflect element {}, percent {}", __FUNCTION__, fmt::underlying(reflectType), result);
 	}
@@ -872,6 +878,9 @@ bool Monster::isOpponent(const std::shared_ptr<Creature> &creature, bool monster
 
 uint64_t Monster::getLostExperience() const {
 	float extraExperience = forgeStack <= 15 ? (forgeStack + 10) / 10 : 28;
+	if (m_echoWarden) {
+		extraExperience *= g_configManager().getFloat(ECHO_RAIDS_WARDEN_EXPERIENCE);
+	}
 	return skillLoss ? static_cast<uint64_t>(std::round(m_monsterType->info.experience * extraExperience)) : 0;
 }
 
@@ -3553,6 +3562,9 @@ float Monster::getAttackMultiplier() const {
 	if (auto stacks = getForgeStack(); stacks > 0) {
 		multiplier *= (1.35 + (stacks - 1) * 0.1);
 	}
+	if (m_echoEmpowered) {
+		multiplier *= 1 + g_configManager().getNumber(ECHO_RAIDS_AURA_DAMAGE) / 100.f;
+	}
 	return multiplier;
 }
 
@@ -3898,6 +3910,28 @@ bool Monster::isForgeCreature() const {
 
 void Monster::setForgeMonster(bool forge) const {
 	m_monsterType->info.isForgeCreature = forge;
+}
+
+bool Monster::hasSpawn() const {
+	return !spawnMonster.expired();
+}
+
+bool Monster::isEchoWarden() const {
+	return m_echoWarden;
+}
+
+bool Monster::isEchoEmpowered() const {
+	return m_echoEmpowered;
+}
+
+void Monster::setEchoMarks(bool warden, bool empowered) {
+	if (m_echoWarden == warden && m_echoEmpowered == empowered) {
+		return;
+	}
+
+	m_echoWarden = warden;
+	m_echoEmpowered = empowered;
+	g_game().updateCreatureIcon(static_self_cast<Monster>());
 }
 
 uint16_t Monster::getForgeStack() const {

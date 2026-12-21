@@ -397,7 +397,8 @@ std::vector<Imbuement*> Imbuements::getImbuements(const std::shared_ptr<Player> 
 	for (auto &[key, value] : imbuementMap) {
 		Imbuement* imbuement = &value;
 
-		if (scroll && imbuement->getScrollItemID() == 0) {
+		// the Basic scrolls cannot be made: they only come from the Echo Wardens  ASSUMED(15.40)
+		if (scroll && (imbuement->getScrollItemID() == 0 || imbuement->getBaseID() == 1)) {
 			continue;
 		}
 

@@ -1020,7 +1020,7 @@ int GameFunctions::luaGameGetNormalizedGuildName(lua_State* L) {
 }
 
 int GameFunctions::luaGameAddInfluencedMonster(lua_State* L) {
-	// Game.addInfluencedMonster(monster[, stack])
+	// Game.addInfluencedMonster(monster[, stack[, ignoreLimit = false]])
 	const auto stack = Lua::getNumber<uint16_t>(L, 2, 0);
 	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
 	if (!monster) {
@@ -1029,7 +1029,7 @@ int GameFunctions::luaGameAddInfluencedMonster(lua_State* L) {
 		return 0;
 	}
 
-	lua_pushboolean(L, g_game().addInfluencedMonster(monster, stack));
+	lua_pushboolean(L, g_game().addInfluencedMonster(monster, stack, Lua::getBoolean(L, 3, false)));
 	return 1;
 }
 

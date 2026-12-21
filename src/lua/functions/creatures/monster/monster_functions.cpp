@@ -68,6 +68,11 @@ void MonsterFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Monster", "soulPit", MonsterFunctions::luaMonsterSoulPit);
 
+	Lua::registerMethod(L, "Monster", "hasSpawn", MonsterFunctions::luaMonsterHasSpawn);
+	Lua::registerMethod(L, "Monster", "isEchoWarden", MonsterFunctions::luaMonsterIsEchoWarden);
+	Lua::registerMethod(L, "Monster", "isEchoEmpowered", MonsterFunctions::luaMonsterIsEchoEmpowered);
+	Lua::registerMethod(L, "Monster", "setEchoMarks", MonsterFunctions::luaMonsterSetEchoMarks);
+
 	Lua::registerMethod(L, "Monster", "addReflectElement", MonsterFunctions::luaMonsterAddReflectElement);
 	Lua::registerMethod(L, "Monster", "addDefense", MonsterFunctions::luaMonsterAddDefense);
 	Lua::registerMethod(L, "Monster", "getDefense", MonsterFunctions::luaMonsterGetDefense);
@@ -713,6 +718,59 @@ int MonsterFunctions::luaMonsterHazardDefenseBoost(lua_State* L) {
 	} else {
 		lua_pushnil(L);
 	}
+	return 1;
+}
+
+int MonsterFunctions::luaMonsterHasSpawn(lua_State* L) {
+	// monster:hasSpawn()
+	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
+	if (!monster) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_MONSTER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	Lua::pushBoolean(L, monster->hasSpawn());
+	return 1;
+}
+
+int MonsterFunctions::luaMonsterIsEchoWarden(lua_State* L) {
+	// monster:isEchoWarden()
+	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
+	if (!monster) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_MONSTER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	Lua::pushBoolean(L, monster->isEchoWarden());
+	return 1;
+}
+
+int MonsterFunctions::luaMonsterIsEchoEmpowered(lua_State* L) {
+	// monster:isEchoEmpowered()
+	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
+	if (!monster) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_MONSTER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	Lua::pushBoolean(L, monster->isEchoEmpowered());
+	return 1;
+}
+
+int MonsterFunctions::luaMonsterSetEchoMarks(lua_State* L) {
+	// monster:setEchoMarks(warden, empowered)
+	const auto &monster = Lua::getUserdataShared<Monster>(L, 1, "Monster");
+	if (!monster) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_MONSTER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	monster->setEchoMarks(Lua::getBoolean(L, 2, false), Lua::getBoolean(L, 3, false));
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

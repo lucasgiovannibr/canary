@@ -81,6 +81,7 @@ bool ConfigManager::load() {
 
 	loadBoolConfig(L, AIMBOT_HOTKEY_ENABLED, "hotkeyAimbotEnabled", true);
 	loadBoolConfig(L, ALLOW_CHANGEOUTFIT, "allowChangeOutfit", true);
+	loadBoolConfig(L, ECHO_RAIDS_ENABLED, "echoRaidsEnabled", true);
 	loadBoolConfig(L, ALLOW_RELOAD, "allowReload", false);
 	loadBoolConfig(L, AUTOBANK, "autoBank", false);
 	loadBoolConfig(L, AUTOLOOT, "autoLoot", false);
@@ -177,6 +178,11 @@ bool ConfigManager::load() {
 	loadFloatConfig(L, COMBAT_CHAIN_SKILL_FORMULA_CLUB, "combatChainSkillFormulaClub", 0.7);
 	loadFloatConfig(L, COMBAT_CHAIN_SKILL_FORMULA_SWORD, "combatChainSkillFormulaSword", 1.1);
 	loadFloatConfig(L, COMBAT_CHAIN_SKILL_FORMULA_FIST, "combatChainSkillFormulaFist", 1.1);
+	loadFloatConfig(L, ECHO_RAIDS_CATALYST_CHANCE, "echoRaidsCatalystChance", 18.0);
+	loadFloatConfig(L, ECHO_RAIDS_DEATH_CHANCE, "echoRaidsDeathChance", 0.5);
+	loadFloatConfig(L, ECHO_RAIDS_GREATER_CATALYST_CHANCE, "echoRaidsGreaterCatalystChance", 2.0);
+	loadFloatConfig(L, ECHO_RAIDS_WARDEN_EXPERIENCE, "echoRaidsWardenExperience", 3.0);
+	loadFloatConfig(L, ECHO_RAIDS_WARDEN_HEALTH, "echoRaidsWardenHealth", 3.0);
 	loadFloatConfig(L, FORGE_AMOUNT_MULTIPLIER, "forgeAmountMultiplier", 3.0);
 	loadFloatConfig(L, HAZARD_EXP_BONUS_MULTIPLIER, "hazardExpBonusMultiplier", 2.0);
 	loadFloatConfig(L, LOYALTY_BONUS_PERCENTAGE_MULTIPLIER, "loyaltyBonusPercentageMultiplier", 1.0);
@@ -256,6 +262,18 @@ bool ConfigManager::load() {
 	loadIntConfig(L, EX_ACTIONS_DELAY_INTERVAL, "timeBetweenExActions", 1000);
 	loadIntConfig(L, EXP_FROM_PLAYERS_LEVEL_RANGE, "expFromPlayersLevelRange", 75);
 	loadIntConfig(L, FAMILIAR_TIME, "familiarTime", 30);
+	loadIntConfig(L, ECHO_RAIDS_AURA_DAMAGE, "echoRaidsAuraDamage", 20);
+	loadIntConfig(L, ECHO_RAIDS_AURA_DODGE, "echoRaidsAuraDodge", 10);
+	loadIntConfig(L, ECHO_RAIDS_AURA_RADIUS, "echoRaidsAuraRadius", 7);
+	loadIntConfig(L, ECHO_RAIDS_AURA_REFLECT, "echoRaidsAuraReflect", 10);
+	loadIntConfig(L, ECHO_RAIDS_DEATH_DURATION, "echoRaidsDeathDuration", 0);
+	loadIntConfig(L, ECHO_RAIDS_DURATION, "echoRaidsDuration", 10 * 60);
+	loadIntConfig(L, ECHO_RAIDS_INFLUENCED_CHANCE, "echoRaidsInfluencedChance", 50);
+	loadIntConfig(L, ECHO_RAIDS_RESPAWN_MAX, "echoRaidsRespawnMax", 30 * 60);
+	loadIntConfig(L, ECHO_RAIDS_RESPAWN_MIN, "echoRaidsRespawnMin", 20 * 60);
+	loadIntConfig(L, ECHO_RAIDS_WARDEN_BESTIARY_CHANCE, "echoRaidsWardenBestiaryChance", 20);
+	loadIntConfig(L, ECHO_RAIDS_WARDEN_CHANCE, "echoRaidsWardenChance", 10);
+	loadIntConfig(L, ECHO_RAIDS_WARDEN_DUST, "echoRaidsWardenDust", 50);
 	loadIntConfig(L, FORGE_BASE_SUCCESS_RATE, "forgeBaseSuccessRate", 50);
 	loadIntConfig(L, FORGE_BONUS_SUCCESS_RATE, "forgeBonusSuccessRate", 15);
 	loadIntConfig(L, FORGE_CONVERGENCE_FUSION_DUST_COST, "forgeConvergenceFusionDustCost", 130);

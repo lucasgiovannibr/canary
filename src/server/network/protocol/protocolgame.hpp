@@ -683,6 +683,7 @@ private:
 	void addBless();
 	void parsePacketDead(uint8_t recvbyte);
 	void addCreatureIcon(NetworkMessage &msg, const std::shared_ptr<Creature> &creature, bool withExtraList);
+	static void addCreatureEchoMarks(NetworkMessage &msg, const std::shared_ptr<Creature> &creature);
 
 	void sendSingleSoundEffect(const Position &pos, SoundEffect_t id, SourceEffect_t source);
 	void sendDoubleSoundEffect(const Position &pos, SoundEffect_t mainSoundId, SourceEffect_t mainSource, SoundEffect_t secondarySoundId, SourceEffect_t secondarySource);

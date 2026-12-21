@@ -167,6 +167,38 @@ taskHuntingSelectListPrice = 5
 taskHuntingBonusRerollPrice = 1
 taskHuntingFreeRerollTime = 20 * 60 * 60
 
+-- Echo Raids (Summer Update 2026)
+-- An Echo waits in each subarea; stepping on it or using it starts the raid. Killed creatures can leave one too.
+-- NOTE: echoRaidsRespawnMin/Max, seconds until the next Echo of a subarea, counted from the activation of the last one
+-- NOTE: echoRaidsDeathChance, % of the killed creatures that leave an Echo (the official number is not public)
+-- NOTE: echoRaidsDeathDuration, seconds that such an Echo stays, 0 = until it is used (not public)
+-- NOTE: echoRaidsDuration, seconds until the creatures of the raid vanish
+-- NOTE: echoRaidsWardenChance, % of raids with an Echo Warden; echoRaidsWardenBestiaryChance with the Bestiary entry complete
+-- NOTE: echoRaidsInfluencedChance, % of the other raids that bring influenced creatures (not public)
+-- NOTE: echoRaidsWardenHealth, times the health of the normal creature
+-- NOTE: echoRaidsWardenExperience, times its experience (the Warden gives more, but the official number is not public)
+-- NOTE: echoRaidsAuraDamage, % of extra damage of the creatures near a Warden; echoRaidsAuraDodge and echoRaidsAuraRadius: % and squares (not public)
+-- NOTE: echoRaidsAuraReflect, % of the damage taken that the creatures near a Warden reflect, 0 = none (not public)
+-- NOTE: echoRaidsCatalystChance and echoRaidsGreaterCatalystChance, % of a normal and a greater catalyst, the rest is lesser (not public)
+echoRaidsEnabled = true
+echoRaidsRespawnMin = 20 * 60
+echoRaidsRespawnMax = 30 * 60
+echoRaidsDeathChance = 0.5
+echoRaidsDeathDuration = 0
+echoRaidsDuration = 10 * 60
+echoRaidsWardenChance = 10
+echoRaidsWardenBestiaryChance = 20
+echoRaidsInfluencedChance = 50
+echoRaidsWardenHealth = 3.0
+echoRaidsWardenExperience = 3.0
+echoRaidsWardenDust = 50
+echoRaidsAuraDamage = 20
+echoRaidsAuraDodge = 10
+echoRaidsAuraRadius = 7
+echoRaidsAuraReflect = 10
+echoRaidsCatalystChance = 18
+echoRaidsGreaterCatalystChance = 2
+
 -- Forge system
 -- NOTE: forgeAmountMultiplier, amount dusts multiplies of influenced monsters, default 3
 -- NOTE: forgeMinSlivers, min slivers from influenced monsters

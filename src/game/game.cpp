@@ -8094,6 +8094,13 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 			targetPlayer->sendTextMessage(MESSAGE_ATTENTION, "You dodged an attack.");
 			return true;
 		}
+	} else if (attacker && !field && !condition) {
+		// Echo Raids: the creatures near an Echo Warden can dodge
+		const auto &targetMonster = target->getMonster();
+		if (targetMonster && targetMonster->isEchoEmpowered() && uniform_random(1, 100) <= g_configManager().getNumber(ECHO_RAIDS_AURA_DODGE)) {
+			InternalGame::sendBlockEffect(BLOCK_DODGE, damage.primary.type, target->getPosition(), attacker);
+			return true;
+		}
 	}
 
 	bool canHeal = false;
@@ -12784,7 +12791,7 @@ void Game::checkForgeEventId(uint32_t monsterId) {
 	}
 }
 
-bool Game::addInfluencedMonster(const std::shared_ptr<Monster> &monster, uint16_t stack /* = 0 */) {
+bool Game::addInfluencedMonster(const std::shared_ptr<Monster> &monster, uint16_t stack /* = 0 */, bool ignoreLimit /* = false */) {
 	if (monster && monster->canBeForgeMonster()) {
 		std::erase_if(influencedMonsters, [this](const auto monsterId) {
 			return getMonsterByID(monsterId) == nullptr;
@@ -12794,7 +12801,7 @@ bool Game::addInfluencedMonster(const std::shared_ptr<Monster> &monster, uint16_
 		const bool alreadyInfluenced = influencedMonsters.contains(monsterId);
 		if (auto maxInfluencedMonsters = static_cast<uint32_t>(g_configManager().getNumber(FORGE_INFLUENCED_CREATURES_LIMIT));
 		    // If condition
-		    !alreadyInfluenced && (influencedMonsters.size() + 1) > maxInfluencedMonsters) {
+		    !ignoreLimit && !alreadyInfluenced && (influencedMonsters.size() + 1) > maxInfluencedMonsters) {
 			return false;
 		}
 

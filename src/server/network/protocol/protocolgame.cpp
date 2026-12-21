@@ -3809,6 +3809,15 @@ void ProtocolGame::sendBestiaryEntryChanged(uint16_t raceid) {
 	writeToOutputBuffer(msg);
 }
 
+namespace {
+	// Races whose Echo Warden the player already defeated: { ["<race id>"] = true }, one key so that a list of the
+	// Bestiary does not read the database once per race
+	MapType getDefeatedEchoWardens(const std::shared_ptr<Player> &player) {
+		const auto defeated = player->kv()->get("echo-wardens-defeated");
+		return defeated ? defeated->get<MapType>() : MapType {};
+	}
+}
+
 void ProtocolGame::parseBestiarysendMonsterData(NetworkMessage &msg) {
 	if (oldProtocol) {
 		return;
@@ -3856,7 +3865,7 @@ void ProtocolGame::parseBestiarysendMonsterData(NetworkMessage &msg) {
 	newmsg.add<uint16_t>(mtype->info.bestiaryFirstUnlock);
 	newmsg.add<uint16_t>(mtype->info.bestiarySecondUnlock);
 	newmsg.add<uint16_t>(mtype->info.bestiaryToUnlock);
-	newmsg.addByte(0x00); // 15.40 (client.exe 1406652e0): bool (+0x7c) after the three limits; ASSUMED(15.40): meaning unknown
+	newmsg.addByte(getDefeatedEchoWardens(player).contains(std::to_string(raceId)) ? 0x01 : 0x00); // 15.40 (client.exe 1402c1c10): Echo Warden of the race defeated
 
 	// 15.40 (client.exe 1406652e0): stars, occurrence and loot only from level 1; the charm block from level 2;
 	// elements and locations from level 3
@@ -4534,11 +4543,13 @@ void ProtocolGame::parseBestiarySendCreatures(NetworkMessage &msg) {
 	newmsg.add<uint16_t>(race.size());
 	std::map<uint16_t, uint32_t> creaturesKilled = g_iobestiary().getBestiaryKillCountByMonsterIDs(player, race);
 
+	const auto defeatedEchoWardens = getDefeatedEchoWardens(player);
 	for (const auto &it_ : race) {
 		uint16_t raceid_ = it_.first;
 		newmsg.add<uint16_t>(raceid_);
 
 		uint8_t progress = 0;
+		uint8_t difficulty = 0;
 		uint8_t occurrence = 0;
 		for (const auto &_it : creaturesKilled) {
 			if (_it.first == raceid_) {
@@ -4547,16 +4558,18 @@ void ProtocolGame::parseBestiarySendCreatures(NetworkMessage &msg) {
 					return;
 				}
 				progress = g_iobestiary().getKillStatus(tmpType, _it.second);
+				difficulty = tmpType->info.bestiaryStars;
 				occurrence = tmpType->info.bestiaryOccurrence;
 			}
 		}
 
-		// 15.40 (client.exe 1406650d0): u16 race, bool (+0x2c), u8 progress; progress != 0: u8 (+0x30), u8 (+0x28); u16
-		newmsg.addByte(0x00); // bool, ASSUMED(15.40): meaning unknown
+		// 15.40 (client.exe 1406650d0, used in 1402c7140): u16 race, bool Echo Warden defeated, u8 progress;
+		// progress != 0: u8 difficulty, u8 occurrence; u16 Animus Mastery bonus
+		newmsg.addByte(defeatedEchoWardens.contains(std::to_string(raceid_)) ? 0x01 : 0x00);
 		if (progress > 0) {
 			newmsg.addByte(progress);
-			newmsg.addByte(occurrence); // ASSUMED(15.40): the first u8 is the occurrence
-			newmsg.addByte(0x00); // ASSUMED(15.40): meaning of the second u8 unknown
+			newmsg.addByte(difficulty);
+			newmsg.addByte(occurrence);
 		} else {
 			newmsg.addByte(0);
 		}
@@ -4952,7 +4965,22 @@ void ProtocolGame::addCreatureIcon(NetworkMessage &msg, const std::shared_ptr<Cr
 		msg.addByte(0x00); // flag, ASSUMED(15.40): meaning unknown
 	}
 	if (withExtraList) {
-		msg.addByte(0x00); // extra list (u8 values), ASSUMED(15.40): meaning unknown, sent empty
+		addCreatureEchoMarks(msg, creature);
+	}
+}
+
+// 15.40 (client.exe 1406571a0 and 14065f5c0 type 0xf): u8 n x {u8}; 0 is an Echo Warden (140696540), 1 a creature
+// it empowers (140696580)
+void ProtocolGame::addCreatureEchoMarks(NetworkMessage &msg, const std::shared_ptr<Creature> &creature) {
+	const auto &monster = creature->getMonster();
+	const bool warden = monster && monster->isEchoWarden();
+	const bool empowered = monster && monster->isEchoEmpowered();
+	msg.addByte(static_cast<uint8_t>(warden) + static_cast<uint8_t>(empowered));
+	if (warden) {
+		msg.addByte(0x00);
+	}
+	if (empowered) {
+		msg.addByte(0x01);
 	}
 }
 
@@ -4967,6 +4995,13 @@ void ProtocolGame::sendCreatureIcon(const std::shared_ptr<Creature> &creature) {
 	// Type 14 for this
 	msg.addByte(14);
 	addCreatureIcon(msg, creature, false);
+	if (creature->getMonster()) {
+		// Type 15: the Echo Raid marks, not part of type 14
+		msg.addByte(0x8B);
+		msg.add<uint32_t>(creature->getID());
+		msg.addByte(15);
+		addCreatureEchoMarks(msg, creature);
+	}
 	writeToOutputBuffer(msg);
 }
 

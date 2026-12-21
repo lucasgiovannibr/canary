@@ -2648,7 +2648,7 @@ void Player::applyScrollImbuement(const std::shared_ptr<Item> &item, const std::
 }
 
 void Player::createScrollImbuement(const Imbuement* imbuement) {
-	if (!imbuement) {
+	if (!imbuement || imbuement->getScrollItemID() == 0 || imbuement->getBaseID() == 1) {
 		return;
 	}
 

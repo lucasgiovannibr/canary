@@ -78,6 +78,11 @@ private:
 
 	static int luaMonsterSoulPit(lua_State* L);
 
+	static int luaMonsterHasSpawn(lua_State* L);
+	static int luaMonsterIsEchoWarden(lua_State* L);
+	static int luaMonsterIsEchoEmpowered(lua_State* L);
+	static int luaMonsterSetEchoMarks(lua_State* L);
+
 	static int luaMonsterIsDead(lua_State* L);
 	static int luaMonsterSetBosstiaryProgress(lua_State* L);
 	static int luaMonsterHasBosstiaryProgress(lua_State* L);

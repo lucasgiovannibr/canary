@@ -168,6 +168,8 @@ public:
 	uint32_t getManaCost() const;
 	RespawnType getRespawnType() const;
 	void setSpawnMonster(const std::shared_ptr<SpawnMonster> &newSpawnMonster);
+	// false for the creatures of raids, events and scripts
+	bool hasSpawn() const;
 
 	double_t getReflectPercent(CombatType_t combatType, bool useCharges = false) const override;
 	uint32_t getHealingCombatValue(CombatType_t healingType) const;
@@ -283,6 +285,11 @@ public:
 	bool getSoulPit() const;
 	void setSoulPit(bool value);
 	void setSoulPitStack(uint8_t stack, bool isSummon = false);
+
+	// Echo Raids: the Echo Warden (leader of the raid) and the creatures it empowers. The client makes their names glow
+	bool isEchoWarden() const;
+	bool isEchoEmpowered() const;
+	void setEchoMarks(bool warden, bool empowered);
 
 	void updateTargetList();
 	void clearTargetList();
@@ -471,6 +478,8 @@ private:
 	bool hazardDefenseBoost = false;
 
 	bool soulPit = false;
+	bool m_echoWarden = false;
+	bool m_echoEmpowered = false;
 
 	bool m_isDead = false;
 	bool m_isImmune = false;
