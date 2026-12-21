@@ -1930,12 +1930,12 @@ int PlayerFunctions::luaPlayerRemoveOfflineTrainingTime(lua_State* L) {
 }
 
 int PlayerFunctions::luaPlayerAddOfflineTrainingTries(lua_State* L) {
-	// player:addOfflineTrainingTries(skillType, tries)
+	// player:addOfflineTrainingTries(skillType, tries[, maxLevel = 0])
 	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 	if (player) {
 		const skills_t skillType = Lua::getNumber<skills_t>(L, 2);
 		const uint64_t tries = Lua::getNumber<uint64_t>(L, 3);
-		Lua::pushBoolean(L, player->addOfflineTrainingTries(skillType, tries));
+		Lua::pushBoolean(L, player->addOfflineTrainingTries(skillType, tries, Lua::getNumber<uint32_t>(L, 4, 0)));
 	} else {
 		lua_pushnil(L);
 	}

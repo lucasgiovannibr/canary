@@ -1,5 +1,24 @@
 local offlineTraining = CreatureEvent("OfflineTraining")
 
+-- Free accounts train slower and only up to a level (tibia.com news)
+local freeAccount = {
+	[SKILL_SWORD] = { efficiency = 0.15, maxLevel = 50 },
+	[SKILL_AXE] = { efficiency = 0.15, maxLevel = 50 },
+	[SKILL_CLUB] = { efficiency = 0.15, maxLevel = 50 },
+	[SKILL_FIST] = { efficiency = 0.15, maxLevel = 50 }, -- ASSUMED(15.40): only the level is official, not the efficiency
+	[SKILL_DISTANCE] = { efficiency = 0.10, maxLevel = 50 },
+	[SKILL_MAGLEVEL] = { efficiency = 0.40, maxLevel = 30 },
+	[SKILL_SHIELD] = { efficiency = 0.15, maxLevel = 50 },
+}
+
+local function train(player, skill, tries)
+	local limit = not player:isPremium() and freeAccount[skill]
+	if limit then
+		return player:addOfflineTrainingTries(skill, tries * limit.efficiency, limit.maxLevel)
+	end
+	return player:addOfflineTrainingTries(skill, tries)
+end
+
 function offlineTraining.onLogin(player)
 	local lastLogout = player:getLastLogout()
 	local offlineTime = lastLogout ~= 0 and math.min(os.time() - lastLogout, 86400 * 21) or 0
@@ -69,13 +88,10 @@ function offlineTraining.onLogin(player)
 		tries = trainingTime * (vocation:getManaGainAmount() / gainTicks)
 	end
 
-	local updateSkills = false
+	-- shielding is always trained alongside, even when the chosen skill cannot improve
 	if tries then
-		updateSkills = player:addOfflineTrainingTries(offlineTrainingSkill, tries * configManager.getFloat(configKeys.RATE_OFFLINE_TRAINING_SPEED))
-	end
-
-	if updateSkills then
-		player:addOfflineTrainingTries(SKILL_SHIELD, trainingTime / 4)
+		train(player, offlineTrainingSkill, tries * configManager.getFloat(configKeys.RATE_OFFLINE_TRAINING_SPEED))
+		train(player, SKILL_SHIELD, trainingTime / 4)
 	end
 	return true
 end

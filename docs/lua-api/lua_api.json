@@ -5849,7 +5849,8 @@
         "name": "addOfflineTrainingTries",
         "params": [
           "skillType: any",
-          "tries: number"
+          "tries: number",
+          "maxLevel?: number"
         ],
         "return": "boolean|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"

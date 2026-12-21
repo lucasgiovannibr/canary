@@ -8380,8 +8380,15 @@ void Player::dismount() {
 	defaultOutfit.lookMount = 0;
 }
 
-bool Player::addOfflineTrainingTries(skills_t skill, uint64_t tries) {
+bool Player::addOfflineTrainingTries(skills_t skill, uint64_t tries, uint32_t maxLevel /* = 0*/) {
 	if (tries == 0 || skill == SKILL_LEVEL) {
+		return false;
+	}
+
+	const auto reachedMaxLevel = [maxLevel](uint32_t level) {
+		return maxLevel != 0 && level >= maxLevel;
+	};
+	if (reachedMaxLevel(skill == SKILL_MAGLEVEL ? magLevel : skills[skill].level)) {
 		return false;
 	}
 
@@ -8416,7 +8423,7 @@ bool Player::addOfflineTrainingTries(skills_t skill, uint64_t tries) {
 			currReqMana = nextReqMana;
 			nextReqMana = vocation->getReqMana(magLevel + 1);
 
-			if (currReqMana >= nextReqMana) {
+			if (currReqMana >= nextReqMana || reachedMaxLevel(magLevel)) {
 				tries = 0;
 				break;
 			}
@@ -8473,7 +8480,7 @@ bool Player::addOfflineTrainingTries(skills_t skill, uint64_t tries) {
 			currReqTries = nextReqTries;
 			nextReqTries = vocation->getReqSkillTries(skill, skills[skill].level + 1);
 
-			if (currReqTries >= nextReqTries) {
+			if (currReqTries >= nextReqTries || reachedMaxLevel(skills[skill].level)) {
 				tries = 0;
 				break;
 			}

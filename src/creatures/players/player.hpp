@@ -349,7 +349,8 @@ public:
 
 	void sendForgingData() const;
 
-	bool addOfflineTrainingTries(skills_t skill, uint64_t tries);
+	// maxLevel: the training stops when the skill reaches it (0 = no limit)
+	bool addOfflineTrainingTries(skills_t skill, uint64_t tries, uint32_t maxLevel = 0);
 
 	void addOfflineTrainingTime(int32_t addTime);
 	void removeOfflineTrainingTime(int32_t removeTime);

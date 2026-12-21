@@ -3935,7 +3935,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
-#### `Player:addOfflineTrainingTries(skillType: any, tries: number)`
+#### `Player:addOfflineTrainingTries(skillType: any, tries: number, maxLevel?: number)`
 
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`

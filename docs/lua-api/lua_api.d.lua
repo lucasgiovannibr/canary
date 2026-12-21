@@ -3114,8 +3114,9 @@ function Player:addOfflineTrainingTime(time) end
 
 ---@param skillType any
 ---@param tries number
+---@param maxLevel? number
 ---@return boolean|nil
-function Player:addOfflineTrainingTries(skillType, tries) end
+function Player:addOfflineTrainingTries(skillType, tries, maxLevel) end
 
 ---@param lookTypeOrName number|string
 ---@param addon number
