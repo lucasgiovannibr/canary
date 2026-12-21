@@ -1,9 +1,10 @@
 -- Banner's Nemesis, Banner's Return Quest, 15.40.
 -- Fonte: TibiaWiki/Fandom (lido em 2026-12-05): mitigation 3.69, terra 60% de dano recebido, tempo maximo de luta 900 s,
 -- boss. raceId 2902 e lookType 1992 do staticdata do client 15.40.
--- ASSUMED(15.40): vida, experiencia, ataques, defesas, velocidade, corpo, Bosstiary e todo o loot (a wiki nao tem tabela).
--- As botas "corrupted moonsilver" (15.40) entram como pecas do pity "so ate o 1o drop"; a janela 0x2F deste boss segue
--- em aberto (P11 do guia 24 do OTClient), entao ele nao tem textos registrados no Boss Difficulty System.
+-- Archfoe, espera de 20 h e dificuldade ajustavel confirmadas em 2026-12-21; loot de estatisticas da comunidade.
+-- ASSUMED(15.40): vida, experiencia, ataques, defesas, velocidade e corpo (nenhuma fonte lida traz os valores).
+-- As pecas "corrupted moonsilver" entram no pity "so ate o 1o drop" (regra do forum oficial). Os textos da janela por
+-- nivel ainda faltam, e a sala fica no Red Gullet, que nao esta no mapa.
 local mType = Game.createMonsterType("Banner's Nemesis")
 local monster = {}
 
@@ -33,7 +34,7 @@ monster.changeTarget = {
 
 monster.bosstiary = {
 	bossRaceId = 2902,
-	bossRace = RARITY_ARCHFOE, -- ASSUMED(15.40)
+	bossRace = RARITY_ARCHFOE,
 }
 
 monster.strategiesTarget = {
@@ -73,13 +74,29 @@ monster.voices = {
 	chance = 10,
 }
 
+-- Community statistics of few kills (read in 2026-12-21): the chances are rough. ASSUMED(15.40): chance of the moonsilver pieces.
 monster.loot = {
-	{ name = "crystal coin", chance = 100000, minCount = 15, maxCount = 40 },
-	{ name = "ultimate mana potion", chance = 30000, minCount = 20, maxCount = 30 },
-	{ name = "supreme health potion", chance = 30000, minCount = 5, maxCount = 10 },
-	{ name = "ultimate spirit potion", chance = 20000, minCount = 10, maxCount = 20 },
-	{ name = "giant emerald", chance = 20000 },
-	{ name = "giant sapphire", chance = 20000 },
+	{ name = "crystal coin", chance = 100000, minCount = 18, maxCount = 26 },
+	{ name = "platinum coin", chance = 100000, minCount = 42, maxCount = 96 },
+	{ id = 55411, chance = 100000 }, -- piece of corrupted moonstone
+	{ name = "supreme health potion", chance = 67000, minCount = 4, maxCount = 8 },
+	{ id = 32625, chance = 50000 }, -- amber with a dragonfly
+	{ id = 30059, chance = 50000 }, -- giant ruby
+	{ id = 3038, chance = 50000 }, -- green gem
+	{ name = "ultimate mana potion", chance = 50000, minCount = 21, maxCount = 40 },
+	{ name = "ultimate spirit potion", chance = 50000, minCount = 11, maxCount = 17 },
+	{ name = "great spirit potion", chance = 33000, minCount = 20, maxCount = 30 },
+	{ id = 3369, chance = 33000 }, -- warrior helmet
+	{ name = "bar of gold", chance = 17000, minCount = 5, maxCount = 9 },
+	{ id = 9056, chance = 17000 }, -- black skull
+	{ id = 3041, chance = 17000 }, -- blue gem
+	{ id = 3391, chance = 17000 }, -- crusader helmet
+	{ id = 39040, chance = 17000 }, -- fiery tear
+	{ name = "great mana potion", chance = 17000, minCount = 15, maxCount = 25 },
+	{ id = 821, chance = 17000 }, -- magma legs
+	{ id = 5887, chance = 17000 }, -- piece of royal steel
+	{ name = "strong mana potion", chance = 17000, minCount = 10, maxCount = 18 },
+	{ name = "ultimate health potion", chance = 17000, minCount = 10, maxCount = 16 },
 	{ id = 55131, chance = 1000 }, -- corrupted moonsilver sabatons
 	{ id = 55132, chance = 1000 }, -- corrupted moonsilver scorchsteps
 	{ id = 55228, chance = 1000 }, -- corrupted moonsilver footwraps
