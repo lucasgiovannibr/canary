@@ -17,13 +17,6 @@ local questLog = {
 	[8213] = Storage.Quest.U8_4.TheHiddenCityOfBeregar.DefaultStart,
 }
 
-local tutorialIds = {
-	[50080] = 5,
-	[50082] = 6,
-	[50084] = 10,
-	[50086] = 11,
-}
-
 local function copyContainerItem(originalContainer, newContainer)
 	for i = 0, originalContainer:getSize() - 1 do
 		local originalItem = originalContainer:getItem(i)
@@ -163,11 +156,8 @@ function questSystem1.onUse(player, item, fromPosition, target, toPosition, isHo
 		player:setStorageValue(questLog[storage], 1)
 	end
 
-	if tutorialIds[storage] then
-		player:sendTutorial(tutorialIds[storage])
-		if item.uid == 50080 then
-			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoNpcGreetStorage, 3)
-		end
+	if storage == 50080 and item.uid == 50080 then
+		player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoNpcGreetStorage, 3)
 	end
 
 	if table.contains(hotaQuest, item.uid) then

@@ -74,3 +74,18 @@ function Player.removeFamePoints(self, amount)
 	local current = math.max(0, points)
 	self:setStorageValue(Storage.Quest.U10_20.SpikeTaskQuest.Spike_Fame_Points, current - amount)
 end
+
+-- "Arrival in Thais" (hints 7 to 10), for who comes to the main continent and lives in Thais.
+-- ASSUMED(15.40): one hint for each vocation in the order of the hints 3 to 6 (Combat Basics); the monk gets the first.
+local ARRIVAL_HINTS = {
+	[VOCATION.BASE_ID.KNIGHT] = 7,
+	[VOCATION.BASE_ID.PALADIN] = 8,
+	[VOCATION.BASE_ID.SORCERER] = 9,
+	[VOCATION.BASE_ID.DRUID] = 10,
+}
+
+function Player.sendArrivalHint(self, townId)
+	if townId == TOWNS_LIST.THAIS then
+		self:sendTutorial(ARRIVAL_HINTS[self:getVocation():getBaseId()] or 7)
+	end
+end

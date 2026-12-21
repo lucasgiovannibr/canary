@@ -140,7 +140,6 @@ local function creatureSayCallback(npc, creature, type, message)
 			npcHandler:say("Alright! Do you see the button called 'Quest Log'? There you can check the status of quests, like this one. {Bye} for now!", npc, creature)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoNpcGreetStorage, 2)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoQuestLog, 2)
-			player:sendTutorial(3)
 			npcHandler:removeInteraction(npc, creature)
 			npcHandler:resetNpc(npc, creature)
 		elseif storeTalkCid[playerId] == 2 then
@@ -152,7 +151,6 @@ local function creatureSayCallback(npc, creature, type, message)
 					storeTalkCid[playerId] = 3
 				else
 					npcHandler:say("Oh, you don't wear it properly yet. You need to drag and drop it from your bag to your armor slot. Here, let me show you again. Is it a little {clearer} now?", npc, creature)
-					player:sendTutorial(5)
 					storeTalkCid[playerId] = 2
 				end
 			else
@@ -175,7 +173,6 @@ local function creatureSayCallback(npc, creature, type, message)
 			storeTalkCid[playerId] = 5
 		elseif storeTalkCid[playerId] == 5 then
 			npcHandler:say("Really? You look fine to me, must have been just a scratch. Well, there are much more dangerous monsters than cockroaches out there. Take a look at your status bar. You have 155 Health right now. I'll show you something, {yes}?", npc, creature)
-			player:sendTutorial(19)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoNpcGreetStorage, 9)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoQuestLog, 7)
 			storeTalkCid[playerId] = 6
@@ -186,7 +183,6 @@ local function creatureSayCallback(npc, creature, type, message)
 			player:addHealth(-20, COMBAT_PHYSICALDAMAGE)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoNpcGreetStorage, 10)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoQuestLog, 8)
-			player:sendTutorial(19)
 			storeTalkCid[playerId] = 7
 		elseif storeTalkCid[playerId] == 7 then
 			npcHandler:say({
@@ -217,7 +213,6 @@ local function creatureSayCallback(npc, creature, type, message)
 			npc:getPosition():sendMagicEffect(CONST_ME_MORTAREA)
 			player:addHealth(-20, COMBAT_PHYSICALDAMAGE)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.SantiagoNpcGreetStorage, 8)
-			player:sendTutorial(19)
 			storeTalkCid[playerId] = 7
 		end
 	elseif MsgContains(message, "action") then

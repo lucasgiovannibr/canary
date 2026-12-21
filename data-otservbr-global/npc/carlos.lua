@@ -149,7 +149,6 @@ local function creatureSayCallback(npc, creature, type, message)
 			npcHandler:say("Very well. Just choose an outfit and a colour combination that suits you. You can open this dialogue anytime by right-clicking on yourself and selecting 'Set Outfit'. Just try it and then talk to me again!", npc, creature)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.CarlosNpcGreetStorage, 2)
 			player:setStorageValue(Storage.Quest.U8_2.TheBeginningQuest.CarlosQuestLog, 2)
-			player:sendTutorial(12)
 			npcHandler:removeInteraction(npc, creature)
 			npcHandler:resetNpc(npc, creature)
 		elseif storeTalkCid[playerId] == 2 then
