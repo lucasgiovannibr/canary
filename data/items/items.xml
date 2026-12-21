@@ -51075,7 +51075,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="26089"/>
 		<attribute key="partnerdirection" value="south"/>
-		<attribute key="femaletransformto" value="26092"/>
+		<attribute key="maletransformto" value="26096"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26089" article="a" name="verdant bed">
@@ -51083,8 +51083,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="26088"/>
 		<attribute key="partnerdirection" value="north"/>
-		<attribute key="femaletransformto" value="26093"/>
-		<attribute key="maletransformto" value="26087"/>
+		<attribute key="maletransformto" value="26097"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -51093,7 +51092,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="26091"/>
 		<attribute key="partnerdirection" value="east"/>
-		<attribute key="femaletransformto" value="26094"/>
+		<attribute key="maletransformto" value="26098"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26091" article="a" name="verdant bed">
@@ -51101,8 +51100,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="26090"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="femaletransformto" value="26095"/>
-		<attribute key="maletransformto" value="26089"/>
+		<attribute key="maletransformto" value="26099"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -51111,7 +51109,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="26093"/>
 		<attribute key="partnerdirection" value="south"/>
-		<attribute key="maletransformto" value="26088"/>
+		<attribute key="maletransformto" value="26096"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26093" article="a" name="verdant bed">
@@ -51119,7 +51117,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="26092"/>
 		<attribute key="partnerdirection" value="north"/>
-		<attribute key="maletransformto" value="26089"/>
+		<attribute key="maletransformto" value="26097"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -51128,7 +51126,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="26095"/>
 		<attribute key="partnerdirection" value="east"/>
-		<attribute key="maletransformto" value="26090"/>
+		<attribute key="maletransformto" value="26098"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26095" article="a" name="verdant bed">
@@ -51136,7 +51134,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="26094"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="26091"/>
+		<attribute key="maletransformto" value="26099"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -51147,7 +51145,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="femaletransformto" value="26092"/>
 		<attribute key="maletransformto" value="26088"/>
-		<attribute key="rotateTo" value="23398"/>
+		<attribute key="rotateTo" value="26098"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26097" article="a" name="verdant bed">
@@ -51157,7 +51155,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="femaletransformto" value="26093"/>
 		<attribute key="maletransformto" value="26089"/>
-		<attribute key="rotateTo" value="23399"/>
+		<attribute key="rotateTo" value="26099"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26098" article="a" name="verdant bed">
@@ -51167,7 +51165,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="femaletransformto" value="26094"/>
 		<attribute key="maletransformto" value="26090"/>
-		<attribute key="rotateTo" value="23396"/>
+		<attribute key="rotateTo" value="26096"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26099" article="a" name="verdant bed">
@@ -51177,7 +51175,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="femaletransformto" value="26095"/>
 		<attribute key="maletransformto" value="26091"/>
-		<attribute key="rotateTo" value="23397"/>
+		<attribute key="rotateTo" value="26097"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="26100" article="a" name="bath tub">
@@ -60849,8 +60847,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32492"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32501"/>
-		<attribute key="femaletransformto" value="32501"/>
+		<attribute key="maletransformto" value="32559"/>
+		<attribute key="femaletransformto" value="32559"/>
 		<attribute key="rotateTo" value="32483"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60860,8 +60858,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32493"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32502"/>
-		<attribute key="femaletransformto" value="32502"/>
+		<attribute key="maletransformto" value="32560"/>
+		<attribute key="femaletransformto" value="32560"/>
 		<attribute key="rotateTo" value="32484"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60871,8 +60869,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32494"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32503"/>
-		<attribute key="femaletransformto" value="32503"/>
+		<attribute key="maletransformto" value="32561"/>
+		<attribute key="femaletransformto" value="32561"/>
 		<attribute key="rotateTo" value="32485"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60882,8 +60880,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32495"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32504"/>
-		<attribute key="femaletransformto" value="32504"/>
+		<attribute key="maletransformto" value="32562"/>
+		<attribute key="femaletransformto" value="32562"/>
 		<attribute key="rotateTo" value="32486"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60904,8 +60902,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32497"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32506"/>
-		<attribute key="femaletransformto" value="32506"/>
+		<attribute key="maletransformto" value="32564"/>
+		<attribute key="femaletransformto" value="32564"/>
 		<attribute key="rotateTo" value="32488"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60914,8 +60912,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32498"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32507"/>
-		<attribute key="femaletransformto" value="32507"/>
+		<attribute key="maletransformto" value="32565"/>
+		<attribute key="femaletransformto" value="32565"/>
 		<attribute key="rotateTo" value="32489"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60925,8 +60923,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32499"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="maletransformto" value="32508"/>
-		<attribute key="femaletransformto" value="32508"/>
+		<attribute key="maletransformto" value="32566"/>
+		<attribute key="femaletransformto" value="32566"/>
 		<attribute key="rotateTo" value="32490"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60937,7 +60935,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32527"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32473"/>
-		<attribute key="femaletransformto" value="32473"/>
 		<attribute key="rotateTo" value="32536"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60948,7 +60945,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32528"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32474"/>
-		<attribute key="femaletransformto" value="32474"/>
 		<attribute key="rotateTo" value="32541"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60959,7 +60955,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32529"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32475"/>
-		<attribute key="femaletransformto" value="32475"/>
 		<attribute key="rotateTo" value="32542"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60970,7 +60965,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32530"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32476"/>
-		<attribute key="femaletransformto" value="32476"/>
 		<attribute key="rotateTo" value="32543"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60981,7 +60975,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32531"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32477"/>
-		<attribute key="femaletransformto" value="32477"/>
 		<attribute key="rotateTo" value="32544"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -60992,7 +60985,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32532"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32478"/>
-		<attribute key="femaletransformto" value="32478"/>
 		<attribute key="rotateTo" value="32545"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61003,7 +60995,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32533"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32479"/>
-		<attribute key="femaletransformto" value="32479"/>
 		<attribute key="rotateTo" value="32546"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61014,7 +61005,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32534"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32480"/>
-		<attribute key="femaletransformto" value="32480"/>
 		<attribute key="rotateTo" value="32547"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61025,7 +61015,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32535"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32481"/>
-		<attribute key="femaletransformto" value="32481"/>
 		<attribute key="rotateTo" value="32548"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61036,7 +61025,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32527"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32473"/>
-		<attribute key="femaletransformto" value="32473"/>
 		<attribute key="rotateTo" value="32549"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61047,7 +61035,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32528"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32474"/>
-		<attribute key="femaletransformto" value="32474"/>
 		<attribute key="rotateTo" value="32550"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61058,7 +61045,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32529"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32475"/>
-		<attribute key="femaletransformto" value="32475"/>
 		<attribute key="rotateTo" value="32551"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61069,7 +61055,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32530"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32476"/>
-		<attribute key="femaletransformto" value="32476"/>
 		<attribute key="rotateTo" value="32552"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61080,7 +61065,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32531"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32477"/>
-		<attribute key="femaletransformto" value="32477"/>
 		<attribute key="rotateTo" value="32553"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61091,7 +61075,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32532"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32478"/>
-		<attribute key="femaletransformto" value="32478"/>
 		<attribute key="rotateTo" value="32554"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61102,7 +61085,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32533"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32479"/>
-		<attribute key="femaletransformto" value="32479"/>
 		<attribute key="rotateTo" value="32555"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61113,7 +61095,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32534"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32480"/>
-		<attribute key="femaletransformto" value="32480"/>
 		<attribute key="rotateTo" value="32556"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61124,7 +61105,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32535"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="maletransformto" value="32481"/>
-		<attribute key="femaletransformto" value="32481"/>
 		<attribute key="rotateTo" value="32557"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61135,7 +61115,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32518"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32482"/>
-		<attribute key="femaletransformto" value="32482"/>
 		<attribute key="rotateTo" value="32558"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61146,7 +61125,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32519"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32483"/>
-		<attribute key="femaletransformto" value="32483"/>
 		<attribute key="rotateTo" value="32559"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61157,7 +61135,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32520"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32484"/>
-		<attribute key="femaletransformto" value="32484"/>
 		<attribute key="rotateTo" value="32560"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61168,7 +61145,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32521"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32485"/>
-		<attribute key="femaletransformto" value="32485"/>
 		<attribute key="rotateTo" value="32561"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61179,7 +61155,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32522"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32486"/>
-		<attribute key="femaletransformto" value="32486"/>
 		<attribute key="rotateTo" value="32562"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61190,7 +61165,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32523"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32487"/>
-		<attribute key="femaletransformto" value="32487"/>
 		<attribute key="rotateTo" value="32563"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61201,7 +61175,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32524"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32488"/>
-		<attribute key="femaletransformto" value="32488"/>
 		<attribute key="rotateTo" value="32564"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61211,7 +61184,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32525"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32489"/>
-		<attribute key="femaletransformto" value="32489"/>
 		<attribute key="rotateTo" value="32565"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61222,7 +61194,6 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpartof" value="32526"/>
 		<attribute key="partnerdirection" value="north"/>
 		<attribute key="maletransformto" value="32490"/>
-		<attribute key="femaletransformto" value="32490"/>
 		<attribute key="rotateTo" value="32566"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61230,10 +61201,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33458"/>
+		<attribute key="bedpartof" value="32558"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32491"/>
-		<attribute key="femaletransformto" value="32491"/>
 		<attribute key="rotateTo" value="32509"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61241,10 +61211,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33459"/>
+		<attribute key="bedpartof" value="32559"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32492"/>
-		<attribute key="femaletransformto" value="32492"/>
 		<attribute key="rotateTo" value="32510"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61252,10 +61221,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33460"/>
+		<attribute key="bedpartof" value="32560"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32493"/>
-		<attribute key="femaletransformto" value="32493"/>
 		<attribute key="rotateTo" value="32511"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61263,10 +61231,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33461"/>
+		<attribute key="bedpartof" value="32561"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32494"/>
-		<attribute key="femaletransformto" value="32494"/>
 		<attribute key="rotateTo" value="32512"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61274,10 +61241,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33462"/>
+		<attribute key="bedpartof" value="32562"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32495"/>
-		<attribute key="femaletransformto" value="32495"/>
 		<attribute key="rotateTo" value="32513"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61285,10 +61251,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33463"/>
+		<attribute key="bedpartof" value="32563"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32496"/>
-		<attribute key="femaletransformto" value="32496"/>
 		<attribute key="rotateTo" value="32514"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61296,20 +61261,18 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33464"/>
+		<attribute key="bedpartof" value="32564"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32497"/>
-		<attribute key="femaletransformto" value="32497"/>
 		<attribute key="rotateTo" value="32515"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="32547" article="a" name="straw bed head section">
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33465"/>
+		<attribute key="bedpartof" value="32565"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32498"/>
-		<attribute key="femaletransformto" value="32498"/>
 		<attribute key="rotateTo" value="32516"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61317,10 +61280,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33466"/>
+		<attribute key="bedpartof" value="32566"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32499"/>
-		<attribute key="femaletransformto" value="32499"/>
 		<attribute key="rotateTo" value="32517"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61328,10 +61290,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33458"/>
+		<attribute key="bedpartof" value="32558"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32491"/>
-		<attribute key="femaletransformto" value="32491"/>
 		<attribute key="rotateTo" value="32518"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61339,10 +61300,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33459"/>
+		<attribute key="bedpartof" value="32559"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32492"/>
-		<attribute key="femaletransformto" value="32492"/>
 		<attribute key="rotateTo" value="32519"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61350,10 +61310,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33460"/>
+		<attribute key="bedpartof" value="32560"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32493"/>
-		<attribute key="femaletransformto" value="32493"/>
 		<attribute key="rotateTo" value="32520"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61361,10 +61320,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33461"/>
+		<attribute key="bedpartof" value="32561"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32494"/>
-		<attribute key="femaletransformto" value="32494"/>
 		<attribute key="rotateTo" value="32521"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61372,10 +61330,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33462"/>
+		<attribute key="bedpartof" value="32562"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32495"/>
-		<attribute key="femaletransformto" value="32495"/>
 		<attribute key="rotateTo" value="32522"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61383,10 +61340,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33463"/>
+		<attribute key="bedpartof" value="32563"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32496"/>
-		<attribute key="femaletransformto" value="32496"/>
 		<attribute key="rotateTo" value="32523"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61394,20 +61350,18 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33464"/>
+		<attribute key="bedpartof" value="32564"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32497"/>
-		<attribute key="femaletransformto" value="32497"/>
 		<attribute key="rotateTo" value="32524"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="32556" article="a" name="straw bed head section">
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33465"/>
+		<attribute key="bedpartof" value="32565"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32498"/>
-		<attribute key="femaletransformto" value="32498"/>
 		<attribute key="rotateTo" value="32525"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61415,10 +61369,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="33466"/>
+		<attribute key="bedpartof" value="32566"/>
 		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="32499"/>
-		<attribute key="femaletransformto" value="32499"/>
 		<attribute key="rotateTo" value="32526"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61426,10 +61379,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33549"/>
+		<attribute key="bedpartof" value="32549"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32500"/>
-		<attribute key="femaletransformto" value="32500"/>
 		<attribute key="rotateTo" value="32527"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61437,10 +61389,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33550"/>
+		<attribute key="bedpartof" value="32550"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32501"/>
-		<attribute key="femaletransformto" value="32501"/>
 		<attribute key="rotateTo" value="32528"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61448,10 +61399,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33551"/>
+		<attribute key="bedpartof" value="32551"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32502"/>
-		<attribute key="femaletransformto" value="32502"/>
 		<attribute key="rotateTo" value="32529"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61459,10 +61409,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33552"/>
+		<attribute key="bedpartof" value="32552"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32503"/>
-		<attribute key="femaletransformto" value="32503"/>
 		<attribute key="rotateTo" value="32530"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61470,10 +61419,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33553"/>
+		<attribute key="bedpartof" value="32553"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32504"/>
-		<attribute key="femaletransformto" value="32504"/>
 		<attribute key="rotateTo" value="32531"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61481,10 +61429,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33554"/>
+		<attribute key="bedpartof" value="32554"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32505"/>
-		<attribute key="femaletransformto" value="32505"/>
 		<attribute key="rotateTo" value="32532"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61492,20 +61439,18 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33555"/>
+		<attribute key="bedpartof" value="32555"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32506"/>
-		<attribute key="femaletransformto" value="32506"/>
 		<attribute key="rotateTo" value="32533"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="32565" article="a" name="straw bed foot section">
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33556"/>
+		<attribute key="bedpartof" value="32556"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32507"/>
-		<attribute key="femaletransformto" value="32507"/>
 		<attribute key="rotateTo" value="32534"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -61513,10 +61458,9 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="33557"/>
+		<attribute key="bedpartof" value="32557"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="32508"/>
-		<attribute key="femaletransformto" value="32508"/>
 		<attribute key="rotateTo" value="32535"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -62294,6 +62238,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32795"/>
 		<attribute key="partnerdirection" value="north"/>
+		<attribute key="femaletransformto" value="32801"/>
 		<attribute key="maletransformto" value="32801"/>
 		<attribute key="rotateTo" value="32798"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -62313,6 +62258,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="32797"/>
 		<attribute key="partnerdirection" value="west"/>
+		<attribute key="femaletransformto" value="32804"/>
 		<attribute key="maletransformto" value="32804"/>
 		<attribute key="rotateTo" value="32796"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -62322,6 +62268,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="partnerdirection" value="south"/>
+		<attribute key="bedpartof" value="32801"/>
 		<attribute key="maletransformto" value="32795"/>
 		<attribute key="rotateTo" value="32803"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -62330,7 +62277,8 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="partnerdirection" value="north"/>
+		<attribute key="partnerdirection" value="south"/>
+		<attribute key="bedpartof" value="32801"/>
 		<attribute key="maletransformto" value="32795"/>
 		<attribute key="rotateTo" value="32804"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -62340,6 +62288,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="partnerdirection" value="north"/>
+		<attribute key="bedpartof" value="32800"/>
 		<attribute key="maletransformto" value="32796"/>
 		<attribute key="rotateTo" value="32804"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -62350,6 +62299,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="partnerdirection" value="east"/>
+		<attribute key="bedpartof" value="32804"/>
 		<attribute key="maletransformto" value="32797"/>
 		<attribute key="rotateTo" value="32799"/>
 	</item>
@@ -62358,6 +62308,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="partnerdirection" value="east"/>
+		<attribute key="bedpartof" value="32804"/>
 		<attribute key="maletransformto" value="32797"/>
 		<attribute key="rotateTo" value="32800"/>
 	</item>
@@ -62366,6 +62317,7 @@ hands of its owner. Granted by TibiaRoyal.com"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="partnerdirection" value="west"/>
+		<attribute key="bedpartof" value="32803"/>
 		<attribute key="maletransformto" value="32798"/>
 		<attribute key="rotateTo" value="32801"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
@@ -69436,7 +69388,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="37198"/>
 		<attribute key="partnerdirection" value="south"/>
-		<attribute key="femaletransformto" value="37200"/>
+		<attribute key="maletransformto" value="37201"/>
 		<attribute key="rotateTo" value="37199"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -69445,7 +69397,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="37197"/>
 		<attribute key="partnerdirection" value="north"/>
-		<attribute key="femaletransformto" value="37202"/>
+		<attribute key="maletransformto" value="37202"/>
 		<attribute key="rotateTo" value="37200"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -69455,7 +69407,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="37200"/>
 		<attribute key="partnerdirection" value="east"/>
-		<attribute key="femaletransformto" value="37203"/>
+		<attribute key="maletransformto" value="37203"/>
 		<attribute key="rotateTo" value="37197"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -69464,7 +69416,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="37199"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="femaletransformto" value="37204"/>
+		<attribute key="maletransformto" value="37204"/>
 		<attribute key="rotateTo" value="37198"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -70821,7 +70773,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="37791"/>
 		<attribute key="partnerdirection" value="south"/>
-		<attribute key="femaletransformto" value="37793"/>
+		<attribute key="maletransformto" value="37793"/>
 		<attribute key="rotateTo" value="37792"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -70831,7 +70783,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="37790"/>
 		<attribute key="partnerdirection" value="north"/>
-		<attribute key="femaletransformto" value="37794"/>
+		<attribute key="maletransformto" value="37794"/>
 		<attribute key="rotateTo" value="37797"/>
 		<attribute key="description" value="Somebody is sleeping there"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -70842,7 +70794,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="37797"/>
 		<attribute key="partnerdirection" value="east"/>
-		<attribute key="femaletransformto" value="37795"/>
+		<attribute key="maletransformto" value="37795"/>
 		<attribute key="rotateTo" value="37790"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -70850,7 +70802,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="37793"/>
+		<attribute key="bedpartof" value="37794"/>
 		<attribute key="partnerdirection" value="south"/>
 		<attribute key="femaletransformto" value="37790"/>
 		<attribute key="maletransformto" value="37786"/>
@@ -70883,7 +70835,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
 		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="37797"/>
+		<attribute key="bedpartof" value="37795"/>
 		<attribute key="partnerdirection" value="west"/>
 		<attribute key="femaletransformto" value="37797"/>
 		<attribute key="maletransformto" value="37789"/>
@@ -70896,7 +70848,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="37792"/>
 		<attribute key="partnerdirection" value="west"/>
-		<attribute key="femaletransformto" value="37796"/>
+		<attribute key="maletransformto" value="37796"/>
 		<attribute key="rotateTo" value="37791"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -73623,7 +73575,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="39782"/>
 		<attribute key="partnerdirection" value="south"/>
-		<attribute key="maletransformto" value="39783"/>
+		<attribute key="maletransformto" value="39788"/>
 		<attribute key="rotateTo" value="39785"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -73640,9 +73592,9 @@ Granted by TibiaGoals.com"/>
 	<item id="39783" name="flower bed">
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
-		<attribute key="bedpart" value="blanket"/>
+		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="39784"/>
-		<attribute key="partnerdirection" value="west"/>
+		<attribute key="partnerdirection" value="east"/>
 		<attribute key="maletransformto" value="39790"/>
 		<attribute key="rotateTo" value="39785"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -73650,9 +73602,9 @@ Granted by TibiaGoals.com"/>
 	<item id="39784" name="flower bed">
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
-		<attribute key="bedpart" value="pillow"/>
+		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="39783"/>
-		<attribute key="partnerdirection" value="east"/>
+		<attribute key="partnerdirection" value="west"/>
 		<attribute key="maletransformto" value="39791"/>
 		<attribute key="rotateTo" value="39786"/>
 		<attribute key="wrapableTo" value="23398"/>
@@ -73663,7 +73615,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="pillow"/>
 		<attribute key="bedpartof" value="39786"/>
 		<attribute key="partnerdirection" value="south"/>
-		<attribute key="femaletransformto" value="39788"/>
+		<attribute key="maletransformto" value="39788"/>
 		<attribute key="rotateTo" value="39783"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -73673,17 +73625,17 @@ Granted by TibiaGoals.com"/>
 		<attribute key="bedpart" value="blanket"/>
 		<attribute key="bedpartof" value="39785"/>
 		<attribute key="partnerdirection" value="north"/>
-		<attribute key="femaletransformto" value="39789"/>
+		<attribute key="maletransformto" value="39789"/>
 		<attribute key="rotateTo" value="39784"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
 	<item id="39787" name="flower bed">
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
-		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="39791"/>
-		<attribute key="partnerdirection" value="west"/>
-		<attribute key="femaletransformto" value="39788"/>
+		<attribute key="bedpart" value="pillow"/>
+		<attribute key="bedpartof" value="39792"/>
+		<attribute key="partnerdirection" value="east"/>
+		<attribute key="maletransformto" value="39790"/>
 		<attribute key="rotateTo" value="39785"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>
@@ -73712,9 +73664,9 @@ Granted by TibiaGoals.com"/>
 	<item id="39790" name="flower bed">
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
-		<attribute key="bedpart" value="blanket"/>
-		<attribute key="bedpartof" value="39792"/>
-		<attribute key="partnerdirection" value="west"/>
+		<attribute key="bedpart" value="pillow"/>
+		<attribute key="bedpartof" value="39791"/>
+		<attribute key="partnerdirection" value="east"/>
 		<attribute key="femaletransformto" value="39787"/>
 		<attribute key="maletransformto" value="39783"/>
 		<attribute key="rotateTo" value="39788"/>
@@ -73723,9 +73675,9 @@ Granted by TibiaGoals.com"/>
 	<item id="39791" name="flower bed">
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
-		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="39787"/>
-		<attribute key="partnerdirection" value="east"/>
+		<attribute key="bedpart" value="blanket"/>
+		<attribute key="bedpartof" value="39790"/>
+		<attribute key="partnerdirection" value="west"/>
 		<attribute key="femaletransformto" value="39792"/>
 		<attribute key="maletransformto" value="39784"/>
 		<attribute key="rotateTo" value="39789"/>
@@ -73734,10 +73686,10 @@ Granted by TibiaGoals.com"/>
 	<item id="39792" name="flower bed">
 		<attribute key="primarytype" value="furniture"/>
 		<attribute key="type" value="bed"/>
-		<attribute key="bedpart" value="pillow"/>
-		<attribute key="bedpartof" value="39790"/>
-		<attribute key="partnerdirection" value="east"/>
-		<attribute key="femaletransformto" value="39791"/>
+		<attribute key="bedpart" value="blanket"/>
+		<attribute key="bedpartof" value="39787"/>
+		<attribute key="partnerdirection" value="west"/>
+		<attribute key="maletransformto" value="39791"/>
 		<attribute key="rotateTo" value="39789"/>
 		<attribute key="wrapableTo" value="23398"/>
 	</item>

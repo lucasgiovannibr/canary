@@ -536,7 +536,10 @@ void House::removeDoor(const std::shared_ptr<Door> &door) {
 }
 
 void House::addBed(const std::shared_ptr<BedItem> &bed) {
-	bedsList.push_back(bed);
+	// moving or unwrapping a bed adds it to the tile again, and the list counts for the bed limit of the house
+	if (std::ranges::find(bedsList, bed) == bedsList.end()) {
+		bedsList.push_back(bed);
+	}
 	bed->setHouse(static_self_cast<House>());
 }
 

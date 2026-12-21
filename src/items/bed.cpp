@@ -109,7 +109,8 @@ bool BedItem::canUse(const std::shared_ptr<Player> &player) {
 		return false;
 	}
 
-	if (!isMovable() || !nextBedItem->isMovable() || !isBedComplete(nextBedItem)) {
+	// a bed with somebody in it is not a movable item, and the house owner uses it to wake the sleeper
+	if (!isBedComplete(nextBedItem)) {
 		return false;
 	}
 
@@ -257,21 +258,35 @@ void BedItem::wakeUp(const std::shared_ptr<Player> &player) {
 void BedItem::regeneratePlayer(const std::shared_ptr<Player> &player) const {
 	const uint32_t sleptTime = time(nullptr) - sleepStart;
 
-	const auto &condition = player->getCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT);
+	// a player loaded only to be saved keeps the conditions in the stored list
+	auto condition = player->getCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT);
+	if (condition == nullptr) {
+		for (const auto &storedCondition : player->storedConditionList) {
+			if (storedCondition->getType() == CONDITION_REGENERATION && storedCondition->getId() == CONDITIONID_DEFAULT) {
+				condition = storedCondition;
+				break;
+			}
+		}
+	}
+
 	if (condition != nullptr) {
-		uint32_t regen;
+		// ASSUMED(15.40): 240 hit points and mana per hour while there is food, which lasts five times longer in a bed
+		static constexpr uint32_t REGEN_INTERVAL = 15;
+		static constexpr uint32_t FOOD_DURATION = 5;
+
+		uint32_t fedTime = sleptTime;
 		if (condition->getTicks() != -1) {
-			regen = std::min<int32_t>((condition->getTicks() / 1000), sleptTime) / 30; // RATE_HEALTH_REGEN_SPEED and RATE_MANA_REGEN_SPEED?
-			const int32_t newRegenTicks = condition->getTicks() - (regen * 30000);
-			if (newRegenTicks <= 0) {
+			fedTime = std::min<uint32_t>(static_cast<uint32_t>(std::max<int32_t>(0, condition->getTicks())) / 1000 * FOOD_DURATION, sleptTime);
+			const int32_t newRegenTicks = condition->getTicks() - static_cast<int32_t>(fedTime * (1000 / FOOD_DURATION));
+			if (newRegenTicks < 1000) {
+				std::erase(player->storedConditionList, condition);
 				player->removeCondition(condition);
 			} else {
 				condition->setTicks(newRegenTicks);
 			}
-		} else {
-			regen = sleptTime / 30;
 		}
 
+		const uint32_t regen = fedTime / REGEN_INTERVAL;
 		player->changeHealth(regen * g_configManager().getFloat(RATE_HEALTH_REGEN), false);
 		player->changeMana(regen * g_configManager().getFloat(RATE_MANA_REGEN));
 	}

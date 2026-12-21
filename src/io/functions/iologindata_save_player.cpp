@@ -278,11 +278,18 @@ bool IOLoginDataSave::savePlayerFirst(const std::shared_ptr<Player> &player) {
 
 	// serialize conditions
 	PropWriteStream propWriteStream;
-	for (const auto &condition : player->conditions) {
+	const auto serializeCondition = [&propWriteStream](const std::shared_ptr<Condition> &condition) {
 		if (condition->isPersistent()) {
 			condition->serialize(propWriteStream);
 			propWriteStream.write<uint8_t>(CONDITIONATTR_END);
 		}
+	};
+	for (const auto &condition : player->conditions) {
+		serializeCondition(condition);
+	}
+	// the conditions become active only at login: a player loaded offline would lose them all here
+	for (const auto &condition : player->storedConditionList) {
+		serializeCondition(condition);
 	}
 
 	size_t attributesSize;

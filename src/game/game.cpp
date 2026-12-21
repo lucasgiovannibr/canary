@@ -503,6 +503,16 @@ namespace InternalGame {
 		return true;
 	}
 
+	// a free bed is for everybody invited to the house, guests included (only to sleep, not to rotate or wrap)
+	bool playerCanUseBed(const std::shared_ptr<Player> &player, const std::shared_ptr<Item> &item) {
+		if (!player || !item || !item->getBed()) {
+			return false;
+		}
+
+		const auto &houseTile = std::dynamic_pointer_cast<HouseTile>(item->getTile());
+		return houseTile && houseTile->getHouse() && houseTile->getHouse()->isInvited(player);
+	}
+
 	bool playerCanUseItemWithOnHouseTile(const std::shared_ptr<Player> &player, const std::shared_ptr<Item> &item, const Position &toPos, int toStackPos, int toItemId) {
 		if (!player || !item) {
 			return false;
@@ -4869,7 +4879,7 @@ void Game::playerUseItem(uint32_t playerId, const Position &pos, uint8_t stackPo
 		return;
 	}
 
-	bool canUseHouseItem = !g_configManager().getBoolean(ONLY_INVITED_CAN_MOVE_HOUSE_ITEMS) || InternalGame::playerCanUseItemOnHouseTile(player, item);
+	bool canUseHouseItem = !g_configManager().getBoolean(ONLY_INVITED_CAN_MOVE_HOUSE_ITEMS) || InternalGame::playerCanUseItemOnHouseTile(player, item) || InternalGame::playerCanUseBed(player, item);
 	if (!canUseHouseItem && item->hasOwner() && !item->isOwner(player)) {
 		player->sendCancelMessage(RETURNVALUE_ITEMISNOTYOURS);
 		return;
@@ -11688,9 +11698,11 @@ void Game::playerStartOfflineTraining(uint32_t playerId, uint8_t skillType) {
 	// a bed: the player lies down on it and leaves the game
 	const auto &bedItem = player->getBedItem();
 	if (bedItem && bedItem->getPosition() == trainer) {
-		if (bedItem->sleep(player)) {
+		// the bed, the invitation or the premium may have changed since the dialog was opened
+		if (bedItem->canUse(player) && bedItem->sleep(player)) {
 			player->setOfflineTrainingSkill(skills[skillType]);
 		} else {
+			player->sendCancelMessage(RETURNVALUE_CANNOTUSETHISOBJECT);
 			player->setBedItem(nullptr);
 		}
 		return;

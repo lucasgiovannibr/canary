@@ -162,9 +162,17 @@ bool IOMapSerialize::loadItem(PropStream &propStream, const std::shared_ptr<Cyli
 		auto item = Item::CreateItem(id);
 		if (item) {
 			if (item->unserializeAttr(propStream)) {
-				// Remove only not movable and not sleeper bed
 				auto bed = item->getBed();
-				if (isHouseItem && iType.isBed() && bed && bed->getSleeper() == 0 && !iType.movable) {
+				// an occupied bed without its sleeper (deleted character) goes back to the free one
+				if (isHouseItem && iType.isBed() && bed && bed->getSleeper() == 0 && !iType.movable && iType.transformToFree != 0) {
+					const ItemType &freeType = Item::items[iType.transformToFree];
+					if (freeType.isBed() && freeType.movable) {
+						item->setID(freeType.id);
+					}
+				}
+
+				// Remove only not movable and not sleeper bed
+				if (isHouseItem && iType.isBed() && bed && bed->getSleeper() == 0 && !Item::items[item->getID()].movable) {
 					return false;
 				}
 				std::shared_ptr<Container> container = item->getContainer();
