@@ -4300,7 +4300,7 @@ void PlayerWheel::adjustDamageBasedOnResistanceAndSkill(int32_t &damage, CombatT
 	damage -= std::ceil((damage * checkAvatarSkill(WheelAvatarSkill_t::DAMAGE_REDUCTION)) / 100.);
 }
 
-float PlayerWheel::calculateMitigation() const {
+MitigationSources PlayerWheel::getMitigationSources() const {
 	const int32_t skill = m_player.getSkillLevel(SKILL_SHIELD);
 	int32_t defenseValue = 0;
 	float fightFactor = 1.0f;
@@ -4350,9 +4350,18 @@ float PlayerWheel::calculateMitigation() const {
 		}
 	}
 
-	float mitigation = std::ceil(((((skill * m_player.vocation->mitigationFactor) + (shieldFactor * static_cast<float>(defenseValue))) / 100.0f) * fightFactor * distanceFactor) * 100.0f) / 100.0f;
-	mitigation += (mitigation * static_cast<float>(getMitigationMultiplier())) / 100.f;
-	return mitigation;
+	MitigationSources sources;
+	sources.skill = skill * m_player.vocation->mitigationFactor / 100.0f;
+	sources.defense = shieldFactor * static_cast<float>(defenseValue) / 100.0f;
+	sources.equipmentMultiplier = fightFactor * distanceFactor;
+	sources.wheelMultiplier = 1.0f + static_cast<float>(getMitigationMultiplier()) / 100.f;
+	return sources;
+}
+
+float PlayerWheel::calculateMitigation() const {
+	const auto sources = getMitigationSources();
+	const float mitigation = std::ceil((sources.skill + sources.defense) * sources.equipmentMultiplier * 100.0f) / 100.0f;
+	return mitigation * sources.wheelMultiplier;
 }
 
 WheelGemBasicModifier_t PlayerWheel::selectBasicModifier2(WheelGemBasicModifier_t modifier1) const {

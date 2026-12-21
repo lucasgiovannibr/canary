@@ -69,6 +69,14 @@ private:
 	static PlayerWheelGem deserialize(const std::string &uuid, const ValueWrapper &val);
 };
 
+// What the mitigation is made of: the two sums (in percent) times the two multipliers (1 = no change)
+struct MitigationSources {
+	float skill = 0.0f;
+	float defense = 0.0f;
+	float equipmentMultiplier = 1.0f;
+	float wheelMultiplier = 1.0f;
+};
+
 struct PromotionScroll {
 	uint16_t itemId;
 	std::string name;
@@ -474,6 +482,7 @@ public:
 	 * @return The calculated mitigation value.
 	 */
 	float calculateMitigation() const;
+	MitigationSources getMitigationSources() const;
 	PlayerWheelGem &getGem(uint16_t index);
 	PlayerWheelGem &getGem(const std::string &uuid);
 	uint16_t getGemIndex(const std::string &uuid) const;

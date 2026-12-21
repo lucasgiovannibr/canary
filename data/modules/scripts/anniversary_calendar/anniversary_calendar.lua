@@ -395,6 +395,7 @@ function AnniversaryCalendar.claim(player, index)
 	end
 	claimed[tostring(index)] = true
 	scoped(player):set("claimed", claimed)
+	player:setCalendarXpPercent(AnniversaryCalendar.getXpPercent(player))
 	if countClaims(claimed) == config.requiredClaims then
 		-- the mount itself is chosen at Desmond Cheers
 		scoped(player):set("mount-eligible", true)

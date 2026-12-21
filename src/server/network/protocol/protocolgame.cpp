@@ -522,8 +522,8 @@ namespace {
 		msg.addDouble(wheelCritical);
 		msg.addDouble(concoctionCritical);
 		if (skill == SKILL_CRITICAL_HIT_CHANCE) {
-			// Official 15.40 reader (client.exe 140665ab0): the chance group has 7 doubles, the damage group 6.
-			// ASSUMED(15.40): meaning and place of the seventh value; sent last and always zero.
+			// Official 15.40 reader: the chance group has 7 doubles, the damage group 6. The seventh is the
+			// "Event Bonus" source, which this server does not have.
 			msg.addDouble(0.0);
 		}
 	}
@@ -5241,7 +5241,7 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats(const std::shared_ptr<Pla
 	msg.add<uint16_t>(levelPercent);
 	msg.add<uint16_t>(subject->getBaseXpGain()); // BaseXPGainRate
 	msg.add<uint16_t>(subject->getDisplayGrindingXpBoost()); // LowLevelBonus
-	msg.add<uint16_t>(subject->getDisplayXpBoostPercent()); // XPBoost
+	msg.add<uint16_t>(subject->getDisplayStoreXpBoostPercent()); // Store XP boost
 	msg.add<uint16_t>(subject->getStaminaXpBoost()); // StaminaMultiplier(100=x1.0)
 	msg.add<uint16_t>(subject->getXpBoostTime()); // xpBoostRemainingTime
 	msg.addByte(subject->getXpBoostTime() > 0 ? 0x00 : 0x01); // canBuyXpBoost
@@ -5292,10 +5292,10 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats(const std::shared_ptr<Pla
 	msg.setBufferPosition(bufferPosition);
 	msg.addByte(total);
 	msg.setBufferPosition(endPosition);
-	// 15.40 (client.exe 140665ab0): three u16 close the type 1 (+0x94, +0x98 and one more); ASSUMED(15.40): meaning unknown
-	msg.add<uint16_t>(0);
-	msg.add<uint16_t>(0);
-	msg.add<uint16_t>(0);
+	// ASSUMED(15.40): the same three values that close the 0xA0, which have the same types
+	msg.add<uint16_t>(subject->getDisplayDailyXpBoostPercent());
+	msg.add<uint16_t>(subject->getDailyXpBoostTime());
+	msg.add<uint16_t>(subject->getDisplayCalendarXpPercent());
 	writeToOutputBuffer(msg);
 }
 
@@ -5548,8 +5548,7 @@ void ProtocolGame::sendCyclopediaCharacterStoreSummary() {
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_STORESUMMARY);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 	msg.add<uint32_t>(player->getXpBoostTime()); // Remaining Store Xp Boost Time
-	auto remaining = player->kv()->get("daily-reward-xp-boost");
-	msg.add<uint32_t>(remaining ? static_cast<uint32_t>(remaining->getNumber()) : 0); // Remaining Daily Reward Xp Boost Time
+	msg.add<uint32_t>(player->getDailyXpBoostTime()); // Remaining Daily Reward Xp Boost Time, in seconds as the one above
 
 	auto cyclopediaSummary = player->cyclopedia().getSummary();
 
@@ -5894,10 +5893,8 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats(const std::shared_ptr<Pla
 	msg.addDouble(onslaughtForge + onslaughtReward); // Onslaught Total
 	msg.addDouble(onslaughtEquipment);
 	msg.addDouble(onslaughtForge - onslaughtEquipment);
-	msg.addDouble(0.0); // NOTHING
-	// 15.40: fifth value of the group, the Reward of the Month bonus (Anniversary Calendar).
-	// ASSUMED(15.40): its place inside the group; sent last.
-	msg.addDouble(onslaughtReward);
+	msg.addDouble(0.0); // Event Bonus
+	msg.addDouble(onslaughtReward); // Anniversary Calendar
 
 	msg.addDouble(subject->getCleavePercent() / 100.);
 
@@ -6144,9 +6141,9 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Pla
 	msg.addDouble(dodgeTotal);
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_ARMOR, false));
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_ARMOR) - getForgeSkillStat(subject, CONST_SLOT_ARMOR, false));
-	msg.addDouble(0.00);
+	msg.addDouble(0.00); // Event Bonus
 	msg.addDouble(subject->wheel().getStat(WheelStat_t::DODGE));
-	msg.addDouble(dodgeReward); // 15.40: Reward of the Month bonus, ASSUMED(15.40) place (last of the group)
+	msg.addDouble(dodgeReward); // Anniversary Calendar
 
 	msg.add<uint32_t>(subject->getMagicShieldCapacityFlat() * (1 + subject->getMagicShieldCapacityPercent()));
 	msg.add<uint16_t>(static_cast<uint16_t>(subject->getMagicShieldCapacityFlat())); // Direct bonus
@@ -6165,12 +6162,14 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Pla
 	msg.add<uint16_t>(shieldingSkill);
 	msg.add<uint16_t>(defenseWheel);
 
-	const auto wheelMultiplier = subject->wheel().getMitigationMultiplier();
+	// Defence and skill are sums; the client writes equipment and Wheel of Destiny as multipliers ("* 105%") and
+	// hides the ones equal to 1
+	const auto mitigation = subject->wheel().getMitigationSources();
 	msg.addDouble(subject->getMitigation() / 100.);
-	msg.addDouble(0.0);
-	msg.addDouble(subject->getDefenseEquipment() / 10000.);
-	msg.addDouble(subject->getSkillLevel(SKILL_SHIELD) * subject->getVocation()->mitigationFactor / 10000.);
-	msg.addDouble(wheelMultiplier / 100.);
+	msg.addDouble(mitigation.equipmentMultiplier);
+	msg.addDouble(mitigation.defense / 100.);
+	msg.addDouble(mitigation.skill / 100.);
+	msg.addDouble(mitigation.wheelMultiplier);
 
 	// Store the "combats" to increase in absorb values function and send to client later
 	uint8_t combats = 0;
@@ -6209,21 +6208,19 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_HEAD, false));
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_HEAD) - getForgeSkillStat(subject, CONST_SLOT_HEAD, false));
 	msg.addDouble(subject->wheel().getBonusData().momentum);
-	msg.addDouble(0.00);
-	// 15.40: every forge group has one more value, the Reward of the Month bonus (Anniversary Calendar).
-	// ASSUMED(15.40): its place inside each group; sent last.
-	msg.addDouble(momentumReward);
+	msg.addDouble(0.00); // Event Bonus
+	msg.addDouble(momentumReward); // Anniversary Calendar
 
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_LEGS) + transcendenceReward);
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_LEGS, false));
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_LEGS) - getForgeSkillStat(subject, CONST_SLOT_LEGS, false));
-	msg.addDouble(0.09);
-	msg.addDouble(transcendenceReward);
+	msg.addDouble(0.00); // Event Bonus
+	msg.addDouble(transcendenceReward); // Anniversary Calendar
 
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_FEET, false) + amplificationReward);
 	msg.addDouble(getForgeSkillStat(subject, CONST_SLOT_FEET, false));
-	msg.addDouble(0.00);
-	msg.addDouble(amplificationReward);
+	msg.addDouble(0.00); // Event Bonus
+	msg.addDouble(amplificationReward); // Anniversary Calendar
 
 	uint8_t haveBlesses = 0;
 	for (auto bless : magic_enum::enum_values<Blessings>()) {
@@ -9927,11 +9924,11 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 	auto startOutfits = msg.getBufferPosition();
 	uint16_t limitOutfits = std::numeric_limits<uint16_t>::max();
 	uint16_t outfitSize = 0;
-	// {male, female} of each outfit of the list: the client shows the gender buttons for them
-	std::vector<std::pair<uint16_t, uint16_t>> genderPairs;
 	msg.skipBytes(2);
 
 	const auto outfits = Outfits::getInstance().getOutfits(player->getSex());
+	// {male, female} of each outfit of the list: the client shows the gender buttons for them
+	std::vector<std::pair<uint16_t, uint16_t>> genderPairs;
 	for (const auto &outfit : outfits) {
 		uint8_t addons;
 		if (!player->getOutfitAddons(outfit, addons)) {
@@ -9939,13 +9936,13 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 		}
 
 		msg.add<uint16_t>(outfit->lookType);
+		msg.addString(outfit->name);
+		msg.addByte(addons);
+		msg.addByte(0x00);
 		if (const auto other = Outfits::getInstance().getOtherSexOutfit(player->getSex(), outfit)) {
 			const bool isMale = player->getSex() == PLAYERSEX_MALE;
 			genderPairs.emplace_back(isMale ? outfit->lookType : other->lookType, isMale ? other->lookType : outfit->lookType);
 		}
-		msg.addString(outfit->name);
-		msg.addByte(addons);
-		msg.addByte(0x00);
 		if (++outfitSize == limitOutfits) {
 			break;
 		}
@@ -9978,16 +9975,16 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 	msg.add<uint16_t>(mountSize);
 	msg.setBufferPosition(endMounts);
 
+	msg.add<uint16_t>(0);
+
+	msg.addByte(0x05);
+	msg.addByte(lookMount ? 0x01 : 0x00);
+
 	msg.add<uint16_t>(static_cast<uint16_t>(genderPairs.size()));
 	for (const auto &[male, female] : genderPairs) {
 		msg.add<uint16_t>(male);
 		msg.add<uint16_t>(female);
 	}
-
-	msg.addByte(0x05);
-	msg.addByte(lookMount ? 0x01 : 0x00);
-
-	msg.add<uint16_t>(0);
 
 	msg.addPosition(position);
 	msg.add<uint16_t>(itemId);
@@ -10508,7 +10505,8 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 	}
 
 	msg.add<uint16_t>(player->getDisplayGrindingXpBoost()); // low level bonus
-	msg.add<uint16_t>(player->getDisplayXpBoostPercent()); // xp boost
+	// the current protocol has a field of its own for the Daily Reward boost, at the end
+	msg.add<uint16_t>(isCurrentProtocolProfile(protocolProfile) ? player->getDisplayStoreXpBoostPercent() : player->getDisplayXpBoostPercent());
 	msg.add<uint16_t>(player->getStaminaXpBoost()); // stamina multiplier (100 = 1.0x)
 
 	if (!oldProtocol) {
@@ -10541,10 +10539,10 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 		msg.add<uint32_t>(player->getManaShield()); // remaining mana shield
 		msg.add<uint32_t>(player->getMaxManaShield()); // total mana shield
 		if (isCurrentProtocolProfile(protocolProfile)) {
-			// 15.40 (client.exe 14065fdc0): three u16 close the 0xA0 (+0x70, +0x74 and one more); ASSUMED(15.40): meaning unknown
-			msg.add<uint16_t>(0);
-			msg.add<uint16_t>(0);
-			msg.add<uint16_t>(0);
+			// lines of the XP gain tooltip; a boost with time left and 0% is shown as paused
+			msg.add<uint16_t>(player->getDisplayDailyXpBoostPercent());
+			msg.add<uint16_t>(player->getDailyXpBoostTime()); // seconds
+			msg.add<uint16_t>(player->getDisplayCalendarXpPercent());
 		}
 	}
 }

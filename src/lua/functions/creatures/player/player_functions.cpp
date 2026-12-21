@@ -492,6 +492,8 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "setStaminaXpBoost", PlayerFunctions::luaPlayerSetStaminaXpBoost);
 	Lua::registerMethod(L, "Player", "getXpBoostTime", PlayerFunctions::luaPlayerGetXpBoostTime);
 	Lua::registerMethod(L, "Player", "setXpBoostTime", PlayerFunctions::luaPlayerSetXpBoostTime);
+	Lua::registerMethod(L, "Player", "isXpBoostPaused", PlayerFunctions::luaPlayerIsXpBoostPaused);
+	Lua::registerMethod(L, "Player", "setCalendarXpPercent", PlayerFunctions::luaPlayerSetCalendarXpPercent);
 
 	Lua::registerMethod(L, "Player", "getIdleTime", PlayerFunctions::luaPlayerGetIdleTime);
 	Lua::registerMethod(L, "Player", "getFreeBackpackSlots", PlayerFunctions::luaPlayerGetFreeBackpackSlots);
@@ -4235,6 +4237,29 @@ int PlayerFunctions::luaPlayerSetXpBoostTime(lua_State* L) {
 		const uint16_t timeLeft = Lua::getNumber<uint16_t>(L, 2);
 		player->setXpBoostTime(timeLeft);
 		player->sendStats();
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerIsXpBoostPaused(lua_State* L) {
+	// player:isXpBoostPaused()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (player) {
+		Lua::pushBoolean(L, player->isXpBoostPaused());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetCalendarXpPercent(lua_State* L) {
+	// player:setCalendarXpPercent(percent)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (player) {
+		player->setCalendarXpPercent(Lua::getNumber<uint16_t>(L, 2));
 		Lua::pushBoolean(L, true);
 	} else {
 		lua_pushnil(L);

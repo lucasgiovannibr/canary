@@ -608,15 +608,17 @@ function Player:onGainExperience(target, exp, rawExp)
 		self:addCondition(soulCondition)
 	end
 
-	-- Apply XP Boost (Store or Daily Reward)
-	useStaminaXpBoost(self)
-
-	local xpBoostTimeLeft = self:getXpBoostTime()
-	local hasXpBoost = xpBoostTimeLeft > 0
-	local xpBoostPercent = hasXpBoost and self:getXpBoostPercent() or 0
-	xpBoostPercent = xpBoostPercent + useDailyRewardXpBoost(self)
+	-- Apply XP Boost (Store and Daily Reward): both wait, without losing time, while the stamina is under 14 hours
+	local xpBoostPercent = 0
+	if not self:isXpBoostPaused() then
+		useStaminaXpBoost(self)
+		xpBoostPercent = self:getXpBoostTime() > 0 and self:getXpBoostPercent() or 0
+		xpBoostPercent = xpBoostPercent + useDailyRewardXpBoost(self)
+	end
 	if AnniversaryCalendar and AnniversaryCalendar.getXpPercent then
-		xpBoostPercent = xpBoostPercent + AnniversaryCalendar.getXpPercent(self)
+		local calendarPercent = AnniversaryCalendar.getXpPercent(self)
+		self:setCalendarXpPercent(calendarPercent) -- the days may have ended since the login
+		xpBoostPercent = xpBoostPercent + calendarPercent
 	end
 
 	-- Stamina Bonus

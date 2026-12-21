@@ -1350,7 +1350,16 @@ public:
 	uint16_t getDisplayGrindingXpBoost() const;
 	void setGrindingXpBoost(uint16_t value);
 	uint16_t getXpBoostPercent() const;
+	// Store and Daily Reward boosts together, for the clients that only have one field
 	uint16_t getDisplayXpBoostPercent() const;
+	uint16_t getDisplayStoreXpBoostPercent() const;
+	uint16_t getDisplayDailyXpBoostPercent() const;
+	// Seconds left of the Daily Reward boost
+	uint16_t getDailyXpBoostTime() const;
+	// Both boosts pause, without losing time, while the stamina is in the malus range
+	bool isXpBoostPaused() const;
+	uint16_t getDisplayCalendarXpPercent() const;
+	void setCalendarXpPercent(uint16_t percent);
 	void setXpBoostPercent(uint16_t percent);
 	uint16_t getStaminaXpBoost() const;
 	void setStaminaXpBoost(uint16_t value);
@@ -1940,6 +1949,7 @@ private:
 	uint16_t voucherXpBoost = 0;
 	uint16_t grindingXpBoost = 0;
 	uint16_t xpBoostPercent = 0;
+	uint16_t calendarXpPercent = 0;
 	uint16_t staminaXpBoost = 100;
 	int16_t lastDepotId = -1;
 	StashItemList stashItems; // [ItemID] = amount

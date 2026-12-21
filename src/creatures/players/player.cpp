@@ -3286,16 +3286,46 @@ uint16_t Player::getXpBoostPercent() const {
 }
 
 uint16_t Player::getDisplayXpBoostPercent() const {
-	uint32_t percent = xpBoostTime == 0 ? 0 : xpBoostPercent;
+	const uint32_t percent = getDisplayStoreXpBoostPercent() + getDisplayDailyXpBoostPercent();
+	return static_cast<uint16_t>(std::min<uint32_t>(percent, std::numeric_limits<uint16_t>::max()));
+}
 
-	// The daily reward boost runs on its own timer and adds to the Store boost
-	const auto dailyMinutes = kv()->get("daily-reward-xp-boost");
-	if (dailyMinutes && dailyMinutes->getNumber() > 0) {
-		const auto dailyPercent = kv()->get("daily-reward-xp-boost-percent");
-		percent += dailyPercent ? static_cast<uint32_t>(dailyPercent->getNumber()) : 50;
-	}
-
+uint16_t Player::getDisplayStoreXpBoostPercent() const {
+	const uint32_t percent = xpBoostTime == 0 || isXpBoostPaused() ? 0 : xpBoostPercent;
 	return static_cast<uint16_t>(std::min<uint32_t>(percent * (baseXpGain / 100), std::numeric_limits<uint16_t>::max()));
+}
+
+uint16_t Player::getDisplayDailyXpBoostPercent() const {
+	if (getDailyXpBoostTime() == 0 || isXpBoostPaused()) {
+		return 0;
+	}
+	const auto stored = kv()->get("daily-reward-xp-boost-percent");
+	const uint32_t percent = stored ? static_cast<uint32_t>(stored->getNumber()) : 50;
+	return static_cast<uint16_t>(std::min<uint32_t>(percent * (baseXpGain / 100), std::numeric_limits<uint16_t>::max()));
+}
+
+uint16_t Player::getDailyXpBoostTime() const {
+	const auto minutes = kv()->get("daily-reward-xp-boost");
+	if (!minutes || minutes->getNumber() <= 0) {
+		return 0;
+	}
+	return static_cast<uint16_t>(std::min<double>(minutes->getNumber() * 60, std::numeric_limits<uint16_t>::max()));
+}
+
+bool Player::isXpBoostPaused() const {
+	return g_configManager().getBoolean(STAMINA_SYSTEM) && staminaMinutes <= 840;
+}
+
+uint16_t Player::getDisplayCalendarXpPercent() const {
+	return static_cast<uint16_t>(std::min<uint32_t>(calendarXpPercent * (baseXpGain / 100), std::numeric_limits<uint16_t>::max()));
+}
+
+void Player::setCalendarXpPercent(uint16_t percent) {
+	if (calendarXpPercent == percent) {
+		return;
+	}
+	calendarXpPercent = percent;
+	sendStats();
 }
 
 void Player::setXpBoostPercent(uint16_t percent) {

@@ -141,6 +141,9 @@ function playerLoginGlobal.onLogin(player)
 
 	_G.NextUseStaminaTime[playerId] = 1
 	_G.NextUseXpStamina[playerId] = 1
+	if AnniversaryCalendar and AnniversaryCalendar.getXpPercent then
+		player:setCalendarXpPercent(AnniversaryCalendar.getXpPercent(player))
+	end
 	_G.NextUseConcoctionTime[playerId] = 1
 	DailyReward.init(playerId)
 
