@@ -646,6 +646,15 @@ return function(api)
 		database.asyncQuery(string.format("UPDATE `players` SET `%s` = `%s` + %d WHERE `id` = %d", column, column, amount, player:getGuid()))
 	end
 
+	-- every finished task of the week, kill or delivery: highscore and achievement
+	-- ASSUMED(15.40): 100 tasks for "Errand Runner" (community sources); tasks finished before this rule do not count
+	local function countWeeklyTask(player)
+		addHighscore(player, "weekly_tasks_completed", 1)
+		if type(player.addAchievementProgress) == "function" then
+			player:addAchievementProgress("Errand Runner", 100)
+		end
+	end
+
 	local function addExperience(player, state, amount, source)
 		if amount > 0 and player and type(player.addExperience) == "function" then
 			if source then
@@ -666,7 +675,7 @@ return function(api)
 		state.weekly.points = (state.weekly.points or 0) + difficultySettings(state.weekly.difficulty).weeklyKillPoints
 		state.weekly.soulseals = (state.weekly.soulseals or 0) + api.config.weekly.completionSeals
 		addExperience(player, state, experience, "Weekly Task")
-		addHighscore(player, "weekly_tasks_completed", 1)
+		countWeeklyTask(player)
 		return true
 	end
 
@@ -688,7 +697,7 @@ return function(api)
 				state.weekly.points = (state.weekly.points or 0) + difficultySettings(state.weekly.difficulty).weeklyKillPoints
 				state.weekly.soulseals = (state.weekly.soulseals or 0) + api.config.weekly.completionSeals
 				addExperience(player, state, state.weekly.killExperience, "Weekly Task")
-				addHighscore(player, "weekly_tasks_completed", 1)
+				countWeeklyTask(player)
 			end
 		end
 
@@ -1096,7 +1105,7 @@ return function(api)
 		state.weekly.points = (state.weekly.points or 0) + api.config.weekly.itemCompletionPoints
 		state.weekly.soulseals = (state.weekly.soulseals or 0) + api.config.weekly.completionSeals
 		addExperience(player, state, state.weekly.itemExperience, "Weekly Task")
-		addHighscore(player, "weekly_tasks_completed", 1)
+		countWeeklyTask(player)
 		return true
 	end
 
