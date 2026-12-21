@@ -2647,7 +2647,11 @@ Storage = {
 				Addon2 = 46099,
 			},
 			DiscovererOutfits = {},
-			MeasuringTibia = {},
+			MeasuringTibia = {
+				Questline = 46100,
+				ASpeckOfLand = 46101,
+				TheWideWorld = 46102,
+			},
 		},
 		U12_00 = { -- update 12.00 - Reserved Storages 46301 - 46600
 			TheDreamCourts = {

@@ -22,3 +22,14 @@ end
 
 raids:interval(10 * 1000)
 raids:register()
+
+-- points of interest near each player: shown, hidden and found without waiting for the think of the creature
+local points = GlobalEvent("CyclopediaMapPoints")
+
+function points.onThink(interval, lastExecution)
+	CyclopediaMap.updatePoints()
+	return true
+end
+
+points:interval(200)
+points:register()

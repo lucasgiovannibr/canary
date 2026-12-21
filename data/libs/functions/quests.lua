@@ -1305,7 +1305,7 @@ function Player.updateStorage(self, key, value, oldValue, currentFrameTime)
 	local isQuestStorageKey = isQuestStorage or Game.isQuestStorageKey(key)
 	if LastQuestlogUpdate[playerId] ~= currentFrameTime and isQuestStorage then
 		LastQuestlogUpdate[playerId] = currentFrameTime
-		if value ~= oldValue then
+		if value ~= oldValue and not QuestLogMessageMuted then
 			self:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your questlog has been updated.")
 		end
 	end

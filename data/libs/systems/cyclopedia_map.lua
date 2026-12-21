@@ -16,6 +16,9 @@ end
 if not CyclopediaMapPassages then
 	dofile(CORE_DIRECTORY .. "/modules/scripts/cyclopedia_map/passages_data.lua")
 end
+if not CyclopediaMapPoints then
+	dofile(CORE_DIRECTORY .. "/modules/scripts/cyclopedia_map/points_data.lua")
+end
 
 -- speed given now to each player, by id: kept when the scripts are reloaded, to be taken back later
 local appliedSpeed = CyclopediaMap and CyclopediaMap.appliedSpeed or {}
@@ -63,8 +66,51 @@ CyclopediaMap = {
 
 	-- the client shows 7/7 for a complete subarea
 	POINTS_PER_SUBAREA = 7,
-	-- ASSUMED(15.40): a point counts as found when the player stands on it or next to it
-	FIND_RANGE = 1,
+	-- "more than 7 are generated for each subarea" (TibiaWiki). ASSUMED(15.40): the exact number
+	POINTS_GENERATED = 10,
+	-- in the pictures of TibiaWiki a point 4 squares away is not found yet and, one step later, 3 squares away, it is.
+	-- ASSUMED(15.40): the same distance in every direction
+	FIND_RANGE = 3,
+	MESSAGE_POINT_FOUND = "Well done! You discovered a point of interest!",
+	GROUND_FLOOR = 7,
+	-- longest walk between two checks; anything longer is a teleport
+	MAX_STEP = 15,
+	-- half of the game window: new points stay out of it, and only the points inside it are shown
+	VIEW_X = 8,
+	VIEW_Y = 6,
+	EFFECT_POINT = CONST_ME_PINK_VORTEX,
+	EFFECT_POINT_FOUND = CONST_ME_PINK_BEAM,
+
+	-- fully discovered areas for the Discoverer outfit and its two addons (NPC Charos)
+	OUTFIT_AREAS = { 10, 15, 20 },
+	-- titles "Dedicated Entrepreneur" (half of the areas) and "Globetrotter" (all of them)
+	TITLE_HALF = 73,
+	TITLE_ALL = 74,
+	-- achievement of each main area
+	ACHIEVEMENTS = {
+		[1] = "Elven Woods",
+		[2] = "Mummy's Dearest",
+		[3] = "Long Live the Queen",
+		[4] = "Daraman's Footsteps",
+		[7] = "Stronghold of Edron",
+		[8] = "Lizard Kingdom",
+		[9] = "Realms of Dreams",
+		[11] = "Trip to the Beach",
+		[14] = "Dwarven Mines",
+		[16] = "The Ogre Steppe",
+		[17] = "Liberty Bay Watch",
+		[19] = "King of the Jungle",
+		[20] = "Glooth Punk",
+		[22] = "Twisted Dreams",
+		[23] = "Race to the Pole",
+		[24] = "All Hail the King",
+		[25] = "Jewel in the Swamp",
+		[27] = "Ancient Splendor",
+		[355] = "The Empire's Glory",
+		[434] = "Snake Pit",
+	},
+	-- value of the mission "A Speck of Land" once every area is discovered
+	SPECK_DONE = 100000,
 
 	-- Summer Update 2026 (15.30): 100 for the first fully discovered area, up to 195 (5 for each other one)
 	SPEED_FIRST_AREA = 100,
@@ -98,10 +144,10 @@ function CyclopediaMap.isSupported(player)
 	return player and player:getClient().version >= 1200
 end
 
--- subareas of each main area that have a picture (only those can be found on the map)
+-- subareas of each main area that can be discovered (the ones with points in points_data.lua)
 local explorableChildren = {}
 for id, sub in pairs(subareas) do
-	if sub.rects and sub.parent ~= 0 then
+	if CyclopediaMapPoints[id] and sub.parent ~= 0 then
 		explorableChildren[sub.parent] = explorableChildren[sub.parent] or {}
 		table.insert(explorableChildren[sub.parent], id)
 	end
@@ -109,7 +155,7 @@ end
 
 function CyclopediaMap.isDiscoverable(subareaId)
 	local sub = subareas[subareaId]
-	if not sub or not sub.rects then
+	if not sub or not CyclopediaMapPoints[subareaId] then
 		return false
 	end
 	local area = areas[sub.parent]
@@ -189,12 +235,30 @@ local function readPoints(text)
 	return points
 end
 
+-- points of the subarea where each online player is, not to read them again every second: { subarea, points }
+local currentPoints = {}
+
 -- points of interest of a subarea: { x, y, z, found }; none before the first visit
 function CyclopediaMap.getPoints(player, subareaId)
+	local current = currentPoints[player:getId()]
+	if current and current.subarea == subareaId then
+		return current.points
+	end
 	return readPoints(kv(player):get("points-" .. subareaId))
 end
 
+local function countFound(points)
+	local found = 0
+	for _, p in ipairs(points) do
+		if p.found then
+			found = found + 1
+		end
+	end
+	return math.min(found, CyclopediaMap.POINTS_PER_SUBAREA)
+end
+
 local function setPoints(player, subareaId, points)
+	currentPoints[player:getId()] = nil
 	local parts = {}
 	for _, p in ipairs(points) do
 		parts[#parts + 1] = string.format("%d,%d,%d,%d", p.x, p.y, p.z, p.found and 1 or 0)
@@ -287,11 +351,11 @@ function CyclopediaMap.sendDiscoveryData(player)
 	table.sort(areaIds)
 
 	local unlocked, unlockable = {}, {}
-	for id, sub in pairs(subareas) do
-		if sub.rects then
+	for id in pairs(subareas) do
+		if CyclopediaMap.isDiscoverable(id) then
 			if completed[id] then
 				unlocked[#unlocked + 1] = id
-			elseif CyclopediaMap.isDiscoverable(id) then
+			else
 				unlockable[#unlockable + 1] = id
 			end
 		end
@@ -351,9 +415,8 @@ function CyclopediaMap.sendSubarea(player, subareaId)
 	if CyclopediaMap.getCompleted(player)[subareaId] then
 		total = CyclopediaMap.POINTS_PER_SUBAREA
 	elseif CyclopediaMap.isDiscoverable(subareaId) then
-		local points = CyclopediaMap.getPoints(player, subareaId)
-		total = #points > 0 and #points or CyclopediaMap.POINTS_PER_SUBAREA
-		for _, p in ipairs(points) do
+		total = CyclopediaMap.POINTS_PER_SUBAREA
+		for _, p in ipairs(CyclopediaMap.getPoints(player, subareaId)) do
 			if p.found then
 				found[#found + 1] = p
 			end
@@ -556,53 +619,204 @@ local function isFreeSpot(position)
 	return not tile:hasFlag(TILESTATE_TELEPORT)
 end
 
--- points of interest at random free tiles of the subarea
-local function generatePoints(subareaId)
-	local sub = subareas[subareaId]
-	local points, used = {}, {}
-	local tries = 0
-	while #points < CyclopediaMap.POINTS_PER_SUBAREA and tries < 2000 do
-		tries = tries + 1
-		local rect = sub.rects[math.random(#sub.rects)]
-		local x = rect[1] + math.random(0, rect[4] - 1)
-		local y = rect[2] + math.random(0, rect[5] - 1)
-		local key = x .. ":" .. y
-		if not used[key] and CyclopediaMap.subareaAt({ x = x, y = y }) == subareaId and isFreeSpot(Position(x, y, rect[3])) then
-			used[key] = true
-			points[#points + 1] = { x = x, y = y, z = rect[3], found = false }
+local function isInView(p, position)
+	return p.z == position.z and math.abs(p.x - position.x) <= CyclopediaMap.VIEW_X and math.abs(p.y - position.y) <= CyclopediaMap.VIEW_Y
+end
+
+-- The swirl of a point is an endless animation: it is sent once, when the point gets into the game window, and it stays
+-- there until the server removes it. { [player id] = { [point] = true } }
+local shownPoints = {}
+
+local function hidePoint(player, p)
+	local shown = shownPoints[player:getId()]
+	if shown and shown[p] then
+		shown[p] = nil
+		Position(p.x, p.y, p.z):removeMagicEffect(CyclopediaMap.EFFECT_POINT, player)
+	end
+end
+
+local function showPoint(player, p)
+	local id = player:getId()
+	shownPoints[id] = shownPoints[id] or {}
+	if not shownPoints[id][p] then
+		shownPoints[id][p] = true
+		-- only this player sees the point
+		Position(p.x, p.y, p.z):sendMagicEffect(CyclopediaMap.EFFECT_POINT, player)
+	end
+end
+
+local function hidePoints(player)
+	for p in pairs(shownPoints[player:getId()] or {}) do
+		hidePoint(player, p)
+	end
+	shownPoints[player:getId()] = nil
+end
+
+-- points of interest of the character, picked from the fixed list of the subarea. They stay out of the game window
+-- while there are others; kept = points that the character already has
+local function generatePoints(player, subareaId, kept)
+	local position = player:getPosition()
+	local points, used, far, near = {}, {}, {}, {}
+	for _, p in ipairs(kept or {}) do
+		points[#points + 1] = p
+		used[p.x .. "," .. p.y .. "," .. p.z] = true
+	end
+	for x, y, z in string.gmatch(CyclopediaMapPoints[subareaId], "(%d+),(%d+),(%d+)") do
+		if not used[x .. "," .. y .. "," .. z] then
+			local p = { x = tonumber(x), y = tonumber(y), z = tonumber(z), found = false }
+			local list = isInView(p, position) and near or far
+			table.insert(list, math.random(#list + 1), p)
+		end
+	end
+	for _, list in ipairs({ far, near }) do
+		for _, p in ipairs(list) do
+			if #points >= CyclopediaMap.POINTS_GENERATED then
+				return points
+			end
+			if isFreeSpot(Position(p.x, p.y, p.z)) then
+				points[#points + 1] = p
+			end
 		end
 	end
 	return points
 end
 
--- 15.30: every subarea is active, without "Start Discovering". The points appear at the first visit
-local function enterSubarea(player, subareaId)
-	if not CyclopediaMap.isDiscoverable(subareaId) or CyclopediaMap.getCompleted(player)[subareaId] then
+-- quest log "Measuring Tibia" --------------------------------------------------------------------------------------
+
+local function questStorage()
+	local version = Storage.Quest and Storage.Quest.U11_80
+	local quest = version and version.MeasuringTibia
+	return quest and quest.Questline and quest
+end
+
+-- quiet: without "Your questlog has been updated", for what changes at each subarea and each point
+local function setQuestValue(player, key, value, quiet)
+	if player:getStorageValue(key) ~= value then
+		QuestLogMessageMuted = quiet
+		player:setStorageValue(key, value)
+		QuestLogMessageMuted = nil
+	end
+end
+
+function CyclopediaMap.areaCount()
+	local count = 0
+	for id, area in pairs(areas) do
+		if area.flag == 0 and explorableChildren[id] then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- the number of the mission changes with the subarea and with each point, so that the quest tracker follows it
+local function updateQuestLog(player, subareaId, found)
+	local quest = questStorage()
+	if not quest then
 		return
 	end
-	if #CyclopediaMap.getPoints(player, subareaId) == 0 then
-		local points = generatePoints(subareaId)
-		if #points == 0 then
-			return
+	local _, count = discoveredAreas(player)
+	setQuestValue(player, quest.TheWideWorld, count)
+	if count >= CyclopediaMap.areaCount() then
+		setQuestValue(player, quest.ASpeckOfLand, CyclopediaMap.SPECK_DONE)
+	elseif subareaId then
+		setQuestValue(player, quest.ASpeckOfLand, subareaId * 10 + found, true)
+	end
+	setQuestValue(player, quest.Questline, 1, true)
+end
+
+-- ASSUMED(15.40): text of the mission
+function CyclopediaMap.getSpeckOfLandText(player)
+	local quest = questStorage()
+	local value = quest and player:getStorageValue(quest.ASpeckOfLand) or -1
+	if value >= CyclopediaMap.SPECK_DONE then
+		return "You have discovered every subarea of Tibia."
+	end
+	local sub = subareas[math.floor(value / 10)]
+	if not sub then
+		return "Explore a subarea of Tibia to find its points of interest."
+	end
+	return string.format("You have found %d of %d points of interest in the subarea %s.", value % 10, CyclopediaMap.POINTS_PER_SUBAREA, sub.name)
+end
+
+-- rewards ----------------------------------------------------------------------------------------------------------
+
+function CyclopediaMap.getDiscoveredCount(player)
+	local _, count = discoveredAreas(player)
+	return count
+end
+
+-- achievements and titles of the discovered areas; at login it also gives the ones earned before they existed here
+local function giveRewards(player)
+	local discovered, count = discoveredAreas(player)
+	for areaId in pairs(discovered) do
+		local name = CyclopediaMap.ACHIEVEMENTS[areaId]
+		if name and not player:hasAchievement(name) then
+			player:addAchievement(name)
 		end
-		setPoints(player, subareaId, points)
+	end
+	local total = CyclopediaMap.areaCount()
+	if count * 2 >= total then
+		player:addTitle(CyclopediaMap.TITLE_HALF)
+	end
+	if count >= total then
+		player:addTitle(CyclopediaMap.TITLE_ALL)
+	end
+end
+
+-- subarea that this player can still discover
+local function isPending(player, subareaId)
+	return CyclopediaMap.isDiscoverable(subareaId) and not CyclopediaMap.getCompleted(player)[subareaId]
+end
+
+-- 15.30: every subarea is active, without "Start Discovering". The points appear at the first visit
+local function enterSubarea(player, subareaId)
+	if not isPending(player, subareaId) then
+		return
+	end
+	local points = CyclopediaMap.getPoints(player, subareaId)
+	if #points < CyclopediaMap.POINTS_GENERATED then
+		local complete = generatePoints(player, subareaId, points)
+		if #complete == 0 then
+			return
+		elseif #complete > #points then
+			points = complete
+			setPoints(player, subareaId, points)
+		end
 	end
 	if CyclopediaMap.getExploring(player) ~= subareaId then
 		setExploring(player, subareaId)
 	end
+	currentPoints[player:getId()] = { subarea = subareaId, points = points }
 	CyclopediaMap.sendSubarea(player, subareaId)
+	updateQuestLog(player, subareaId, countFound(points))
+	player:sendTextMessage(MESSAGE_FAILURE, "You entered the subarea you have selected for discovery.")
+end
+
+local function leaveSubarea(player, subareaId)
+	hidePoints(player)
+	currentPoints[player:getId()] = nil
+	if isPending(player, subareaId) then
+		player:sendTextMessage(MESSAGE_FAILURE, "You left the subarea you have selected for discovery.")
+	end
 end
 
 -- "Reset Points of Interest": new points, none of them found
 function CyclopediaMap.resetPoints(player, subareaId)
-	if not CyclopediaMap.isDiscoverable(subareaId) or CyclopediaMap.getCompleted(player)[subareaId] then
+	if not isPending(player, subareaId) then
 		return false
 	end
-	local points = generatePoints(subareaId)
+	local points = generatePoints(player, subareaId)
 	if #points == 0 then
 		return false
 	end
 	setPoints(player, subareaId, points)
+	if lastSubarea[player:getId()] == subareaId then
+		hidePoints(player)
+		currentPoints[player:getId()] = { subarea = subareaId, points = points }
+	end
+	if CyclopediaMap.getExploring(player) == subareaId then
+		updateQuestLog(player, subareaId, 0)
+	end
 	CyclopediaMap.sendSubarea(player, subareaId)
 	return true
 end
@@ -625,12 +839,15 @@ local function updateSpeed(player, subareaId)
 end
 
 local function completeSubarea(player, subareaId)
+	hidePoints(player)
 	local completed = CyclopediaMap.getCompleted(player)
 	local areaId = subareas[subareaId].parent
 	completed[subareaId] = true
 	setCompleted(player, completed)
 	setExploring(player, 0)
 	kv(player):remove("points-" .. subareaId)
+	currentPoints[player:getId()] = nil
+	updateQuestLog(player, subareaId, CyclopediaMap.POINTS_PER_SUBAREA)
 	CyclopediaMap.sendSubarea(player, subareaId)
 	CyclopediaMap.sendDiscoveryData(player)
 
@@ -638,56 +855,128 @@ local function completeSubarea(player, subareaId)
 	player:sendGameEvent(GAME_EVENT_SUBAREA_UNLOCKED, subareaId)
 	if CyclopediaMap.areaPercent(areaId, completed) == 100 then
 		player:sendGameEvent(GAME_EVENT_AREA_UNLOCKED, areaId)
+		giveRewards(player)
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, CyclopediaMap.MESSAGE_POINT_FOUND)
 		local _, count = discoveredAreas(player)
+		if count == CyclopediaMap.OUTFIT_AREAS[1] then
+			player:sendTextMessage(MESSAGE_GAME_HIGHLIGHT, "Awesome! You have already discovered 10 areas completely! Go and find Charos. He might have a little reward for such an ambitious discoverer like you.")
+		end
 		CyclopediaMap.sendExplorationReward(player, CyclopediaMap.speedBonus(count))
 		updateSpeed(player, lastSubarea[player:getId()] or 0)
 		CyclopediaMap.sendRaidNotices(player)
+	else
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Congratulations! You discovered subarea %s completely!", subareas[subareaId].name))
 	end
 	sendAreaRewards(player, areaId, completed)
 end
 
--- called by the player think event: current area and points of interest reached
+-- distance from a point to the straight line between the last position and the current one: a fast character walks
+-- several tiles between two checks
+local function isOnTheWay(p, from, to)
+	if p.z ~= to.z then
+		return false
+	end
+	local range = CyclopediaMap.FIND_RANGE
+	local steps = 1
+	if from and from.z == to.z then
+		steps = math.max(math.abs(to.x - from.x), math.abs(to.y - from.y), 1)
+	end
+	if steps == 1 or steps > CyclopediaMap.MAX_STEP then
+		return math.abs(p.x - to.x) <= range and math.abs(p.y - to.y) <= range
+	end
+	for i = 0, steps do
+		local x = math.floor(from.x + (to.x - from.x) * i / steps + 0.5)
+		local y = math.floor(from.y + (to.y - from.y) * i / steps + 0.5)
+		if math.abs(p.x - x) <= range and math.abs(p.y - y) <= range then
+			return true
+		end
+	end
+	return false
+end
+
+-- position of each player at the last check
+local lastPosition = {}
+
+-- called by the player think event: current area and subarea
 function CyclopediaMap.onPlayerThink(player)
-	local position = player:getPosition()
-	local subareaId = CyclopediaMap.subareaAt(position) or 0
-	if lastSubarea[player:getId()] ~= subareaId then
-		lastSubarea[player:getId()] = subareaId
+	local id = player:getId()
+	local subareaId = CyclopediaMap.subareaAt(player:getPosition()) or 0
+	if lastSubarea[id] ~= subareaId then
+		if lastSubarea[id] then
+			leaveSubarea(player, lastSubarea[id])
+		end
+		lastSubarea[id] = subareaId
 		CyclopediaMap.sendCurrentArea(player, subareaId)
 		updateSpeed(player, subareaId)
 		enterSubarea(player, subareaId)
 	end
+end
 
-	if subareaId == 0 or CyclopediaMap.getExploring(player) ~= subareaId then
-		return
-	end
-	local points = CyclopediaMap.getPoints(player, subareaId)
-	local changed, remaining = false, 0
-	for _, p in ipairs(points) do
+-- points of interest shown and reached
+local function checkPoints(player, current)
+	local id = player:getId()
+	local subareaId = current.subarea
+	local position = player:getPosition()
+	local before = lastPosition[id]
+	lastPosition[id] = position
+	local changed = false
+	for _, p in ipairs(current.points) do
 		if not p.found then
-			if p.z == position.z and math.abs(p.x - position.x) <= CyclopediaMap.FIND_RANGE and math.abs(p.y - position.y) <= CyclopediaMap.FIND_RANGE then
+			if isOnTheWay(p, before, position) then
 				p.found = true
 				changed = true
+				hidePoint(player, p)
+				Position(p.x, p.y, p.z):sendMagicEffect(CyclopediaMap.EFFECT_POINT_FOUND, player)
+			elseif isInView(p, position) then
+				showPoint(player, p)
 			else
-				remaining = remaining + 1
+				hidePoint(player, p)
 			end
 		end
 	end
 	if not changed then
 		return
 	end
-	if remaining == 0 then
+	local found = countFound(current.points)
+	if found >= math.min(CyclopediaMap.POINTS_PER_SUBAREA, #current.points) then
 		completeSubarea(player, subareaId)
 	else
-		setPoints(player, subareaId, points)
+		setPoints(player, subareaId, current.points)
+		currentPoints[id] = current
+		updateQuestLog(player, subareaId, found)
 		CyclopediaMap.sendSubarea(player, subareaId)
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, CyclopediaMap.MESSAGE_POINT_FOUND)
+	end
+end
+
+-- called several times per second, only for who is inside a subarea that is still being discovered
+function CyclopediaMap.updatePoints()
+	local ids = {}
+	for id in pairs(currentPoints) do
+		ids[#ids + 1] = id
+	end
+	for _, id in ipairs(ids) do
+		local player = Player(id)
+		if player then
+			checkPoints(player, currentPoints[id])
+		else
+			currentPoints[id] = nil
+			shownPoints[id] = nil
+			lastPosition[id] = nil
+		end
 	end
 end
 
 function CyclopediaMap.onLogin(player)
+	shownPoints[player:getId()] = nil
 	-- the speed of the character starts again at each login
 	lastSubarea[player:getId()] = nil
 	appliedSpeed[player:getId()] = nil
+	currentPoints[player:getId()] = nil
+	lastPosition[player:getId()] = nil
 	convertOldPoints(player)
+	giveRewards(player)
+	updateQuestLog(player)
 	CyclopediaMap.sendDiscoveryData(player)
 	CyclopediaMap.sendDonationList(player)
 
@@ -702,6 +991,9 @@ function CyclopediaMap.onLogin(player)
 end
 
 function CyclopediaMap.onLogout(player)
+	shownPoints[player:getId()] = nil
+	currentPoints[player:getId()] = nil
+	lastPosition[player:getId()] = nil
 	lastSubarea[player:getId()] = nil
 	appliedSpeed[player:getId()] = nil
 end
@@ -826,7 +1118,8 @@ local function countNotices(raids, now)
 		local left = raid.startsAt and raid.area and not raid.running and raid.startsAt - now
 		if left and left <= CyclopediaMap.RAID_AREA_NOTICE and left > 0 then
 			counts.area[raid.area] = (counts.area[raid.area] or 0) + 1
-			if left <= CyclopediaMap.RAID_SUBAREA_NOTICE then
+			-- a raid below the ground floor never tells its subarea (TibiaWiki)
+			if left <= CyclopediaMap.RAID_SUBAREA_NOTICE and raid.position.z <= CyclopediaMap.GROUND_FLOOR then
 				counts.subarea[raid.subarea] = (counts.subarea[raid.subarea] or 0) + 1
 			end
 		end
