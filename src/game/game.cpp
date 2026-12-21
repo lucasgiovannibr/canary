@@ -5398,7 +5398,12 @@ void Game::playerSetShowOffSocket(uint32_t playerId, Outfit_t &outfit, const Pos
 		item->setCustomAttribute("PastLookMount", static_cast<int64_t>(outfit.lookMount));
 	}
 
-	if (!player->canWear(outfit.lookType, outfit.lookAddons)) {
+	// A podium can also show the outfit of the other sex: what counts is having the player's own version of it
+	const auto &outfits = Outfits::getInstance();
+	const auto otherSex = player->getSex() == PLAYERSEX_MALE ? PLAYERSEX_FEMALE : PLAYERSEX_MALE;
+	const auto otherSexOutfit = outfits.getOutfitByLookType(player, outfit.lookType, true);
+	const auto ownOutfit = outfits.getOtherSexOutfit(otherSex, otherSexOutfit);
+	if (!player->canWear(ownOutfit ? ownOutfit->lookType : outfit.lookType, outfit.lookAddons)) {
 		outfit.lookType = 0;
 		outfit.lookAddons = 0;
 	}
@@ -5440,7 +5445,7 @@ void Game::playerSetShowOffSocket(uint32_t playerId, Outfit_t &outfit, const Pos
 		name << Item::items[item->getID()].name << " displaying the ";
 		bool outfited = false;
 		if (outfit.lookType != 0) {
-			const auto &outfitInfo = Outfits::getInstance().getOutfitByLookType(player, outfit.lookType);
+			const auto outfitInfo = ownOutfit ? otherSexOutfit : outfits.getOutfitByLookType(player, outfit.lookType);
 			if (!outfitInfo) {
 				return;
 			}
@@ -5952,14 +5957,14 @@ void Game::playerSeekInContainer(uint32_t playerId, uint8_t containerId, uint16_
 	}
 
 	if (container->isStoreInbox()) {
+		if (!magic_enum::enum_contains<ContainerCategory_t>(containerCategory)) {
+			return;
+		}
 		auto enumName = magic_enum::enum_name(static_cast<ContainerCategory_t>(containerCategory)).data();
 		container->setAttribute(ItemAttribute_t::STORE_INBOX_CATEGORY, enumName);
 		g_logger().debug("Setting new container with store inbox category name {}", enumName);
 	}
 
-		if (!magic_enum::enum_contains<ContainerCategory_t>(containerCategory)) {
-			return;
-		}
 	if ((index % container->capacity()) != 0 || index >= container->size()) {
 		return;
 	}

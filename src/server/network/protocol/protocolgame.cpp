@@ -9927,6 +9927,8 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 	auto startOutfits = msg.getBufferPosition();
 	uint16_t limitOutfits = std::numeric_limits<uint16_t>::max();
 	uint16_t outfitSize = 0;
+	// {male, female} of each outfit of the list: the client shows the gender buttons for them
+	std::vector<std::pair<uint16_t, uint16_t>> genderPairs;
 	msg.skipBytes(2);
 
 	const auto outfits = Outfits::getInstance().getOutfits(player->getSex());
@@ -9937,6 +9939,10 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 		}
 
 		msg.add<uint16_t>(outfit->lookType);
+		if (const auto other = Outfits::getInstance().getOtherSexOutfit(player->getSex(), outfit)) {
+			const bool isMale = player->getSex() == PLAYERSEX_MALE;
+			genderPairs.emplace_back(isMale ? outfit->lookType : other->lookType, isMale ? other->lookType : outfit->lookType);
+		}
 		msg.addString(outfit->name);
 		msg.addByte(addons);
 		msg.addByte(0x00);
@@ -9972,7 +9978,11 @@ void ProtocolGame::sendPodiumWindow(const std::shared_ptr<Item> &podium, const P
 	msg.add<uint16_t>(mountSize);
 	msg.setBufferPosition(endMounts);
 
-	msg.add<uint16_t>(0);
+	msg.add<uint16_t>(static_cast<uint16_t>(genderPairs.size()));
+	for (const auto &[male, female] : genderPairs) {
+		msg.add<uint16_t>(male);
+		msg.add<uint16_t>(female);
+	}
 
 	msg.addByte(0x05);
 	msg.addByte(lookMount ? 0x01 : 0x00);

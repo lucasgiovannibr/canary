@@ -51,4 +51,7 @@ public:
 	[[nodiscard]] const std::vector<std::shared_ptr<Outfit>> &getOutfits(PlayerSex_t sex) const;
 
 	std::shared_ptr<Outfit> getOutfitByName(PlayerSex_t sex, const std::string &name) const;
+
+	// The same outfit for the other sex, nullptr when there is none (outfits.xml pairs them by name)
+	std::shared_ptr<Outfit> getOtherSexOutfit(PlayerSex_t sex, const std::shared_ptr<Outfit> &outfit) const;
 };

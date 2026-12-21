@@ -121,3 +121,25 @@ std::shared_ptr<Outfit> Outfits::getOutfitByName(PlayerSex_t sex, const std::str
 
 	return nullptr;
 }
+
+std::shared_ptr<Outfit> Outfits::getOtherSexOutfit(PlayerSex_t sex, const std::shared_ptr<Outfit> &outfit) const {
+	if (!outfit) {
+		return nullptr;
+	}
+
+	// Noblewoman and Nobleman, Norsewoman and Norseman, Retro Noblewoman and Retro Nobleman
+	const auto commonName = [](std::string name) {
+		if (const auto pos = name.find("woman"); pos != std::string::npos) {
+			name.replace(pos, 5, "man");
+		}
+		return name;
+	};
+
+	const auto name = commonName(outfit->name);
+	for (const auto &other : outfits[sex == PLAYERSEX_MALE ? PLAYERSEX_FEMALE : PLAYERSEX_MALE]) {
+		if (commonName(other->name) == name) {
+			return other;
+		}
+	}
+	return nullptr;
+}
