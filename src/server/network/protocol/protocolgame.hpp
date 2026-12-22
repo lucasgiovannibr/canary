@@ -12,6 +12,7 @@
 #include "server/network/protocol/protocol.hpp"
 #include "server/network/protocol/protocol_profile.hpp"
 #include "server/network/protocol/protocol_session_hint.hpp"
+#include "game/game_definitions.hpp"
 #include "game/movement/position.hpp"
 #include "utils/utils_definitions.hpp"
 #include "enums/player_blessings.hpp"
