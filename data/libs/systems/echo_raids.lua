@@ -91,13 +91,7 @@ end
 
 function EchoRaids.isWalkable(position)
 	local tile = Tile(position)
-	return tile
-		and tile:getGround()
-		and not tile:hasFlag(TILESTATE_BLOCKSOLID)
-		and not tile:hasFlag(TILESTATE_PROTECTIONZONE)
-		and not tile:hasFlag(TILESTATE_FLOORCHANGE)
-		and not tile:hasFlag(TILESTATE_TELEPORT)
-		and not tile:getHouse()
+	return tile and tile:getGround() and not tile:hasFlag(TILESTATE_BLOCKSOLID) and not tile:hasFlag(TILESTATE_PROTECTIONZONE) and not tile:hasFlag(TILESTATE_FLOORCHANGE) and not tile:hasFlag(TILESTATE_TELEPORT) and not tile:getHouse()
 end
 
 -- squares reached on foot from the position, nearest first

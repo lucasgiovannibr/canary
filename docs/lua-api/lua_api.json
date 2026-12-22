@@ -1292,7 +1292,8 @@
         "name": "addInfluencedMonster",
         "params": [
           "monster: Monster",
-          "stack?: number"
+          "stack?: number",
+          "ignoreLimit?: boolean"
         ],
         "return": "boolean",
         "source": "src/lua/functions/core/game/game_functions.cpp"
@@ -1534,7 +1535,7 @@
       {
         "name": "getMonsterSpawns",
         "params": [],
-        "return": "table",
+        "return": "number[][]",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
@@ -1625,7 +1626,7 @@
       {
         "name": "getRaids",
         "params": [],
-        "return": "table",
+        "return": "{ name: string, running: boolean, startsIn?: number, spawns: { name: string, position: Position }[] }[]",
         "source": "src/lua/functions/core/game/game_functions.cpp"
       },
       {
@@ -3449,6 +3450,12 @@
         "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
       },
       {
+        "name": "hasSpawn",
+        "params": [],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
+      },
+      {
         "name": "hazard",
         "params": [
           "hazard?: boolean"
@@ -3504,6 +3511,18 @@
       },
       {
         "name": "isDead",
+        "params": [],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
+      },
+      {
+        "name": "isEchoEmpowered",
+        "params": [],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
+      },
+      {
+        "name": "isEchoWarden",
         "params": [],
         "return": "boolean",
         "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
@@ -3594,6 +3613,15 @@
         "name": "setBosstiaryProgress",
         "params": [
           "enabled: boolean"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
+      },
+      {
+        "name": "setEchoMarks",
+        "params": [
+          "warden: boolean",
+          "empowered: boolean"
         ],
         "return": "boolean",
         "source": "src/lua/functions/creatures/monster/monster_functions.cpp"
@@ -5672,7 +5700,18 @@
       {
         "name": "addBlessing",
         "params": [
-          "blessing: number"
+          "blessing: number",
+          "count: number",
+          "history?: number"
+        ],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "addBlessingHistory",
+        "params": [
+          "history: number",
+          "blessing?: number"
         ],
         "return": "boolean|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
@@ -5909,7 +5948,8 @@
       {
         "name": "addTaskHuntingPoints",
         "params": [
-          "amount: number"
+          "amount: number",
+          "refund?: boolean"
         ],
         "return": "number|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
@@ -7020,6 +7060,12 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "isXpBoostPaused",
+        "params": [],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "kv",
         "params": [],
         "return": "boolean|KV",
@@ -7287,7 +7333,8 @@
       {
         "name": "removeTaskHuntingPoints",
         "params": [
-          "amount: number"
+          "amount: number",
+          "invested?: boolean"
         ],
         "return": "boolean|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
@@ -7562,6 +7609,14 @@
           "arg2: number"
         ],
         "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "setCalendarXpPercent",
+        "params": [
+          "percent: number"
+        ],
+        "return": "boolean|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
@@ -7876,6 +7931,15 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "setStance",
+        "params": [
+          "name: string",
+          "active: boolean"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "setStorageValue",
         "params": [
           "key: number",
@@ -7898,15 +7962,6 @@
           "value: boolean"
         ],
         "return": "boolean|nil",
-        "source": "src/lua/functions/creatures/player/player_functions.cpp"
-      },
-      {
-        "name": "setStance",
-        "params": [
-          "name: string",
-          "active: boolean"
-        ],
-        "return": "boolean",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {

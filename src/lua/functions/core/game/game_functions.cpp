@@ -844,6 +844,10 @@ int GameFunctions::luaGameCreateItemClassification(lua_State* L) {
 	return 1;
 }
 
+/***
+ * @function Game.getRaids
+ * @return { name: string, running: boolean, startsIn?: number, spawns: { name: string, position: Position }[] }[]
+ */
 int GameFunctions::luaGameGetRaids(lua_State* L) {
 	// Game.getRaids()
 	// { { name, running, startsIn (seconds, nil when not drawn), spawns = { { name, position } } } }
@@ -875,6 +879,10 @@ int GameFunctions::luaGameGetRaids(lua_State* L) {
 	return 1;
 }
 
+/***
+ * @function Game.getMonsterSpawns
+ * @return number[][]
+ */
 int GameFunctions::luaGameGetMonsterSpawns(lua_State* L) {
 	// Game.getMonsterSpawns()
 	// { { raceId, x, y, z, interval (seconds) } }, only of the creatures with a Bestiary entry

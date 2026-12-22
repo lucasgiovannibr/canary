@@ -56,8 +56,7 @@ monster.light = {
 	color = 0,
 }
 
-monster.loot = {
-}
+monster.loot = {}
 
 monster.attacks = {}
 

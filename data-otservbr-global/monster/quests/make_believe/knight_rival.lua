@@ -55,8 +55,7 @@ monster.light = {
 	color = 0,
 }
 
-monster.loot = {
-}
+monster.loot = {}
 
 monster.attacks = {
 	{ name = "melee", interval = 2000, chance = 100, minDamage = -700, maxDamage = -1900 },

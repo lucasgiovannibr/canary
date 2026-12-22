@@ -710,8 +710,9 @@ Game = {}
 
 ---@param monster Monster
 ---@param stack? number
+---@param ignoreLimit? boolean
 ---@return boolean
-function Game.addInfluencedMonster(monster, stack) end
+function Game.addInfluencedMonster(monster, stack, ignoreLimit) end
 
 ---@param auctionId number
 ---@return boolean|string
@@ -840,7 +841,7 @@ function Game.getLadderIds() end
 ---@return number
 function Game.getMonsterCount() end
 
----@return table
+---@return number[][]
 function Game.getMonsterSpawns() end
 
 ---@param name string
@@ -886,7 +887,7 @@ function Game.getPublicAchievements() end
 ---@return number
 function Game.getPvpWorldType() end
 
----@return table
+---@return { name: string, running: boolean, startsIn?: number, spawns: { name: string, position: Position }[] }[]
 function Game.getRaids() end
 
 ---@param value any
@@ -1852,6 +1853,9 @@ function Monster:getType() end
 ---@return boolean|nil
 function Monster:hasBosstiaryProgress() end
 
+---@return boolean
+function Monster:hasSpawn() end
+
 ---@param hazard? boolean
 ---@return boolean|nil
 function Monster:hazard(hazard) end
@@ -1881,6 +1885,12 @@ function Monster:isChallenged() end
 
 ---@return boolean
 function Monster:isDead() end
+
+---@return boolean
+function Monster:isEchoEmpowered() end
+
+---@return boolean
+function Monster:isEchoWarden() end
 
 ---@return boolean
 function Monster:isForgeable() end
@@ -1926,6 +1936,11 @@ function Monster:selectTarget(creature) end
 ---@param enabled boolean
 ---@return boolean
 function Monster:setBosstiaryProgress(enabled) end
+
+---@param warden boolean
+---@param empowered boolean
+---@return boolean
+function Monster:setEchoMarks(warden, empowered) end
 
 ---@param stack number
 ---@return boolean
@@ -3015,8 +3030,15 @@ function Player:addBadge(id) end
 function Player:addBestiaryKill(name, amount) end
 
 ---@param blessing number
+---@param count number
+---@param history? number
 ---@return boolean|nil
-function Player:addBlessing(blessing) end
+function Player:addBlessing(blessing, count, history) end
+
+---@param history number
+---@param blessing? number
+---@return boolean|nil
+function Player:addBlessingHistory(history, blessing) end
 
 ---@param name string
 ---@param amount? number
@@ -3146,8 +3168,9 @@ function Player:addSkillTries(skillType, tries) end
 function Player:addSoul(soulChange) end
 
 ---@param amount number
+---@param refund? boolean
 ---@return number|nil
-function Player:addTaskHuntingPoints(amount) end
+function Player:addTaskHuntingPoints(amount, refund) end
 
 ---@param coins number
 ---@return boolean|nil
@@ -3713,6 +3736,9 @@ function Player:isUIExhausted(time) end
 ---@return boolean
 function Player:isVip() end
 
+---@return boolean|nil
+function Player:isXpBoostPaused() end
+
 ---@return boolean|KV
 function Player:kv() end
 
@@ -3852,8 +3878,9 @@ function Player:removeReward(rewardId) end
 function Player:removeStashItem(itemId, count) end
 
 ---@param amount number
+---@param invested? boolean
 ---@return boolean|nil
-function Player:removeTaskHuntingPoints(amount) end
+function Player:removeTaskHuntingPoints(amount, invested) end
 
 ---@param coins number
 ---@return boolean|nil
@@ -4001,6 +4028,10 @@ function Player:setBaseXpGain(value) end
 ---@param arg2 number
 ---@return boolean
 function Player:setBossPoints(arg2) end
+
+---@param percent number
+---@return boolean|nil
+function Player:setCalendarXpPercent(percent) end
 
 ---@param capacity number
 ---@return boolean|nil
@@ -4165,6 +4196,11 @@ function Player:setStamina(stamina) end
 ---@return boolean|nil
 function Player:setStaminaXpBoost(value) end
 
+---@param name string
+---@param active boolean
+---@return boolean
+function Player:setStance(name, active) end
+
 ---@param key number
 ---@param value number
 ---@return boolean|nil
@@ -4177,11 +4213,6 @@ function Player:setTown(town) end
 ---@param value boolean
 ---@return boolean|nil
 function Player:setTraining(value) end
-
----@param name string
----@param active boolean
----@return boolean
-function Player:setStance(name, active) end
 
 ---@param virtue any
 ---@return boolean

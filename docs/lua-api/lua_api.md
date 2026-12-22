@@ -869,7 +869,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 
 ### Game
 
-#### `Game.addInfluencedMonster(monster: Monster, stack?: number)`
+#### `Game.addInfluencedMonster(monster: Monster, stack?: number, ignoreLimit?: boolean)`
 
 - Returns: `boolean`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
@@ -1023,7 +1023,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 
 #### `Game.getMonsterSpawns()`
 
-- Returns: `table`
+- Returns: `number[][]`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
 #### `Game.getMonsterTypeByName(name: string)`
@@ -1088,7 +1088,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 
 #### `Game.getRaids()`
 
-- Returns: `table`
+- Returns: `{ name: string, running: boolean, startsIn?: number, spawns: { name: string, position: Position }[] }[]`
 - Source: `src/lua/functions/core/game/game_functions.cpp`
 
 #### `Game.getReturnMessage(value: any)`
@@ -2397,6 +2397,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
 
+#### `Monster:hasSpawn()`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
+
 #### `Monster:hazard(hazard?: boolean)`
 
 - Returns: `boolean|nil`
@@ -2433,6 +2438,16 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
 
 #### `Monster:isDead()`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
+
+#### `Monster:isEchoEmpowered()`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
+
+#### `Monster:isEchoWarden()`
 
 - Returns: `boolean`
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
@@ -2493,6 +2508,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
 
 #### `Monster:setBosstiaryProgress(enabled: boolean)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
+
+#### `Monster:setEchoMarks(warden: boolean, empowered: boolean)`
 
 - Returns: `boolean`
 - Source: `src/lua/functions/creatures/monster/monster_functions.cpp`
@@ -3837,7 +3857,12 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
-#### `Player:addBlessing(blessing: number)`
+#### `Player:addBlessing(blessing: number, count: number, history?: number)`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:addBlessingHistory(history: number, blessing?: number)`
 
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
@@ -3970,7 +3995,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
-#### `Player:addTaskHuntingPoints(amount: number)`
+#### `Player:addTaskHuntingPoints(amount: number, refund?: boolean)`
 
 - Returns: `number|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
@@ -4775,6 +4800,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:isXpBoostPaused()`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:kv()`
 
 - Returns: `boolean|KV`
@@ -4940,7 +4970,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
-#### `Player:removeTaskHuntingPoints(amount: number)`
+#### `Player:removeTaskHuntingPoints(amount: number, invested?: boolean)`
 
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
@@ -5108,6 +5138,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:setBossPoints(arg2: number)`
 
 - Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:setCalendarXpPercent(percent: number)`
+
+- Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:setCapacity(capacity: number)`
@@ -5295,6 +5330,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:setStance(name: string, active: boolean)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:setStorageValue(key: number, value: number)`
 
 - Returns: `boolean|nil`
@@ -5308,11 +5348,6 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:setTraining(value: boolean)`
 
 - Returns: `boolean|nil`
-- Source: `src/lua/functions/creatures/player/player_functions.cpp`
-
-#### `Player:setStance(name: string, active: boolean)`
-
-- Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:setVirtue(virtue: any)`
