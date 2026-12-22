@@ -73,38 +73,38 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 7380, maxCount = 1 },
-	{ id = 3035, chance = 100000, maxCount = 8 }, -- platinum coin
-	{ id = 6558, chance = 19790 }, -- flask of demonic blood
-	{ id = 239, chance = 21030, maxCount = 2 }, -- great health potion
-	{ id = 3028, chance = 11900, maxCount = 2 }, -- small diamond
-	{ id = 3032, chance = 16000, maxCount = 2 }, -- small emerald
-	{ id = 3029, chance = 10970, maxCount = 2 }, -- small sapphire
-	{ id = 3030, chance = 8000, maxCount = 2 }, -- small ruby
-	{ id = 9057, chance = 8510, maxCount = 2 }, -- small topaz
-	{ id = 3041, chance = 1160 }, -- blue gem
-	{ id = 6499, chance = 15280 }, -- demonic essence
-	{ id = 21974, chance = 12080 }, -- golden lotus brooch
-	{ id = 21981, chance = 920 }, -- oriental shoes
-	{ id = 21975, chance = 10510 }, -- peacock feather fan
-	{ id = 3017, chance = 9640 }, -- silver brooch
-	{ id = 5944, chance = 18670 }, -- soul orb
-	{ id = 8074, chance = 940 }, -- spellbook of mind control
-	{ name = "small enchanted sapphire", chance = 9640, maxCount = 3 },
-	{ id = 3567, chance = 1540 }, -- blue robe
-	{ name = "royal star", chance = 4000, maxCount = 3 },
-	{ id = 7368, chance = 9640, maxCount = 5 }, -- assassin star
-	{ id = 3403, chance = 3590 }, -- tribal mask
-	{ id = 9058, chance = 2380 }, -- gold ingot
-	{ id = 3027, chance = 10360, maxCount = 2 }, -- black pearl
-	{ id = 3037, chance = 4510 }, -- yellow gem
-	{ id = 3026, chance = 8620, maxCount = 2 }, -- white pearl
-	{ name = "northwind rod", chance = 3180 },
-	{ id = 3054, chance = 2260 }, -- silver amulet
-	{ id = 7404, chance = 730 }, -- assassin dagger
-	{ id = 8061, chance = 730 }, -- skullcracker armor
-	{ id = 3067, chance = 1030 }, -- hailstorm rod
-	{ id = 3007, chance = 820 }, -- crystal ring
+	{ name = "crystal coin", chance = 6642, maxCount = 1 },
+	{ id = 3035, chance = 90000, maxCount = 8 }, -- platinum coin
+	{ id = 6558, chance = 17811 }, -- flask of demonic blood
+	{ id = 239, chance = 18927, maxCount = 2 }, -- great health potion
+	{ id = 3028, chance = 10710, maxCount = 2 }, -- small diamond
+	{ id = 3032, chance = 14400, maxCount = 2 }, -- small emerald
+	{ id = 3029, chance = 9873, maxCount = 2 }, -- small sapphire
+	{ id = 3030, chance = 7200, maxCount = 2 }, -- small ruby
+	{ id = 9057, chance = 7659, maxCount = 2 }, -- small topaz
+	{ id = 3041, chance = 1044 }, -- blue gem
+	{ id = 6499, chance = 13752 }, -- demonic essence
+	{ id = 21974, chance = 10872 }, -- golden lotus brooch
+	{ id = 21981, chance = 828 }, -- oriental shoes
+	{ id = 21975, chance = 9459 }, -- peacock feather fan
+	{ id = 3017, chance = 8676 }, -- silver brooch
+	{ id = 5944, chance = 16803 }, -- soul orb
+	{ id = 8074, chance = 846 }, -- spellbook of mind control
+	{ name = "small enchanted sapphire", chance = 8676, maxCount = 3 },
+	{ id = 3567, chance = 1386 }, -- blue robe
+	{ name = "royal star", chance = 3600, maxCount = 3 },
+	{ id = 7368, chance = 8676, maxCount = 5 }, -- assassin star
+	{ id = 3403, chance = 3231 }, -- tribal mask
+	{ id = 9058, chance = 2142 }, -- gold ingot
+	{ id = 3027, chance = 9324, maxCount = 2 }, -- black pearl
+	{ id = 3037, chance = 4059 }, -- yellow gem
+	{ id = 3026, chance = 7758, maxCount = 2 }, -- white pearl
+	{ name = "northwind rod", chance = 2862 },
+	{ id = 3054, chance = 2034 }, -- silver amulet
+	{ id = 7404, chance = 657 }, -- assassin dagger
+	{ id = 8061, chance = 657 }, -- skullcracker armor
+	{ id = 3067, chance = 927 }, -- hailstorm rod
+	{ id = 3007, chance = 738 }, -- crystal ring
 }
 
 monster.attacks = {

@@ -71,15 +71,15 @@ monster.light = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 11290, maxCount = 1 },
-	{ name = "dark obsidian splinter", chance = 12735, maxCount = 1 },
-	{ id = 3039, chance = 8781, maxCount = 1 }, -- red gem
-	{ name = "small emerald", chance = 6646, maxCount = 3 },
-	{ name = "zaoan shoes", chance = 8614, maxCount = 1 },
-	{ name = "darklight core", chance = 5659, maxCount = 1 },
-	{ name = "darklight obsidian axe", chance = 11129, maxCount = 1 },
-	{ name = "magma amulet", chance = 13240, maxCount = 1 },
-	{ name = "small ruby", chance = 12458, maxCount = 3 },
+	{ name = "crystal coin", chance = 8942, maxCount = 1 },
+	{ name = "dark obsidian splinter", chance = 10086, maxCount = 1 },
+	{ id = 3039, chance = 6955, maxCount = 1 }, -- red gem
+	{ name = "small emerald", chance = 5264, maxCount = 3 },
+	{ name = "zaoan shoes", chance = 6822, maxCount = 1 },
+	{ name = "darklight core", chance = 4482, maxCount = 1 },
+	{ name = "darklight obsidian axe", chance = 8814, maxCount = 1 },
+	{ name = "magma amulet", chance = 10486, maxCount = 1 },
+	{ name = "small ruby", chance = 9867, maxCount = 3 },
 }
 
 monster.attacks = {

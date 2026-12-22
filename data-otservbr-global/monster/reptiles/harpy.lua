@@ -76,18 +76,18 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "platinum coin", chance = 73130, maxCount = 25 },
-	{ name = "harpy feathers", chance = 6720 },
-	{ name = "violet crystal shard", chance = 4690 },
-	{ name = "blue crystal shard", chance = 4530 },
-	{ name = "great spirit potion", chance = 2970, maxCount = 3 },
-	{ name = "gold ring", chance = 1720 },
-	{ name = "wand of defiance", chance = 1720 },
-	{ name = "focus cape", chance = 1560 },
-	{ name = "violet gem", chance = 1200 },
-	{ name = "ornate crossbow", chance = 500 },
-	{ name = "shockwave amulet", chance = 470 },
-	{ name = "magic plate armor", chance = 440 },
+	{ name = "platinum coin", chance = 67645, maxCount = 25 },
+	{ name = "harpy feathers", chance = 6216 },
+	{ name = "violet crystal shard", chance = 4338 },
+	{ name = "blue crystal shard", chance = 4190 },
+	{ name = "great spirit potion", chance = 2747, maxCount = 3 },
+	{ name = "gold ring", chance = 1591 },
+	{ name = "wand of defiance", chance = 1591 },
+	{ name = "focus cape", chance = 1443 },
+	{ name = "violet gem", chance = 1110 },
+	{ name = "ornate crossbow", chance = 462 },
+	{ name = "shockwave amulet", chance = 435 },
+	{ name = "magic plate armor", chance = 407 },
 }
 
 monster.attacks = {

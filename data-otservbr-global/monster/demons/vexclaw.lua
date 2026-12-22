@@ -78,41 +78,41 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "gold coin", chance = 100000, maxCount = 200 },
-	{ name = "platinum coin", chance = 100000, maxCount = 6 },
-	{ name = "great spirit potion", chance = 26010, maxCount = 5 },
-	{ name = "great mana potion", chance = 25210, maxCount = 5 },
-	{ name = "vexclaw talon", chance = 21500 },
-	{ name = "demonic essence", chance = 20730 },
-	{ name = "ultimate health potion", chance = 19960, maxCount = 5 },
-	{ name = "fire mushroom", chance = 19940, maxCount = 6 },
-	{ name = "golden sickle", chance = 18940 },
-	{ name = "purple tome", chance = 18450 },
-	{ name = "small amethyst", chance = 10090, maxCount = 5 },
-	{ name = "small topaz", chance = 9790, maxCount = 5 },
-	{ name = "small emerald", chance = 9770, maxCount = 5 },
-	{ name = "small ruby", chance = 9590, maxCount = 5 },
-	{ name = "talon", chance = 5400 },
-	{ name = "yellow gem", chance = 5090 },
-	{ name = "wand of voodoo", chance = 4940 },
-	{ id = 3039, chance = 4730 }, -- red gem
-	{ name = "ice rapier", chance = 4730 },
-	{ name = "fire axe", chance = 3520 },
-	{ name = "might ring", chance = 2250 },
-	{ name = "giant sword", chance = 1880 },
-	{ id = 3049, chance = 1790 }, -- stealth ring
-	{ id = 3051, chance = 1790 }, -- energy ring
-	{ name = "rift lance", chance = 1360 },
-	{ id = 3098, chance = 1320 }, -- ring of healing
-	{ name = "platinum amulet", chance = 940 },
-	{ name = "devil helmet", chance = 520 },
-	{ name = "rift crossbow", chance = 370 },
-	{ name = "rift bow", chance = 370 },
-	{ name = "rift shield", chance = 370 },
-	{ name = "demon shield", chance = 370 },
-	{ name = "magic plate armor", chance = 70 },
-	{ name = "golden legs", chance = 50 },
-	{ name = "demonrage sword", chance = 30 },
+	{ name = "gold coin", chance = 89000, maxCount = 200 },
+	{ name = "platinum coin", chance = 89000, maxCount = 6 },
+	{ name = "great spirit potion", chance = 23149, maxCount = 5 },
+	{ name = "great mana potion", chance = 22437, maxCount = 5 },
+	{ name = "vexclaw talon", chance = 19135 },
+	{ name = "demonic essence", chance = 18450 },
+	{ name = "ultimate health potion", chance = 17764, maxCount = 5 },
+	{ name = "fire mushroom", chance = 17747, maxCount = 6 },
+	{ name = "golden sickle", chance = 16857 },
+	{ name = "purple tome", chance = 16420 },
+	{ name = "small amethyst", chance = 8980, maxCount = 5 },
+	{ name = "small topaz", chance = 8713, maxCount = 5 },
+	{ name = "small emerald", chance = 8695, maxCount = 5 },
+	{ name = "small ruby", chance = 8535, maxCount = 5 },
+	{ name = "talon", chance = 4806 },
+	{ name = "yellow gem", chance = 4530 },
+	{ name = "wand of voodoo", chance = 4397 },
+	{ id = 3039, chance = 4210 }, -- red gem
+	{ name = "ice rapier", chance = 4210 },
+	{ name = "fire axe", chance = 3133 },
+	{ name = "might ring", chance = 2002 },
+	{ name = "giant sword", chance = 1673 },
+	{ id = 3049, chance = 1593 }, -- stealth ring
+	{ id = 3051, chance = 1593 }, -- energy ring
+	{ name = "rift lance", chance = 1210 },
+	{ id = 3098, chance = 1175 }, -- ring of healing
+	{ name = "platinum amulet", chance = 837 },
+	{ name = "devil helmet", chance = 463 },
+	{ name = "rift crossbow", chance = 329 },
+	{ name = "rift bow", chance = 329 },
+	{ name = "rift shield", chance = 329 },
+	{ name = "demon shield", chance = 329 },
+	{ name = "magic plate armor", chance = 62 },
+	{ name = "golden legs", chance = 44 },
+	{ name = "demonrage sword", chance = 27 },
 }
 
 monster.attacks = {

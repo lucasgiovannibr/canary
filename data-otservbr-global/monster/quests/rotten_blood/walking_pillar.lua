@@ -2,7 +2,7 @@ local mType = Game.createMonsterType("Walking Pillar")
 local monster = {}
 
 monster.description = "a walking pillar"
-monster.experience = 24300
+monster.experience = 22600
 monster.outfit = {
 	lookType = 1656,
 	lookHead = 0,
@@ -77,19 +77,19 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 12186, maxCount = 1 },
-	{ name = "yellow darklight matter", chance = 5354, maxCount = 1 },
-	{ name = "magma clump", chance = 11440, maxCount = 1 },
-	{ name = "darklight core", chance = 10276, maxCount = 1 },
-	{ id = 12600, chance = 8489, maxCount = 4 }, -- coal
-	{ name = "darklight basalt chunk", chance = 12855, maxCount = 1 },
-	{ name = "onyx chip", chance = 12831, maxCount = 2 },
-	{ name = "strange helmet", chance = 11001, maxCount = 1 },
-	{ name = "fire sword", chance = 8347, maxCount = 1 },
-	{ name = "ultimate mana potion", chance = 9687, maxCount = 3 },
-	{ name = "blue gem", chance = 5868, maxCount = 1 },
-	{ name = "magma legs", chance = 14497, maxCount = 1 },
-	{ name = "white gem", chance = 9936, maxCount = 1 },
+	{ name = "crystal coin", chance = 10967, maxCount = 1 },
+	{ name = "yellow darklight matter", chance = 4819, maxCount = 1 },
+	{ name = "magma clump", chance = 10296, maxCount = 1 },
+	{ name = "darklight core", chance = 9248, maxCount = 1 },
+	{ id = 12600, chance = 7640, maxCount = 4 }, -- coal
+	{ name = "darklight basalt chunk", chance = 11570, maxCount = 1 },
+	{ name = "onyx chip", chance = 11548, maxCount = 2 },
+	{ name = "strange helmet", chance = 9901, maxCount = 1 },
+	{ name = "fire sword", chance = 7512, maxCount = 1 },
+	{ name = "ultimate mana potion", chance = 8718, maxCount = 3 },
+	{ name = "blue gem", chance = 5281, maxCount = 1 },
+	{ name = "magma legs", chance = 13047, maxCount = 1 },
+	{ name = "white gem", chance = 8942, maxCount = 1 },
 }
 
 monster.attacks = {

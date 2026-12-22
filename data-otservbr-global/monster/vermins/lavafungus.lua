@@ -73,30 +73,30 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "platinum coin", chance = 70000, maxCount = 22 },
-	{ name = "terra rod", chance = 41860, maxCount = 1 },
-	{ name = "lavafungus ring", chance = 9300, maxCount = 4 },
-	{ id = 3039, chance = 9300, maxCount = 1 }, -- red gem
-	{ name = "hailstorm rod", chance = 4650 },
-	{ name = "blue crystal shard", chance = 4000 },
-	{ name = "violet gem", chance = 4650 },
-	{ name = "wand of inferno", chance = 4650 },
-	{ name = "green gem", chance = 9300 },
-	{ name = "lavafungus head", chance = 4650 },
-	{ name = "cyan crystal fragment", chance = 4650 },
-	{ name = "violet crystal shard", chance = 3650 },
-	{ name = "red crystal fragment", chance = 4650 },
-	{ name = "rainbow quartz", chance = 6980 },
-	{ name = "onyx chip", chance = 4650 },
-	{ name = "yellow gem", chance = 2330 },
-	{ name = "green crystal fragment", chance = 9300 },
-	{ name = "metal spats", chance = 6980 },
-	{ name = "spellbook of warding", chance = 2500 },
-	{ name = "magma amulet", chance = 2330 },
-	{ name = "focus cape", chance = 2330 },
-	{ name = "wand of starstorm", chance = 2330 },
-	{ name = "crystal mace", chance = 1700 },
-	{ id = 3097, chance = 2330 }, -- dwarven ring
+	{ name = "platinum coin", chance = 61250, maxCount = 22 },
+	{ name = "terra rod", chance = 36628, maxCount = 1 },
+	{ name = "lavafungus ring", chance = 8138, maxCount = 4 },
+	{ id = 3039, chance = 8138, maxCount = 1 }, -- red gem
+	{ name = "hailstorm rod", chance = 4069 },
+	{ name = "blue crystal shard", chance = 3500 },
+	{ name = "violet gem", chance = 4069 },
+	{ name = "wand of inferno", chance = 4069 },
+	{ name = "green gem", chance = 8138 },
+	{ name = "lavafungus head", chance = 4069 },
+	{ name = "cyan crystal fragment", chance = 4069 },
+	{ name = "violet crystal shard", chance = 3194 },
+	{ name = "red crystal fragment", chance = 4069 },
+	{ name = "rainbow quartz", chance = 6108 },
+	{ name = "onyx chip", chance = 4069 },
+	{ name = "yellow gem", chance = 2039 },
+	{ name = "green crystal fragment", chance = 8138 },
+	{ name = "metal spats", chance = 6108 },
+	{ name = "spellbook of warding", chance = 2188 },
+	{ name = "magma amulet", chance = 2039 },
+	{ name = "focus cape", chance = 2039 },
+	{ name = "wand of starstorm", chance = 2039 },
+	{ name = "crystal mace", chance = 1488 },
+	{ id = 3097, chance = 2039 }, -- dwarven ring
 }
 
 monster.attacks = {

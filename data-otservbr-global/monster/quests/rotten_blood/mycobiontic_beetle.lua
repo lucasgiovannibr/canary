@@ -76,19 +76,19 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 15540 },
-	{ name = "ultimate health potion", chance = 43253, maxCount = 5 },
-	{ name = "serpent sword", chance = 32253 },
-	{ name = "glacier mask", chance = 21920 },
-	{ name = "small sapphire", chance = 34560, maxCount = 3 },
-	{ name = "organic acid", chance = 11678, maxCount = 1 },
-	{ name = "rotten roots", chance = 25920, maxCount = 1 },
-	{ name = "scarab coin", chance = 22920, maxCount = 3 },
-	{ name = "buckle", chance = 22920, maxCount = 1 },
-	{ name = "rotten vermin ichor", chance = 22920, maxCount = 1 },
-	{ name = "violet gem", chance = 18920 },
-	{ name = "blue gem", chance = 15920 },
-	{ name = "small ruby", chance = 24560, maxCount = 3 },
+	{ name = "crystal coin", chance = 11761 },
+	{ name = "ultimate health potion", chance = 32734, maxCount = 5 },
+	{ name = "serpent sword", chance = 24409 },
+	{ name = "glacier mask", chance = 16589 },
+	{ name = "small sapphire", chance = 26155, maxCount = 3 },
+	{ name = "organic acid", chance = 8838, maxCount = 1 },
+	{ name = "rotten roots", chance = 19616, maxCount = 1 },
+	{ name = "scarab coin", chance = 17346, maxCount = 3 },
+	{ name = "buckle", chance = 17346, maxCount = 1 },
+	{ name = "rotten vermin ichor", chance = 17346, maxCount = 1 },
+	{ name = "violet gem", chance = 14319 },
+	{ name = "blue gem", chance = 12048 },
+	{ name = "small ruby", chance = 18587, maxCount = 3 },
 }
 
 monster.attacks = {
@@ -108,7 +108,7 @@ monster.defenses = {
 
 monster.elements = {
 	{ type = COMBAT_PHYSICALDAMAGE, percent = 25 },
-	{ type = COMBAT_ENERGYDAMAGE, percent = -15 },
+	{ type = COMBAT_ENERGYDAMAGE, percent = -10 },
 	{ type = COMBAT_EARTHDAMAGE, percent = 60 },
 	{ type = COMBAT_FIREDAMAGE, percent = 35 },
 	{ type = COMBAT_LIFEDRAIN, percent = 0 },

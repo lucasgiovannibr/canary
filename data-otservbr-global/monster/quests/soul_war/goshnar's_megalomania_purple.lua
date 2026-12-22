@@ -8,6 +8,11 @@ monster.outfit = {
 	lookType = 1308,
 }
 
+monster.bosstiary = {
+	bossRaceId = 1969,
+	bossRace = RARITY_NEMESIS,
+}
+
 monster.health = 620000
 monster.maxHealth = 620000
 monster.race = "undead"

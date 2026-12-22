@@ -70,7 +70,20 @@ monster.light = {
 	color = 0,
 }
 
-monster.loot = {}
+monster.loot = {
+	{ name = "crystal coin", chance = 47049 },
+	{ name = "soul orb", chance = 14861, maxCount = 3 },
+	{ name = "decayed finger bone", chance = 7979 },
+	{ name = "lichen gobbler", chance = 7700 },
+	{ name = "yellow gem", chance = 4957 },
+	{ name = "rotten roots", chance = 4929 },
+	{ id = 3039, chance = 4399 }, -- red gem
+	{ name = "ultimate mana potion", chance = 3813, maxCount = 3 },
+	{ name = "underworld rod", chance = 2790 },
+	{ name = "skull helmet", chance = 2232 },
+	{ name = "ripper lance", chance = 1953 },
+	{ name = "stone skin amulet", chance = 465 },
+}
 
 monster.attacks = {
 	{ name = "melee", interval = 2000, chance = 100, minDamage = 0, maxDamage = -1100 },

@@ -78,21 +78,21 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ id = 3035, chance = 51528, maxCount = 30 },
-	{ id = 44736, chance = 15234 },
-	{ id = 44739, chance = 9169 },
-	{ id = 44740, chance = 6256 },
-	{ id = 239, chance = 5540 },
-	{ id = 9058, chance = 3534 },
-	{ id = 7643, chance = 2722 },
-	{ id = 238, chance = 2006 },
-	{ id = 3036, chance = 1862 },
-	{ id = 23373, chance = 1385 },
-	{ id = 3041, chance = 1003 },
-	{ id = 3063, chance = 1003 },
-	{ id = 21168, chance = 1003 },
-	{ id = 32769, chance = 669 },
-	{ id = 10438, chance = 621 },
+	{ id = 3035, chance = 46375, maxCount = 30 },
+	{ id = 44736, chance = 13711 },
+	{ id = 44739, chance = 8252 },
+	{ id = 44740, chance = 5630 },
+	{ id = 239, chance = 4986 },
+	{ id = 9058, chance = 3181 },
+	{ id = 7643, chance = 2450 },
+	{ id = 238, chance = 1805 },
+	{ id = 3036, chance = 1676 },
+	{ id = 23373, chance = 1246 },
+	{ id = 3041, chance = 903 },
+	{ id = 3063, chance = 903 },
+	{ id = 21168, chance = 903 },
+	{ id = 32769, chance = 602 },
+	{ id = 10438, chance = 559 },
 }
 
 monster.attacks = {

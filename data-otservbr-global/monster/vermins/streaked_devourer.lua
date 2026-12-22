@@ -76,22 +76,22 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "platinum coin", chance = 70000, maxCount = 28 },
-	{ name = "gold ingot", chance = 16920, maxCount = 3 },
-	{ name = "streaked devourer maw", chance = 13850, maxCount = 2 },
-	{ name = "streaked devourer eyes", chance = 9230, maxCount = 2 },
-	{ id = 3039, chance = 4620, maxCount = 1 }, -- red gem
-	{ name = "streaked devourer legs", chance = 1540 },
-	{ name = "yellow gem", chance = 1540 },
-	{ name = "crystal mace", chance = 1540 },
-	{ name = "mercenary sword", chance = 1540 },
-	{ name = "noble axe", chance = 1280 },
-	{ name = "ornate crossbow", chance = 1100 },
-	{ name = "relic sword", chance = 1010 },
-	{ name = "guardian halberd", chance = 3080 },
-	{ name = "warrior's axe", chance = 1540 },
-	{ name = "giant sword", chance = 830 },
-	{ name = "war axe", chance = 4620 },
+	{ name = "platinum coin", chance = 61250, maxCount = 28 },
+	{ name = "gold ingot", chance = 14805, maxCount = 3 },
+	{ name = "streaked devourer maw", chance = 12119, maxCount = 2 },
+	{ name = "streaked devourer eyes", chance = 8076, maxCount = 2 },
+	{ id = 3039, chance = 4042, maxCount = 1 }, -- red gem
+	{ name = "streaked devourer legs", chance = 1348 },
+	{ name = "yellow gem", chance = 1348 },
+	{ name = "crystal mace", chance = 1348 },
+	{ name = "mercenary sword", chance = 1348 },
+	{ name = "noble axe", chance = 1120 },
+	{ name = "ornate crossbow", chance = 962 },
+	{ name = "relic sword", chance = 884 },
+	{ name = "guardian halberd", chance = 2695 },
+	{ name = "warrior's axe", chance = 1348 },
+	{ name = "giant sword", chance = 726 },
+	{ name = "war axe", chance = 4042 },
 }
 
 monster.attacks = {

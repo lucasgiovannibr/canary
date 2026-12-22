@@ -76,15 +76,15 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 10340, maxCount = 1 },
-	{ name = "small amethyst", chance = 7364, maxCount = 2 },
-	{ name = "lichen gobbler", chance = 8391, maxCount = 1 },
-	{ name = "rotten roots", chance = 11619, maxCount = 1 },
-	{ id = 6299, chance = 12591, maxCount = 1 }, -- death ring
-	{ name = "wood cape", chance = 14371, maxCount = 1 },
-	{ id = 3039, chance = 5155, maxCount = 1 }, -- red gem
-	{ name = "yellow gem", chance = 9564, maxCount = 1 },
-	{ name = "blooded worm", chance = 5096, maxCount = 1 },
+	{ name = "crystal coin", chance = 9616, maxCount = 1 },
+	{ name = "small amethyst", chance = 6849, maxCount = 2 },
+	{ name = "lichen gobbler", chance = 7804, maxCount = 1 },
+	{ name = "rotten roots", chance = 10806, maxCount = 1 },
+	{ id = 6299, chance = 11710, maxCount = 1 }, -- death ring
+	{ name = "wood cape", chance = 13365, maxCount = 1 },
+	{ id = 3039, chance = 4794, maxCount = 1 }, -- red gem
+	{ name = "yellow gem", chance = 8895, maxCount = 1 },
+	{ name = "blooded worm", chance = 4739, maxCount = 1 },
 }
 
 monster.attacks = {

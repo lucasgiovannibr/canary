@@ -270,7 +270,8 @@ hazardPodsDropMultiplier = 87
 hazardPodsTimeToDamage = 2000
 hazardPodsTimeToSpawn = 4000
 hazardExpBonusMultiplier = 2
-hazardLootBonusMultiplier = 2
+-- The loot bonus per hazard level was removed from the game on September 1, 2026 (0 = off, 2 = previous value)
+hazardLootBonusMultiplier = 0
 hazardPodsDamage = 5
 hazardSpawnPlunderMultiplier = 25
 

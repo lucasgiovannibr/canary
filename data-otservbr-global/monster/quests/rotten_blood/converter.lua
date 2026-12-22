@@ -71,15 +71,15 @@ monster.light = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 5230, maxCount = 1 },
-	{ name = "darklight obsidian axe", chance = 6963, maxCount = 1 },
-	{ name = "darklight matter", chance = 6927, maxCount = 1 },
-	{ name = "darklight core", chance = 10715, maxCount = 1 },
-	{ name = "wand of starstorm", chance = 8797, maxCount = 1 },
-	{ name = "blue gem", chance = 9372, maxCount = 1 },
-	{ name = "ultimate health potion", chance = 9851, maxCount = 5 },
-	{ name = "focus cape", chance = 6945, maxCount = 1 },
-	{ name = "white gem", chance = 14533, maxCount = 1 },
+	{ name = "crystal coin", chance = 4142, maxCount = 1 },
+	{ name = "darklight obsidian axe", chance = 5515, maxCount = 1 },
+	{ name = "darklight matter", chance = 5486, maxCount = 1 },
+	{ name = "darklight core", chance = 8486, maxCount = 1 },
+	{ name = "wand of starstorm", chance = 6967, maxCount = 1 },
+	{ name = "blue gem", chance = 7423, maxCount = 1 },
+	{ name = "ultimate health potion", chance = 7802, maxCount = 5 },
+	{ name = "focus cape", chance = 5500, maxCount = 1 },
+	{ name = "white gem", chance = 11510, maxCount = 1 },
 }
 
 monster.attacks = {

@@ -79,21 +79,21 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 6629, maxCount = 1 },
-	{ name = "darklight obsidian axe", chance = 14652, maxCount = 1 },
-	{ name = "basalt crumbs", chance = 8184, maxCount = 1 },
-	{ name = "sulphurous stone", chance = 5873, maxCount = 1 },
-	{ name = "magma boots", chance = 5080, maxCount = 1 },
-	{ id = 12600, chance = 9802, maxCount = 4 }, -- coal
-	{ name = "dark helmet", chance = 7490, maxCount = 1 },
-	{ name = "magma coat", chance = 11753, maxCount = 1 },
-	{ name = "onyx chip", chance = 9311, maxCount = 2 },
-	{ name = "darklight core", chance = 5957, maxCount = 1 },
-	{ name = "fire sword", chance = 8319, maxCount = 1 },
-	{ name = "magma clump", chance = 6260, maxCount = 1 },
-	{ id = 3039, chance = 9915, maxCount = 1 }, -- red gem
-	{ name = "green gem", chance = 12864, maxCount = 1 },
-	{ name = "basalt core", chance = 9037, maxCount = 1 },
+	{ name = "crystal coin", chance = 5250, maxCount = 1 },
+	{ name = "darklight obsidian axe", chance = 11604, maxCount = 1 },
+	{ name = "basalt crumbs", chance = 6482, maxCount = 1 },
+	{ name = "sulphurous stone", chance = 4651, maxCount = 1 },
+	{ name = "magma boots", chance = 4023, maxCount = 1 },
+	{ id = 12600, chance = 7763, maxCount = 4 }, -- coal
+	{ name = "dark helmet", chance = 5932, maxCount = 1 },
+	{ name = "magma coat", chance = 9308, maxCount = 1 },
+	{ name = "onyx chip", chance = 7374, maxCount = 2 },
+	{ name = "darklight core", chance = 4718, maxCount = 1 },
+	{ name = "fire sword", chance = 6589, maxCount = 1 },
+	{ name = "magma clump", chance = 4958, maxCount = 1 },
+	{ id = 3039, chance = 7853, maxCount = 1 }, -- red gem
+	{ name = "green gem", chance = 10188, maxCount = 1 },
+	{ name = "basalt core", chance = 7157, maxCount = 1 },
 }
 
 monster.attacks = {

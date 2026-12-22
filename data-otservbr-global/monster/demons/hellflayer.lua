@@ -78,35 +78,35 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ id = 3031, chance = 90000, maxCount = 130 }, -- gold coin
-	{ id = 3035, chance = 20000, maxCount = 9 }, -- platinum coin
-	{ id = 6558, chance = 4000, maxCount = 3 }, -- flask of demonic blood
-	{ id = 9058, chance = 1300, maxCount = 2 }, -- gold ingot
-	{ id = 238, chance = 9600, maxCount = 2 }, -- great mana potion
-	{ id = 7642, chance = 2300, maxCount = 2 }, -- great spirit potion
-	{ id = 3033, chance = 2000, maxCount = 5 }, -- small amethyst
-	{ id = 3028, chance = 900, maxCount = 5 }, -- small diamond
-	{ id = 3032, chance = 900, maxCount = 5 }, -- small emerald
-	{ id = 3030, chance = 2000, maxCount = 5 }, -- small ruby
-	{ id = 9057, chance = 900, maxCount = 5 }, -- small topaz
-	{ id = 7643, chance = 5300, maxCount = 2 }, -- ultimate health potion
-	{ id = 3019, chance = 1000 }, -- demonbone amulet
-	{ id = 6499, chance = 1600 }, -- demonic essence
-	{ id = 281, chance = 800 }, -- giant shimmering pearl (green)
-	{ id = 3038, chance = 800 }, -- green gem
-	{ id = 818, chance = 500 }, -- magma boots
-	{ id = 821, chance = 1200 }, -- magma legs
-	{ id = 3414, chance = 350 }, -- mastermind shield
-	{ id = 22729, chance = 800 }, -- pair of hellflayer horns
-	{ id = 3039, chance = 500 }, -- red gem
-	{ id = 22866, chance = 280 }, -- rift bow
-	{ id = 22867, chance = 180 }, -- rift crossbow
-	{ id = 5741, chance = 450 }, -- skull helmet
-	{ id = 22727, chance = 200 }, -- rift lance
-	{ id = 7413, chance = 900 }, -- titan axe
-	{ id = 3360, chance = 750 }, -- golden armor
-	{ id = 8074, chance = 900 }, -- spellbook of mind control
-	{ id = 3340, chance = 400 }, -- heavy mace
+	{ id = 3031, chance = 79200, maxCount = 130 }, -- gold coin
+	{ id = 3035, chance = 17600, maxCount = 9 }, -- platinum coin
+	{ id = 6558, chance = 3520, maxCount = 3 }, -- flask of demonic blood
+	{ id = 9058, chance = 1144, maxCount = 2 }, -- gold ingot
+	{ id = 238, chance = 8448, maxCount = 2 }, -- great mana potion
+	{ id = 7642, chance = 2024, maxCount = 2 }, -- great spirit potion
+	{ id = 3033, chance = 1760, maxCount = 5 }, -- small amethyst
+	{ id = 3028, chance = 792, maxCount = 5 }, -- small diamond
+	{ id = 3032, chance = 792, maxCount = 5 }, -- small emerald
+	{ id = 3030, chance = 1760, maxCount = 5 }, -- small ruby
+	{ id = 9057, chance = 792, maxCount = 5 }, -- small topaz
+	{ id = 7643, chance = 4664, maxCount = 2 }, -- ultimate health potion
+	{ id = 3019, chance = 880 }, -- demonbone amulet
+	{ id = 6499, chance = 1408 }, -- demonic essence
+	{ id = 281, chance = 704 }, -- giant shimmering pearl (green)
+	{ id = 3038, chance = 704 }, -- green gem
+	{ id = 818, chance = 440 }, -- magma boots
+	{ id = 821, chance = 1056 }, -- magma legs
+	{ id = 3414, chance = 308 }, -- mastermind shield
+	{ id = 22729, chance = 704 }, -- pair of hellflayer horns
+	{ id = 3039, chance = 440 }, -- red gem
+	{ id = 22866, chance = 246 }, -- rift bow
+	{ id = 22867, chance = 158 }, -- rift crossbow
+	{ id = 5741, chance = 396 }, -- skull helmet
+	{ id = 22727, chance = 176 }, -- rift lance
+	{ id = 7413, chance = 792 }, -- titan axe
+	{ id = 3360, chance = 660 }, -- golden armor
+	{ id = 8074, chance = 792 }, -- spellbook of mind control
+	{ id = 3340, chance = 352 }, -- heavy mace
 }
 
 monster.attacks = {

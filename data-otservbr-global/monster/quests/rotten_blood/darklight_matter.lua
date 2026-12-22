@@ -2,7 +2,7 @@ local mType = Game.createMonsterType("Darklight Matter")
 local monster = {}
 
 monster.description = "a darklight matter"
-monster.experience = 22250
+monster.experience = 20680
 monster.outfit = {
 	lookType = 1624,
 	lookHead = 0,
@@ -78,16 +78,16 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 11755, maxCount = 1 },
-	{ name = "unstable darklight matter", chance = 9060, maxCount = 1 },
-	{ name = "darklight core", chance = 12887, maxCount = 1 },
-	{ name = "ultimate health potion", chance = 6553, maxCount = 6 },
-	{ id = 3039, chance = 1430 }, -- red gem
-	{ name = "darklight matter", chance = 8849, maxCount = 1 },
-	{ name = "rubber cap", chance = 7180, maxCount = 1 },
-	{ id = 23544, chance = 3500, maxCount = 1 }, -- collar of red plasma
-	{ name = "green gem", chance = 3500, maxCount = 1 },
-	{ name = "shadow sceptre", chance = 3500, maxCount = 1 },
+	{ name = "crystal coin", chance = 10580, maxCount = 1 },
+	{ name = "unstable darklight matter", chance = 8154, maxCount = 1 },
+	{ name = "darklight core", chance = 11598, maxCount = 1 },
+	{ name = "ultimate health potion", chance = 5898, maxCount = 6 },
+	{ id = 3039, chance = 1287 }, -- red gem
+	{ name = "darklight matter", chance = 7964, maxCount = 1 },
+	{ name = "rubber cap", chance = 6462, maxCount = 1 },
+	{ id = 23544, chance = 3150, maxCount = 1 }, -- collar of red plasma
+	{ name = "green gem", chance = 3150, maxCount = 1 },
+	{ name = "shadow sceptre", chance = 3150, maxCount = 1 },
 }
 
 monster.attacks = {
@@ -108,7 +108,7 @@ monster.elements = {
 	{ type = COMBAT_PHYSICALDAMAGE, percent = -10 },
 	{ type = COMBAT_ENERGYDAMAGE, percent = 40 },
 	{ type = COMBAT_EARTHDAMAGE, percent = -10 },
-	{ type = COMBAT_FIREDAMAGE, percent = -25 },
+	{ type = COMBAT_FIREDAMAGE, percent = -20 },
 	{ type = COMBAT_LIFEDRAIN, percent = 0 },
 	{ type = COMBAT_MANADRAIN, percent = 0 },
 	{ type = COMBAT_DROWNDAMAGE, percent = 0 },

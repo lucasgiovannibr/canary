@@ -82,24 +82,24 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 59290 },
-	{ name = "ultimate health potion", chance = 19470, maxCount = 6 },
-	{ name = "gold ingot", chance = 15040 },
-	{ id = 282, chance = 9730 }, -- giant shimmering pearl
-	{ name = "hailstorm rod", chance = 7960 },
-	{ name = "onyx chip", chance = 6190 },
-	{ name = "green crystal fragment", chance = 5310 },
-	{ name = "wand of voodoo", chance = 4420 },
-	{ name = "violet gem", chance = 4420 },
-	{ name = "jaws", chance = 3540 },
-	{ name = "rainbow quartz", chance = 2650, maxCount = 3 },
-	{ name = "northwind rod", chance = 1770 },
-	{ name = "underworld rod", chance = 1770 },
-	{ name = "skullcracker armor", chance = 1770 },
-	{ id = 33929, chance = 880 }, -- rod
-	{ name = "goblet of gloom", chance = 880 },
-	{ name = "glacier kilt", chance = 880 },
-	{ name = "glacial rod", chance = 1210 },
+	{ name = "crystal coin", chance = 66998 },
+	{ name = "ultimate health potion", chance = 22001, maxCount = 6 },
+	{ name = "gold ingot", chance = 16995 },
+	{ id = 282, chance = 10995 }, -- giant shimmering pearl
+	{ name = "hailstorm rod", chance = 8995 },
+	{ name = "onyx chip", chance = 6995 },
+	{ name = "green crystal fragment", chance = 6000 },
+	{ name = "wand of voodoo", chance = 4995 },
+	{ name = "violet gem", chance = 4995 },
+	{ name = "jaws", chance = 4000 },
+	{ name = "rainbow quartz", chance = 2994, maxCount = 3 },
+	{ name = "northwind rod", chance = 2000 },
+	{ name = "underworld rod", chance = 2000 },
+	{ name = "skullcracker armor", chance = 2000 },
+	{ id = 33929, chance = 994 }, -- rod
+	{ name = "goblet of gloom", chance = 994 },
+	{ name = "glacier kilt", chance = 994 },
+	{ name = "glacial rod", chance = 1367 },
 	{ name = "bag you desire", chance = 15 },
 }
 

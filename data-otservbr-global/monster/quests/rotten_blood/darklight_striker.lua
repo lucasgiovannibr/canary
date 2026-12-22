@@ -2,7 +2,7 @@ local mType = Game.createMonsterType("Darklight Striker")
 local monster = {}
 
 monster.description = "a darklight striker"
-monster.experience = 22200
+monster.experience = 20650
 monster.outfit = {
 	lookType = 1661,
 	lookHead = 0,
@@ -71,15 +71,15 @@ monster.light = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 14380, maxCount = 1 },
-	{ name = "unstable darklight matter", chance = 14492, maxCount = 1 },
-	{ name = "darklight core", chance = 9783, maxCount = 1 },
-	{ name = "small topaz", chance = 11140, maxCount = 3 },
-	{ name = "ice rapier", chance = 5104, maxCount = 1 },
-	{ name = "dark obsidian splinter", chance = 14185, maxCount = 1 },
-	{ name = "blue gem", chance = 7355, maxCount = 1 },
-	{ name = "crystal mace", chance = 8812, maxCount = 1 },
-	{ name = "zaoan helmet", chance = 5572, maxCount = 1 },
+	{ name = "crystal coin", chance = 12942, maxCount = 1 },
+	{ name = "unstable darklight matter", chance = 13043, maxCount = 1 },
+	{ name = "darklight core", chance = 8805, maxCount = 1 },
+	{ name = "small topaz", chance = 10026, maxCount = 3 },
+	{ name = "ice rapier", chance = 4594, maxCount = 1 },
+	{ name = "dark obsidian splinter", chance = 12766, maxCount = 1 },
+	{ name = "blue gem", chance = 6620, maxCount = 1 },
+	{ name = "crystal mace", chance = 7931, maxCount = 1 },
+	{ name = "zaoan helmet", chance = 5015, maxCount = 1 },
 }
 
 monster.attacks = {
@@ -101,7 +101,7 @@ monster.elements = {
 	{ type = COMBAT_PHYSICALDAMAGE, percent = 10 },
 	{ type = COMBAT_ENERGYDAMAGE, percent = 35 },
 	{ type = COMBAT_EARTHDAMAGE, percent = -15 },
-	{ type = COMBAT_FIREDAMAGE, percent = -25 },
+	{ type = COMBAT_FIREDAMAGE, percent = -15 },
 	{ type = COMBAT_LIFEDRAIN, percent = 0 },
 	{ type = COMBAT_MANADRAIN, percent = 0 },
 	{ type = COMBAT_DROWNDAMAGE, percent = 0 },

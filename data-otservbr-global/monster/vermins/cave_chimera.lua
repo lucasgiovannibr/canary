@@ -76,26 +76,26 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "platinum coin", chance = 70000, maxCount = 24 },
-	{ name = "great spirit potion", chance = 25220, maxCount = 2 },
-	{ name = "ultimate health potion", chance = 20000, maxCount = 4 },
-	{ name = "gold ingot", chance = 19130, maxCount = 2 },
-	{ name = "violet crystal shard", chance = 6090, maxCount = 3 },
-	{ name = "violet gem", chance = 6960, maxCount = 1 },
-	{ name = "cave chimera leg", chance = 4350 },
-	{ name = "cave chimera head", chance = 3480 },
-	{ id = 281, chance = 1740 }, -- giant shimmering pearl (green)
-	{ name = "yellow gem", chance = 2660 },
-	{ name = "glacier amulet", chance = 2480 },
-	{ id = 23529, chance = 1720 }, -- ring of blue plasma
-	{ name = "glacier kilt", chance = 1540 },
-	{ name = "gold ring", chance = 1430 },
-	{ name = "fur armor", chance = 970 },
-	{ name = "gemmed figurine", chance = 970 },
-	{ name = "ornate crossbow", chance = 850 },
-	{ name = "crystal crossbow", chance = 180 },
-	{ name = "composite hornbow", chance = 100 },
-	{ name = "elvish bow", chance = 80 },
+	{ name = "platinum coin", chance = 61250, maxCount = 24 },
+	{ name = "great spirit potion", chance = 22068, maxCount = 2 },
+	{ name = "ultimate health potion", chance = 17500, maxCount = 4 },
+	{ name = "gold ingot", chance = 16739, maxCount = 2 },
+	{ name = "violet crystal shard", chance = 5329, maxCount = 3 },
+	{ name = "violet gem", chance = 6090, maxCount = 1 },
+	{ name = "cave chimera leg", chance = 3806 },
+	{ name = "cave chimera head", chance = 3045 },
+	{ id = 281, chance = 1522 }, -- giant shimmering pearl (green)
+	{ name = "yellow gem", chance = 2328 },
+	{ name = "glacier amulet", chance = 2170 },
+	{ id = 23529, chance = 1505 }, -- ring of blue plasma
+	{ name = "glacier kilt", chance = 1348 },
+	{ name = "gold ring", chance = 1251 },
+	{ name = "fur armor", chance = 849 },
+	{ name = "gemmed figurine", chance = 849 },
+	{ name = "ornate crossbow", chance = 744 },
+	{ name = "crystal crossbow", chance = 158 },
+	{ name = "composite hornbow", chance = 88 },
+	{ name = "elvish bow", chance = 70 },
 }
 
 monster.attacks = {

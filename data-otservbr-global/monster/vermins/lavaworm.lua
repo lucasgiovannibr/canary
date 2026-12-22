@@ -76,21 +76,21 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "platinum coin", chance = 70000, maxCount = 24 },
-	{ name = "gold ingot", chance = 18430, maxCount = 2 },
-	{ name = "violet crystal shard", chance = 15630, maxCount = 3 },
-	{ name = "lavaworm spike roots", chance = 20310, maxCount = 3 },
-	{ name = "violet gem", chance = 6750 },
-	{ name = "lavaworm spikes", chance = 4230 },
-	{ name = "green gem", chance = 4130 },
-	{ name = "butterfly ring", chance = 3120 },
-	{ name = "underworld rod", chance = 2920 },
-	{ name = "lavaworm jaws", chance = 2620 },
-	{ name = "blue crystal shard", chance = 2520 },
-	{ name = "warrior helmet", chance = 1560 },
-	{ name = "wand of voodoo", chance = 1560 },
-	{ name = "crusader helmet", chance = 1560 },
-	{ name = "strange helmet", chance = 500 },
+	{ name = "platinum coin", chance = 56000, maxCount = 24 },
+	{ name = "gold ingot", chance = 14744, maxCount = 2 },
+	{ name = "violet crystal shard", chance = 12504, maxCount = 3 },
+	{ name = "lavaworm spike roots", chance = 16248, maxCount = 3 },
+	{ name = "violet gem", chance = 5400 },
+	{ name = "lavaworm spikes", chance = 3384 },
+	{ name = "green gem", chance = 3304 },
+	{ name = "butterfly ring", chance = 2496 },
+	{ name = "underworld rod", chance = 2336 },
+	{ name = "lavaworm jaws", chance = 2096 },
+	{ name = "blue crystal shard", chance = 2016 },
+	{ name = "warrior helmet", chance = 1248 },
+	{ name = "wand of voodoo", chance = 1248 },
+	{ name = "crusader helmet", chance = 1248 },
+	{ name = "strange helmet", chance = 400 },
 }
 
 monster.attacks = {

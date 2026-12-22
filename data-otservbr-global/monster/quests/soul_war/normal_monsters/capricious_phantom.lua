@@ -84,19 +84,19 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 77650 },
-	{ name = "great spirit potion", chance = 61410, maxCount = 5 },
-	{ name = "blue gem", chance = 9410 },
-	{ name = "gold ingot", chance = 9410 },
-	{ name = "capricious heart", chance = 7530 },
-	{ name = "violet gem", chance = 4710 },
-	{ name = "capricious robe", chance = 2350 },
-	{ id = 23529, chance = 1880 }, -- ring of blue plasma
-	{ name = "fur armor", chance = 1650 },
-	{ name = "wood cape", chance = 1410 },
-	{ id = 23542, chance = 1180 }, -- collar of blue plasma
-	{ name = "glacial rod", chance = 940 },
-	{ name = "ornate crossbow", chance = 940 },
+	{ name = "crystal coin", chance = 88521 },
+	{ name = "great spirit potion", chance = 70007, maxCount = 5 },
+	{ name = "blue gem", chance = 10727 },
+	{ name = "gold ingot", chance = 10727 },
+	{ name = "capricious heart", chance = 8584 },
+	{ name = "violet gem", chance = 5369 },
+	{ name = "capricious robe", chance = 2679 },
+	{ id = 23529, chance = 2143 }, -- ring of blue plasma
+	{ name = "fur armor", chance = 1881 },
+	{ name = "wood cape", chance = 1607 },
+	{ id = 23542, chance = 1345 }, -- collar of blue plasma
+	{ name = "glacial rod", chance = 1072 },
+	{ name = "ornate crossbow", chance = 1072 },
 	{ name = "bag you desire", chance = 15 },
 }
 

@@ -71,18 +71,18 @@ monster.light = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 9000, maxCount = 1 },
-	{ name = "lichen gobbler", chance = 12369, maxCount = 1 },
-	{ name = "small emerald", chance = 12859, maxCount = 1 },
-	{ id = 3039, chance = 9808, maxCount = 1 }, -- red gem
-	{ name = "skull staff", chance = 12316, maxCount = 1 },
-	{ name = "bone shield", chance = 6752, maxCount = 1 },
-	{ name = "yellow gem", chance = 8634, maxCount = 1 },
-	{ name = "rotten roots", chance = 13133, maxCount = 1 },
-	{ name = "decayed finger bone", chance = 6964, maxCount = 1 },
-	{ name = "ultimate health potion", chance = 10285, maxCount = 2 },
-	{ name = "bloody edge", chance = 12270, maxCount = 1 },
-	{ name = "spellbook of warding", chance = 5084, maxCount = 1 },
+	{ name = "crystal coin", chance = 8370, maxCount = 1 },
+	{ name = "lichen gobbler", chance = 11503, maxCount = 1 },
+	{ name = "small emerald", chance = 11959, maxCount = 1 },
+	{ id = 3039, chance = 9121, maxCount = 1 }, -- red gem
+	{ name = "skull staff", chance = 11454, maxCount = 1 },
+	{ name = "bone shield", chance = 6279, maxCount = 1 },
+	{ name = "yellow gem", chance = 8030, maxCount = 1 },
+	{ name = "rotten roots", chance = 12214, maxCount = 1 },
+	{ name = "decayed finger bone", chance = 6477, maxCount = 1 },
+	{ name = "ultimate health potion", chance = 9565, maxCount = 2 },
+	{ name = "bloody edge", chance = 11411, maxCount = 1 },
+	{ name = "spellbook of warding", chance = 4728, maxCount = 1 },
 }
 
 monster.attacks = {

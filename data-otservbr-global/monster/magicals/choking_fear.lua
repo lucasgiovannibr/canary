@@ -80,28 +80,28 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "gold coin", chance = 100000, maxCount = 100 },
-	{ name = "platinum coin", chance = 100000, maxCount = 8 },
-	{ id = 3051, chance = 3000 }, -- energy ring
-	{ id = 3052, chance = 4200 }, -- life ring
-	{ id = 3098, chance = 3000 }, -- ring of healing
-	{ name = "guardian shield", chance = 1540 },
-	{ name = "beastslayer axe", chance = 3290 },
-	{ name = "brown piece of cloth", chance = 6000 },
-	{ name = "yellow piece of cloth", chance = 3500 },
-	{ name = "great mana potion", chance = 20000, maxCount = 3 },
-	{ name = "terra boots", chance = 720 },
-	{ name = "great spirit potion", chance = 20000, maxCount = 3 },
-	{ name = "ultimate health potion", chance = 19000, maxCount = 3 },
-	{ name = "spellbook of mind control", chance = 720 },
-	{ name = "underworld rod", chance = 720 },
-	{ name = "springsprout rod", chance = 510 },
-	{ name = "green crystal shard", chance = 1540 },
-	{ name = "brown crystal splinter", chance = 52500, maxCount = 2 },
-	{ name = "blue crystal splinter", chance = 10000, maxCount = 3 },
-	{ name = "cluster of solace", chance = 4620 },
-	{ name = "dead weight", chance = 14180 },
-	{ name = "hemp rope", chance = 14180 },
+	{ name = "gold coin", chance = 92500, maxCount = 100 },
+	{ name = "platinum coin", chance = 92500, maxCount = 8 },
+	{ id = 3051, chance = 2775 }, -- energy ring
+	{ id = 3052, chance = 3885 }, -- life ring
+	{ id = 3098, chance = 2775 }, -- ring of healing
+	{ name = "guardian shield", chance = 1424 },
+	{ name = "beastslayer axe", chance = 3043 },
+	{ name = "brown piece of cloth", chance = 5550 },
+	{ name = "yellow piece of cloth", chance = 3238 },
+	{ name = "great mana potion", chance = 18500, maxCount = 3 },
+	{ name = "terra boots", chance = 666 },
+	{ name = "great spirit potion", chance = 18500, maxCount = 3 },
+	{ name = "ultimate health potion", chance = 17575, maxCount = 3 },
+	{ name = "spellbook of mind control", chance = 666 },
+	{ name = "underworld rod", chance = 666 },
+	{ name = "springsprout rod", chance = 472 },
+	{ name = "green crystal shard", chance = 1424 },
+	{ name = "brown crystal splinter", chance = 48562, maxCount = 2 },
+	{ name = "blue crystal splinter", chance = 9250, maxCount = 3 },
+	{ name = "cluster of solace", chance = 4274 },
+	{ name = "dead weight", chance = 13116 },
+	{ name = "hemp rope", chance = 13116 },
 }
 
 monster.attacks = {

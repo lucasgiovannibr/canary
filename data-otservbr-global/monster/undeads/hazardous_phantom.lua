@@ -67,21 +67,22 @@ monster.voices = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 97640, maxCount = 4 },
-	{ name = "ultimate health potion", chance = 77950, maxCount = 5 },
-	{ name = "gold ingot", chance = 23620 },
-	{ name = "hailstorm rod", chance = 10240 },
-	{ name = "green gem", chance = 7090 },
-	{ name = "violet gem", chance = 5510 },
-	{ name = "gemmed figurine", chance = 4720 },
-	{ name = "hazardous robe", chance = 4720 },
-	{ name = "hazardous heart", chance = 3940 },
-	{ name = "blue gem", chance = 3150 },
-	{ name = "northwind rod", chance = 2360 },
-	{ name = "glacier robe", chance = 2360 },
-	{ id = 282, chance = 1570 }, -- giant shimmering pearl
-	{ name = "wand of everblazing", chance = 790 },
-	{ id = 23542, chance = 790 }, -- collar of blue plasma
+	{ name = "crystal coin", chance = 100000, maxCount = 4 },
+	{ name = "crystal coin", chance = 28275 },
+	{ name = "ultimate health potion", chance = 88863, maxCount = 5 },
+	{ name = "gold ingot", chance = 26927 },
+	{ name = "hailstorm rod", chance = 11674 },
+	{ name = "green gem", chance = 8083 },
+	{ name = "violet gem", chance = 6281 },
+	{ name = "gemmed figurine", chance = 5381 },
+	{ name = "hazardous robe", chance = 5381 },
+	{ name = "hazardous heart", chance = 4492 },
+	{ name = "blue gem", chance = 3591 },
+	{ name = "northwind rod", chance = 2690 },
+	{ name = "glacier robe", chance = 2690 },
+	{ id = 282, chance = 1790 }, -- giant shimmering pearl
+	{ name = "wand of everblazing", chance = 901 },
+	{ id = 23542, chance = 901 }, -- collar of blue plasma
 	{ name = "bag you desire", chance = 15 },
 }
 

@@ -2,7 +2,7 @@ local mType = Game.createMonsterType("Darklight Source")
 local monster = {}
 
 monster.description = "a darklight source"
-monster.experience = 22465
+monster.experience = 20870
 monster.outfit = {
 	lookType = 1660,
 	lookHead = 0,
@@ -71,14 +71,14 @@ monster.light = {
 }
 
 monster.loot = {
-	{ name = "crystal coin", chance = 5214, maxCount = 1 },
-	{ name = "yellow darklight matter", chance = 9397, maxCount = 1 },
-	{ name = "dark obsidian splinter", chance = 13215, maxCount = 1 },
-	{ name = "darklight core", chance = 7570, maxCount = 1 },
-	{ name = "small sapphire", chance = 5644, maxCount = 2 },
-	{ name = "blue gem", chance = 12909, maxCount = 1 },
-	{ name = "twiceslicer", chance = 11596, maxCount = 1 },
-	{ name = "white gem", chance = 13964, maxCount = 1 },
+	{ name = "crystal coin", chance = 4693, maxCount = 1 },
+	{ name = "yellow darklight matter", chance = 8457, maxCount = 1 },
+	{ name = "dark obsidian splinter", chance = 11894, maxCount = 1 },
+	{ name = "darklight core", chance = 6813, maxCount = 1 },
+	{ name = "small sapphire", chance = 5080, maxCount = 2 },
+	{ name = "blue gem", chance = 11618, maxCount = 1 },
+	{ name = "twiceslicer", chance = 10436, maxCount = 1 },
+	{ name = "white gem", chance = 12568, maxCount = 1 },
 }
 
 monster.attacks = {
@@ -98,7 +98,7 @@ monster.elements = {
 	{ type = COMBAT_PHYSICALDAMAGE, percent = -15 },
 	{ type = COMBAT_ENERGYDAMAGE, percent = 55 },
 	{ type = COMBAT_EARTHDAMAGE, percent = -10 },
-	{ type = COMBAT_FIREDAMAGE, percent = -15 },
+	{ type = COMBAT_FIREDAMAGE, percent = -10 },
 	{ type = COMBAT_LIFEDRAIN, percent = 0 },
 	{ type = COMBAT_MANADRAIN, percent = 0 },
 	{ type = COMBAT_DROWNDAMAGE, percent = 0 },
