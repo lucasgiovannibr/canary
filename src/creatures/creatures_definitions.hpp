@@ -734,6 +734,19 @@ enum class GameFeature_t : uint8_t {
 	LastGameFeature = 130
 };
 
+// Second byte of the 0x75 type 1 (GAME_EVENT_SIMPLE), 15.40: the info banners without data (client.exe 1402ea170).
+// 1 to 8 are the screenshot events of sendTakeScreenshot.
+enum GameEventSimple_t : uint8_t {
+	GAME_EVENT_SIMPLE_AUTO_ATTACK_SPAMMING = 9,
+	GAME_EVENT_SIMPLE_CAPACITY_WARNING = 10,
+	GAME_EVENT_SIMPLE_AMMUNITION_DEPLETED = 11,
+	GAME_EVENT_SIMPLE_ADJACENT_TARGET = 12,
+	GAME_EVENT_SIMPLE_OUT_OF_SOULPOINTS = 13,
+	GAME_EVENT_SIMPLE_LEAVE_NEWHAVEN = 14,
+	GAME_EVENT_SIMPLE_WEEKLY_TASK_ANY_CREATURE = 15,
+	GAME_EVENT_SIMPLE_PROMOTION_UNLOCKED = 16,
+};
+
 // 0x75 GAMEEVENT types, 15.40 (client.exe 1406717b0; meaning from InfoBannerWrapper.qml). Types 1, 2 and 4 to 6
 // go through ProtocolGame::sendTakeScreenshot; the others through ProtocolGame::sendGameEvent.
 enum GameEvent_t : uint8_t {
@@ -745,7 +758,7 @@ enum GameEvent_t : uint8_t {
 	GAME_EVENT_BESTIARY = 6,
 	GAME_EVENT_BOSSTIARY = 7, // u16 race id, u8 stage
 	GAME_EVENT_QUEST = 8, // string16 quest name, u8 0 started / 1 completed
-	GAME_EVENT_COSMETIC = 9, // u16 look type, string16 name, u8 0 outfit / 1 addon 1 / 2 addon 2 / 3 mount (ASSUMED(15.40) order)
+	GAME_EVENT_COSMETIC = 9, // u16 look type, string16 name, u8 0 outfit / 1 addon 1 / 2 addon 2 / 3 mount (client.exe 1406717b0)
 	GAME_EVENT_PROFICIENCY = 10, // u16 item id, string16 name
 	GAME_EVENT_BOUNTY_TASK = 11, // u16
 	GAME_EVENT_WEEKLY_TASK = 12, // u16 race id
@@ -768,9 +781,10 @@ enum OperatingSystem_t : uint8_t {
 	CLIENTOS_LINUX = 1,
 	CLIENTOS_WINDOWS = 2,
 	CLIENTOS_FLASH = 3,
-	CLIENTOS_NEW_LINUX = 4,
+	CLIENTOS_CIPWATCH = 4,
 	CLIENTOS_NEW_WINDOWS = 5,
 	CLIENTOS_NEW_MAC = 6,
+	CLIENTOS_NEW_LINUX = 7,
 
 	CLIENTOS_OTCLIENT_LINUX = 10,
 	CLIENTOS_OTCLIENT_WINDOWS = 11,

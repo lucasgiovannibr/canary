@@ -170,7 +170,12 @@ bool IOLoginDataLoad::loadPlayerBasicInfo(const std::shared_ptr<Player> &player,
 	player->addPreyCards(result->getNumber<uint64_t>("prey_wildcard"));
 	player->addTaskHuntingPoints(result->getNumber<uint64_t>("task_points"));
 	player->addForgeDusts(result->getNumber<uint64_t>("forge_dusts"));
-	player->addForgeDustLevel(result->getNumber<uint64_t>("forge_dust_level"));
+	// The client only knows limits of 100 + 20 per level: one bought when a level gave 1 goes up to the next level
+	uint64_t dustLimit = std::max<uint64_t>(100, result->getNumber<uint64_t>("forge_dust_level"));
+	if (g_configManager().getNumber(FORGE_DUST_LIMIT_STEP) == 20) {
+		dustLimit = std::min<uint64_t>(4600, 100 + (dustLimit - 100 + 19) / 20 * 20);
+	}
+	player->addForgeDustLevel(dustLimit);
 	player->setRandomMount(static_cast<uint8_t>(result->getNumber<uint16_t>("randomize_mount")));
 	player->addBossPoints(result->getNumber<uint32_t>("boss_points"));
 	player->lastLoginSaved = result->getNumber<time_t>("lastlogin");

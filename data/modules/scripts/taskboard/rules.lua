@@ -265,9 +265,8 @@ return function(api)
 	end
 	rules.getTaskKindChances = taskKindChances
 
-	local function randomTaskKind(discards)
+	local function kindOfRoll(roll, discards)
 		local platinum, gold, silver, guaranteed = taskKindChances(discards)
-		local roll = math.random(1, 100)
 		if roll <= platinum then
 			return api.taskKind.platinum
 		end
@@ -279,6 +278,13 @@ return function(api)
 			return api.taskKind.silver
 		end
 		return api.taskKind.normal
+	end
+
+	-- The second value tells that the same roll without the discards would give a lower kind
+	local function randomTaskKind(discards)
+		local roll = math.random(1, 100)
+		local kind = kindOfRoll(roll, discards)
+		return kind, kind > kindOfRoll(roll, 0)
 	end
 
 	local function countDiscard(state, raceId)
@@ -389,7 +395,7 @@ return function(api)
 		state.bounty.tasks = {}
 		local elite = state.bounty.eliteEnabled == true
 		for _, entry in ipairs(selected) do
-			local kind = randomTaskKind((state.bounty.discards or {})[entry.raceId])
+			local kind, escalated = randomTaskKind((state.bounty.discards or {})[entry.raceId])
 			local multiplier = taskMultiplier(kind)
 			local required = randomBetween(settings.minimumKills, settings.maximumKills)
 			local experience = math.floor(settings.experienceFactor * required) * multiplier
@@ -404,6 +410,7 @@ return function(api)
 				current = 0,
 				state = api.taskState.notSelected,
 				marker = kind,
+				escalated = escalated,
 				elite = elite,
 				elitePoints = elite and api.clampU16(api.config.elite.points[difficulty] * multiplier) or 0,
 			})
@@ -708,6 +715,7 @@ return function(api)
 				state.weekly.soulseals = (state.weekly.soulseals or 0) + api.config.weekly.completionSeals
 				addExperience(player, state, state.weekly.killExperience, "Weekly Task")
 				countWeeklyTask(player, api.normalizeDifficulty(state.weekly.difficulty, api.difficulty.beginner))
+				api.wire.sendWeeklyTaskAnyCreatureFinished(player)
 			end
 		end
 

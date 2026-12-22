@@ -4,7 +4,7 @@
 local PACKET_STORE_BUTTON_INDICATORS = 0x19
 
 -- Packet 0xA8 (15.40): where the Store button of the client opens the Store. The body is the target of the 0xFB
--- request (GameStore.ActionType and its data), then the sort order and the service type (u8 each).
+-- request (GameStore.ActionType and its data), then the sort order and the source (u8 each).
 -- STORE_DEEPLINK fixes the target; nil picks it from the catalog: the first offer on sale, else the first new one,
 -- else nothing is sent (the button opens the Home). Examples:
 --   { type = GameStore.ActionType.OPEN_CATEGORY, category = "Mounts", subCategory = "" }
@@ -12,8 +12,7 @@ local PACKET_STORE_BUTTON_INDICATORS = 0x19
 --   { type = GameStore.ActionType.OPEN_SEARCH, text = "exercise" }
 local PACKET_STORE_DEEPLINK = 0xA8
 local STORE_DEEPLINK = nil
-local DEEPLINK_SORT_ORDER = 0 -- ASSUMED(15.40): the official values of the two trailing bytes are not known
-local DEEPLINK_SERVICE_TYPE = 0
+local DEEPLINK_SORT_ORDER = 0 -- keeps the order of the client
 
 local function getStoreButtonIndicators()
 	local isSale, isNew = false, false
@@ -66,7 +65,7 @@ local function sendStoreDeepLink(player)
 	local msg = NetworkMessage()
 	msg:addByte(PACKET_STORE_DEEPLINK)
 	msg:addByte(link.type)
-	if link.type == actions.OPEN_PREMIUM_BOOST or link.type == actions.OPEN_USEFUL_THINGS then
+	if link.type == actions.OPEN_CATEGORY_LINK or link.type == actions.OPEN_OFFER_LINK then
 		msg:addByte(link.value or 0)
 	elseif link.type == actions.OPEN_CATEGORY then
 		msg:addString(link.category or "")
@@ -77,7 +76,7 @@ local function sendStoreDeepLink(player)
 		msg:addString(link.text or "")
 	end
 	msg:addByte(DEEPLINK_SORT_ORDER)
-	msg:addByte(DEEPLINK_SERVICE_TYPE)
+	msg:addByte(GameStore.DeepLinkSource.STORE_BUTTON)
 	msg:sendToPlayer(player)
 end
 

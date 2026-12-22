@@ -69,6 +69,7 @@ class Npc;
 struct ModalWindow;
 struct Position;
 struct Outfit_t;
+struct HighscoreSelection;
 struct RecentDeathEntry;
 struct RecentPvPKillEntry;
 struct Achievement;
@@ -223,7 +224,7 @@ private:
 	void parseCyclopediaMapAction(NetworkMessage &msg);
 	void parseSetHirelingName(NetworkMessage &msg);
 	void sendHighscoresNoData();
-	void sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer);
+	void sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer, const HighscoreSelection &selection);
 
 	void parseGreet(NetworkMessage &msg);
 	void parseBugReport(NetworkMessage &msg);
@@ -351,7 +352,7 @@ private:
 	void parseForgeBrowseHistory(NetworkMessage &msg);
 
 	void sendForgeResult(ForgeAction_t actionType, uint16_t leftItemId, uint8_t leftTier, uint16_t rightItemId, uint8_t rightTier, bool success, uint8_t bonus, uint8_t coreCount, bool convergence);
-	void sendForgeHistory(uint8_t page);
+	void sendForgeHistory(uint16_t page);
 	void sendForgeSkillStats(NetworkMessage &msg) const;
 	double getForgeSkillStat(const std::shared_ptr<Player> &target, Slots_t slot, bool applyAmplification = true) const;
 
@@ -529,7 +530,7 @@ private:
 	// analyzers
 	void sendKillTrackerUpdate(const std::shared_ptr<Container> &corpse, const std::string &name, Outfit_t creatureOutfit);
 	void sendUpdateSupplyTracker(const std::shared_ptr<Item> &item);
-	void sendUpdateImpactTracker(CombatType_t type, int32_t amount);
+	void sendUpdateImpactTracker(CombatType_t type, int32_t amount, CombatType_t elementalType, int32_t elementalAmount);
 	void sendUpdateInputAnalyzer(CombatType_t type, int32_t amount, const std::string &target);
 
 	// Hotkey equip/dequip item
@@ -555,7 +556,7 @@ private:
 	void sendBlessStatus();
 	// End Blessing
 	void sendPremiumTrigger();
-	void sendMessageDialog(const std::string &message);
+	void sendMessageDialog(const std::string &message, MessageDialog_t window = MessageDialog_t::Prey);
 	void AddWorldLight(NetworkMessage &msg, LightInfo lightInfo);
 	void AddCreatureLight(NetworkMessage &msg, const std::shared_ptr<Creature> &creature);
 

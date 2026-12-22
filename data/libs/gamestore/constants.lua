@@ -73,6 +73,51 @@ GameStore.SubActions = {
 	DEATH_REDEMPTION = 17,
 }
 
+-- STORE_OFFER_DEEPLINK_* of client.exe 15.40 (0xFB and 0xA8, type OPEN_OFFER_LINK) to the offer of the catalog
+GameStore.OfferLinks = {
+	[0] = GameStore.SubActions.PREY_THIRDSLOT_REDIRECT, -- PERMANENT_PREY_SLOT
+	[1] = GameStore.SubActions.PREY_WILDCARD,
+	[2] = GameStore.SubActions.INSTANT_REWARD,
+	[3] = GameStore.SubActions.CHARM_EXPANSION,
+	[4] = GameStore.SubActions.BLESSING_SOLITUDE,
+	[5] = GameStore.SubActions.BLESSING_PHOENIX,
+	[6] = GameStore.SubActions.BLESSING_SUNS,
+	[7] = GameStore.SubActions.BLESSING_SPIRITUAL,
+	[8] = GameStore.SubActions.BLESSING_EMBRACE,
+	[9] = GameStore.SubActions.BLESSING_HEART,
+	[10] = GameStore.SubActions.BLESSING_BLOOD,
+	[11] = GameStore.SubActions.DEATH_REDEMPTION,
+	[12] = GameStore.SubActions.BLESSING_TWIST,
+	[13] = GameStore.SubActions.WEEKLY_TASK_EXPANSION, -- PERMANENT_HUNTING_TASK_SLOT
+}
+
+-- STORE_CATEGORY_DEEPLINK_* of client.exe 15.40 (type OPEN_CATEGORY_LINK) to the category of the catalog. Premium Time
+-- is the VIP Shop when the VIP system is on (parsers.lua)
+GameStore.CategoryLinks = {
+	[0] = "Premium Time",
+	[1] = "Boosts",
+	[2] = "Blessings",
+	[3] = "Potions",
+	[4] = "Runes",
+	[5] = "Outfits",
+	[6] = "Mounts",
+	[7] = "Extra Services",
+}
+
+-- currency of each part of 0xCB (client.exe 141e761b8)
+GameStore.TransactionCurrency = {
+	TIBIA_COINS = 0,
+	GOLD = 1,
+}
+
+-- STORE_DEEPLINK_SOURCE_*: last byte of 0xFB and 0xA8, where the Store was opened from
+GameStore.DeepLinkSource = {
+	OTHER_WINDOW = 0,
+	STORE = 1,
+	FEATURED_OFFER = 2,
+	STORE_BUTTON = 3,
+}
+
 -- The outfit dialog (0xC8) sends, for an outfit sold in the Store, OUTFIT_OFFER_ID_BASE + its look type: the ids of
 -- the outfit offers are assigned when the catalog loads (gamestore.lua), so the C++ cannot know them. OPEN_OFFER turns
 -- that number back into the real offer (GameStore.getOfferIdByOutfitLookType). Mount offers use the mount id.
@@ -80,9 +125,9 @@ GameStore.OUTFIT_OFFER_ID_BASE = 0x100000
 
 GameStore.ActionType = {
 	OPEN_HOME = 0,
-	OPEN_PREMIUM_BOOST = 1,
+	OPEN_CATEGORY_LINK = 1,
 	OPEN_CATEGORY = 2,
-	OPEN_USEFUL_THINGS = 3,
+	OPEN_OFFER_LINK = 3,
 	OPEN_OFFER = 4,
 	OPEN_SEARCH = 5,
 }
@@ -96,7 +141,6 @@ GameStore.CoinType = {
 -- offers of the categories marked with cosmeticTokens in the catalog. Custom, only understood by OTClient.
 GameStore.CosmeticTokens = {
 	Opcode = 226, -- extended opcode: ids of the offers on the page that accept tokens, "1,2,3"
-	ProductType = 100, -- product type of the buy packet that means "pay with tokens"
 	HistoryCoinType = 3, -- coin_type of the store history; official client.exe enum STORE_CURRENCY: TIBIA_COINS 0, TRUSTED_TIBIA_COINS 1, TOURNAMENT_COINS 2, COSMETIC_TOKENS 3 (was 2 before 2026-12-03, which collides with TOURNAMENT_COINS)
 	Resource = 22,
 }
@@ -126,24 +170,21 @@ GameStore.ClientOfferTypes = {
 }
 
 -- Types of 0xE1 REQUESTPURCHASEDATA, 15.40 (client.exe 14066f4e0): 2, 4 and 6 carry data after the type.
--- 1 asks for a character name, 3 for the name and sex of a new hireling (no data in 15.40).
+-- The client answers with a second 0xFC (buy) of the same type; closing the dialog sends nothing.
 GameStore.PurchaseDataTypes = {
-	NAME_CHANGE = 1,
-	WORLD_TRANSFER = 2, -- bool express, u8 n x {string16 world, bool, bool, u8 pvp type}, 5 bool conditions
-	HIRELING = 3,
-	MAIN_CHARACTER_CHANGE = 4, -- u8 n x {string16 name, string16 world, string16 vocation, u16 level}
-	TEXT = 6, -- string16; ASSUMED(15.40): the official dialog of this type was not found in the QML
+	NAME_CHANGE = 1, -- answer: string16 name
+	WORLD_TRANSFER = 2, -- bool express, u8 n x {string16 world, bool, bool, u8 pvp type}, 5 bool hindrances; answer: string16 world
+	HIRELING = 3, -- answer: string16 name, u8 sex
+	MAIN_CHARACTER_CHANGE = 4, -- u8 n x {string16 name, string16 world, string16 vocation, u16 level}; answer: string16 name
+	TEXT = 6, -- string16, shown in a dialog "Attention" with Ok and Cancel; answer: nothing more
 }
 
--- Events of 0xE9 STOREEVENT, 15.40 (client.exe 140686700): u8 event, then by the type of the open dialog:
--- 0: u32 only in the dialog of type 2; 1: string16; 2: u8 (field +0x20 in the dialog of type 4); 3: u32 only in
--- the dialog of type 6; any other: nothing. ASSUMED(15.40): the meaning of each event (only the layout comes
--- from the client.exe).
+-- Events of 0xE9 STOREEVENT, 15.40 (client.exe 140686700): what the player does in the Store, for statistics only
 GameStore.StoreEvents = {
-	CLOSE = 0, -- the dialog of the pending purchase was closed (u32 offer id only in type 2)
-	CHOICE = 1, -- string16: world (type 2) or character (type 4) chosen in the dialog
-	BYTE = 2, -- u8: read and ignored. ASSUMED(15.40): the official type 4 may choose the character by this index
-	CONFIRM = 3, -- the dialog of type 6 was confirmed (u32 offer id)
+	OFFER_VIEWED = 0, -- u32 offer
+	TEXT = 1, -- string16
+	SORT_ORDER = 2, -- u8: 1 most popular first, 2 alphabetically, 3 newest first
+	OPEN_TIME = 3, -- u32 seconds the Store was open
 }
 
 GameStore.HistoryTypes = {

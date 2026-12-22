@@ -267,6 +267,11 @@ public:
 	bool canBeSorted(const std::shared_ptr<Player> &player);
 
 	/**
+	 * @brief Puts an item of this container in a slot ("Use Manual Sort Mode"); the ones after it move on.
+	 */
+	void placeItem(const std::shared_ptr<Item> &item, size_t index, const std::shared_ptr<Player> &player);
+
+	/**
 	 * @brief Reorders the items in place and sends the container again to who has it open.
 	 * Nothing is moved, stacked or created: only the order of the list changes.
 	 * @param nested also sorts the containers inside it, up to a limit.

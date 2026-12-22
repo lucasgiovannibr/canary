@@ -549,6 +549,23 @@ void Container::sendReorderedItems(const std::shared_ptr<Player> &player) {
 	}
 }
 
+void Container::placeItem(const std::shared_ptr<Item> &item, size_t index, const std::shared_ptr<Player> &player) {
+	const auto it = std::ranges::find(itemlist, item);
+	if (it == itemlist.end()) {
+		return;
+	}
+
+	const auto current = static_cast<size_t>(std::distance(itemlist.begin(), it));
+	index = std::min(index, itemlist.size() - 1);
+	if (index == current) {
+		return;
+	}
+
+	itemlist.erase(it);
+	itemlist.insert(itemlist.begin() + static_cast<std::ptrdiff_t>(index), item);
+	sendReorderedItems(player);
+}
+
 bool Container::sortItems(ContainerSortOrder order, bool descending, bool containersFirst, bool nested, const std::shared_ptr<Player> &player) {
 	if (!canBeSorted(player)) {
 		return false;

@@ -1813,7 +1813,7 @@ FILELOADER_ERRORS Game::loadAppearanceProtobuf(const std::string &file) {
 	return ERROR_NONE;
 }
 
-void Game::playerMoveThing(uint32_t playerId, const Position &fromPos, uint16_t itemId, uint8_t fromStackPos, const Position &toPos, uint8_t count) {
+void Game::playerMoveThing(uint32_t playerId, const Position &fromPos, uint16_t itemId, uint8_t fromStackPos, const Position &toPos, uint8_t count, bool manualSort) {
 	metrics::method_latency measure(__METRICS_METHOD_NAME__);
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {
@@ -1874,7 +1874,7 @@ void Game::playerMoveThing(uint32_t playerId, const Position &fromPos, uint16_t 
 			return;
 		}
 
-		playerMoveItem(player, fromPos, itemId, fromStackPos, toPos, count, thing->getItem(), toCylinder);
+		playerMoveItem(player, fromPos, itemId, fromStackPos, toPos, count, thing->getItem(), toCylinder, manualSort);
 	}
 }
 
@@ -2133,21 +2133,21 @@ ReturnValue Game::internalMoveCreature(const std::shared_ptr<Creature> &creature
 	return RETURNVALUE_NOERROR;
 }
 
-void Game::playerMoveItemByPlayerID(uint32_t playerId, const Position &fromPos, uint16_t itemId, uint8_t fromStackPos, const Position &toPos, uint8_t count) {
+void Game::playerMoveItemByPlayerID(uint32_t playerId, const Position &fromPos, uint16_t itemId, uint8_t fromStackPos, const Position &toPos, uint8_t count, bool manualSort) {
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {
 		return;
 	}
-	playerMoveItem(player, fromPos, itemId, fromStackPos, toPos, count, nullptr, nullptr);
+	playerMoveItem(player, fromPos, itemId, fromStackPos, toPos, count, nullptr, nullptr, manualSort);
 }
 
-void Game::playerMoveItem(const std::shared_ptr<Player> &player, const Position &fromPos, uint16_t itemId, uint8_t fromStackPos, const Position &toPos, uint8_t count, std::shared_ptr<Item> item, std::shared_ptr<Cylinder> toCylinder) {
+void Game::playerMoveItem(const std::shared_ptr<Player> &player, const Position &fromPos, uint16_t itemId, uint8_t fromStackPos, const Position &toPos, uint8_t count, std::shared_ptr<Item> item, std::shared_ptr<Cylinder> toCylinder, bool manualSort) {
 	if (!player->canDoAction()) {
 		const uint32_t delay = player->getNextActionTime();
 		const auto &task = createPlayerTask(
 			delay,
-			[this, playerId = player->getID(), fromPos, itemId, fromStackPos, toPos, count] {
-				playerMoveItemByPlayerID(playerId, fromPos, itemId, fromStackPos, toPos, count);
+			[this, playerId = player->getID(), fromPos, itemId, fromStackPos, toPos, count, manualSort] {
+				playerMoveItemByPlayerID(playerId, fromPos, itemId, fromStackPos, toPos, count, manualSort);
 			},
 			__FUNCTION__
 		);
@@ -2240,8 +2240,8 @@ void Game::playerMoveItem(const std::shared_ptr<Player> &player, const Position 
 			}
 			const auto &task = createPlayerTask(
 				400,
-				[this, playerId = player->getID(), fromPos, itemId, fromStackPos, toPos, count] {
-					playerMoveItemByPlayerID(playerId, fromPos, itemId, fromStackPos, toPos, count);
+				[this, playerId = player->getID(), fromPos, itemId, fromStackPos, toPos, count, manualSort] {
+					playerMoveItemByPlayerID(playerId, fromPos, itemId, fromStackPos, toPos, count, manualSort);
 				},
 				__FUNCTION__
 			);
@@ -2290,11 +2290,11 @@ void Game::playerMoveItem(const std::shared_ptr<Player> &player, const Position 
 					fromCylinder,
 					item,
 					count,
-					[this, playerId = player->getID(), itemId, toPos, count](const std::shared_ptr<Player> &walkPlayer, const Position &itemPos, uint8_t itemStackPos) {
+					[this, playerId = player->getID(), itemId, toPos, count, manualSort](const std::shared_ptr<Player> &walkPlayer, const Position &itemPos, uint8_t itemStackPos) {
 						const auto &task = createPlayerTask(
 							400,
-							[this, playerId, itemPos, itemId, itemStackPos, toPos, count] {
-								playerMoveItemByPlayerID(playerId, itemPos, itemId, itemStackPos, toPos, count);
+							[this, playerId, itemPos, itemId, itemStackPos, toPos, count, manualSort] {
+								playerMoveItemByPlayerID(playerId, itemPos, itemId, itemStackPos, toPos, count, manualSort);
 							},
 							"Game::playerMoveItem"
 						);
@@ -2311,8 +2311,8 @@ void Game::playerMoveItem(const std::shared_ptr<Player> &player, const Position 
 				}
 				const auto &task = createPlayerTask(
 					400,
-					[this, playerId = player->getID(), fromPos, itemId, fromStackPos, toPos, count] {
-						playerMoveItemByPlayerID(playerId, fromPos, itemId, fromStackPos, toPos, count);
+					[this, playerId = player->getID(), fromPos, itemId, fromStackPos, toPos, count, manualSort] {
+						playerMoveItemByPlayerID(playerId, fromPos, itemId, fromStackPos, toPos, count, manualSort);
 					},
 					__FUNCTION__
 				);
@@ -2384,7 +2384,15 @@ void Game::playerMoveItem(const std::shared_ptr<Player> &player, const Position 
 	}
 
 	const uint32_t moveFlags = isLootPouchStoreInboxReorder ? FLAG_IGNORENOTMOVABLE : 0;
-	const auto ret = internalMoveItem(fromCylinder, toCylinder, toIndex, item, count, nullptr, moveFlags, player);
+	// "Use Manual Sort Mode": the object stays in the slot it was dropped on, not in the first one. An object that joined
+	// a stack that was already there leaves the order as it is
+	const bool placeInSlot = manualSort && toPos.x == 0xFFFF && (toPos.y & 0x40) && toContainer && toContainer->canBeSorted(player);
+	const auto itemsBefore = placeInSlot ? toContainer->size() : 0;
+	std::shared_ptr<Item> movedItem;
+	const auto ret = internalMoveItem(fromCylinder, toCylinder, toIndex, item, count, &movedItem, moveFlags, player);
+	if (ret == RETURNVALUE_NOERROR && placeInSlot && movedItem && movedItem->getParent() == toContainer && (toContainer->size() > itemsBefore || fromContainer == toContainer)) {
+		toContainer->placeItem(movedItem, toIndex, player);
+	}
 	if (ret != RETURNVALUE_NOERROR) {
 		player->sendCancelMessage(ret);
 	} else if (toCylinder->getContainer() && fromCylinder->getContainer() && fromCylinder->getContainer()->countsToLootAnalyzerBalance() && toCylinder->getContainer()->getTopParent() == player) {
@@ -3839,6 +3847,7 @@ void Game::playerQuickLootCorpse(const std::shared_ptr<Player> &player, const st
 	player->sendTextMessage(MESSAGE_STATUS, ss.str());
 
 	if (shouldNotifyCapacity) {
+		player->sendMessageDialog(std::string(), MessageDialog_t::CapacityWarning);
 		ss.str(std::string());
 		ss << "Attention! The loot you are trying to pick up is too heavy for you to carry.";
 	} else if (shouldNotifyNotEnoughRoom != OBJECTCATEGORY_NONE) {
@@ -5902,7 +5911,7 @@ void Game::playerMoveContainerContentToObtain(uint32_t playerId, uint8_t contain
 	player->updateUIExhausted();
 
 	const auto &container = player->getContainerByID(containerId);
-	if (!container || !container->isUnlocked()) {
+	if (!container || !container->isUnlocked() || !container->getHoldingPlayer()) {
 		player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
 		return;
 	}
@@ -6721,6 +6730,7 @@ void Game::playerQuickLoot(uint32_t playerId, const Position &pos, uint16_t item
 
 		std::stringstream ss;
 		if (ret == RETURNVALUE_NOTENOUGHCAPACITY) {
+			player->sendMessageDialog(std::string(), MessageDialog_t::CapacityWarning);
 			ss << "Attention! The loot you are trying to pick up is too heavy for you to carry.";
 		} else if (ret == RETURNVALUE_CONTAINERNOTENOUGHROOM) {
 			ss << "Attention! The container for " << getObjectCategoryName(category) << " is full.";
@@ -8962,10 +8972,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 				}
 
 				if (attackerPlayer) {
-					attackerPlayer->updateImpactTracker(damage.primary.type, damage.primary.value);
-					if (damage.secondary.type != COMBAT_NONE) {
-						attackerPlayer->updateImpactTracker(damage.secondary.type, damage.secondary.value);
-					}
+					attackerPlayer->updateImpactTracker(damage);
 				}
 
 				if (targetPlayer) {
@@ -9089,10 +9096,7 @@ void Game::sendMessages(
 	TextMessage &message, const CreatureVector &spectators, int32_t realDamage
 ) const {
 	if (attackerPlayer) {
-		attackerPlayer->updateImpactTracker(damage.primary.type, damage.primary.value);
-		if (damage.secondary.type != COMBAT_NONE) {
-			attackerPlayer->updateImpactTracker(damage.secondary.type, damage.secondary.value);
-		}
+		attackerPlayer->updateImpactTracker(damage);
 	}
 	if (targetPlayer) {
 		std::string cause = "(other)";
@@ -10073,7 +10077,7 @@ void Game::playerInspectCharacter(uint32_t playerId, uint32_t targetId, uint8_t 
 
 	switch (action) {
 		case 1: // invite
-		case 5: { // allow
+		case 3: { // allow
 			const bool asked = player->m_inspectRequests.erase(targetId) > 0;
 			if (!player->m_inspectAllowed.insert(targetId).second && !asked) {
 				return;
@@ -10090,7 +10094,7 @@ void Game::playerInspectCharacter(uint32_t playerId, uint32_t targetId, uint8_t 
 			sendStates();
 			break;
 		}
-		case 3: { // revoke
+		case 5: { // revoke
 			if (player->m_inspectAllowed.erase(targetId) == 0) {
 				return;
 			}
@@ -10472,7 +10476,7 @@ std::string Game::generateVocationConditionHighscore(uint32_t vocation, const st
 	return queryPart.str();
 }
 
-void Game::processHighscoreResults(const DBResult_ptr &result, uint32_t playerID, uint8_t category, uint32_t vocationCID, uint8_t entriesPerPage) {
+void Game::processHighscoreResults(const DBResult_ptr &result, uint32_t playerID, uint8_t category, uint32_t vocationCID, uint8_t entriesPerPage, const HighscoreSelection &selection) {
 	const auto &player = g_game().getPlayerByID(playerID);
 	if (!player) {
 		return;
@@ -10501,7 +10505,7 @@ void Game::processHighscoreResults(const DBResult_ptr &result, uint32_t playerID
 		auto durationSinceEpoch = cachedTime.time_since_epoch();
 		auto secondsSinceEpoch = std::chrono::duration_cast<std::chrono::seconds>(durationSinceEpoch).count();
 		auto updateTimer = static_cast<uint32_t>(secondsSinceEpoch);
-		player->sendHighscores(cacheEntry.characters, category, vocationCID, cacheEntry.page, static_cast<uint16_t>(cacheEntry.entriesPerPage), updateTimer);
+		player->sendHighscores(cacheEntry.characters, category, vocationCID, cacheEntry.page, static_cast<uint16_t>(cacheEntry.entriesPerPage), updateTimer, selection);
 	} else {
 		std::vector<HighscoreCharacter> characters;
 		characters.reserve(result->countResults());
@@ -10514,7 +10518,7 @@ void Game::processHighscoreResults(const DBResult_ptr &result, uint32_t playerID
 			} while (result->next());
 		}
 
-		player->sendHighscores(characters, category, vocationCID, page, static_cast<uint16_t>(pages), getTimeNow());
+		player->sendHighscores(characters, category, vocationCID, page, static_cast<uint16_t>(pages), getTimeNow(), selection);
 		highscoreCache[cacheKey] = { characters, page, pages, now };
 	}
 }
@@ -10610,11 +10614,14 @@ std::string Game::generateHighscoreOrGetCachedQueryForOurRank(const std::string 
 	return newQuery;
 }
 
-void Game::playerHighscores(const std::shared_ptr<Player> &player, HighscoreType_t type, uint8_t category, uint32_t vocation, const std::string &, uint16_t page, uint8_t entriesPerPage) {
+void Game::playerHighscores(const std::shared_ptr<Player> &player, HighscoreType_t type, uint8_t category, uint32_t vocation, const HighscoreSelection &selection, uint16_t page, uint8_t entriesPerPage) {
 	if (player->hasAsyncOngoingTask(PlayerAsyncTask_Highscore)) {
 		return;
 	}
-	if (entriesPerPage == 0) {
+	// a single game world runs here: a filter that leaves it out finds nobody
+	const auto &worldTypes = selection.worldTypes;
+	const bool isWorldFiltered = !worldTypes.empty() && std::ranges::find(worldTypes, static_cast<uint8_t>(getPvpWorldType())) == worldTypes.end();
+	if (entriesPerPage == 0 || isWorldFiltered) {
 		player->sendHighscoresNoData();
 		return;
 	}
@@ -10635,8 +10642,8 @@ void Game::playerHighscores(const std::shared_ptr<Player> &player, HighscoreType
 	}
 
 	uint32_t playerID = player->getID();
-	std::function<void(DBResult_ptr, bool)> callback = [this, playerID, category, vocation, entriesPerPage](const DBResult_ptr &result, bool) {
-		processHighscoreResults(result, playerID, category, vocation, entriesPerPage);
+	std::function<void(DBResult_ptr, bool)> callback = [this, playerID, category, vocation, entriesPerPage, selection](const DBResult_ptr &result, bool) {
+		processHighscoreResults(result, playerID, category, vocation, entriesPerPage, selection);
 	};
 
 	g_databaseTasks().store(query, callback);
@@ -11817,7 +11824,7 @@ void Game::playerForgeResourceConversion(uint32_t playerId, ForgeAction_t action
 	player->forgeResourceConversion(actionType);
 }
 
-void Game::playerBrowseForgeHistory(uint32_t playerId, uint8_t page) {
+void Game::playerBrowseForgeHistory(uint32_t playerId, uint16_t page) {
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {
 		return;

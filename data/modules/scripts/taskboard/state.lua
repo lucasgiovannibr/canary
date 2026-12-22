@@ -137,6 +137,7 @@ return function(api)
 			current = integer(read(taskScope, "current", 0), 0, 0xFFFF),
 			state = integer(read(taskScope, "state", api.taskState.notSelected), api.taskState.notSelected, api.taskState.completed),
 			marker = integer(read(taskScope, "marker", api.taskKind.normal), api.taskKind.normal, api.taskKind.platinum),
+			escalated = boolean(read(taskScope, "escalated", false)),
 			elite = boolean(read(taskScope, "elite", false)),
 			elitePoints = integer(read(taskScope, "elite-points", 0), 0, 0xFFFF),
 		}
@@ -171,6 +172,7 @@ return function(api)
 					current = current,
 					state = taskState,
 					marker = integer(task.marker, api.taskKind.normal, api.taskKind.platinum),
+					escalated = task.escalated == true,
 					elite = task.elite == true,
 					elitePoints = integer(task.elitePoints, 0, 0xFFFF),
 				}
@@ -430,6 +432,7 @@ return function(api)
 		taskScope:set("current", api.clampU16(task.current))
 		taskScope:set("state", api.clampByte(task.state))
 		taskScope:set("marker", api.clampByte(task.marker))
+		taskScope:set("escalated", task.escalated == true)
 		taskScope:set("elite", task.elite == true)
 		taskScope:set("elite-points", api.clampU16(task.elitePoints))
 	end

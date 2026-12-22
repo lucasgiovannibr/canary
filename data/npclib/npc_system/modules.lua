@@ -117,6 +117,7 @@ if Modules == nil then
 				player:setVocation(promotion)
 				player:addMinorCharmEchoes(100)
 				player:kv():set("promoted", true)
+				player:sendGameEvent(GAME_EVENT_SIMPLE, GAME_EVENT_SIMPLE_PROMOTION_UNLOCKED)
 			end
 		else
 			npcHandler:say("You need a premium account in order to get promoted.", npc, player)

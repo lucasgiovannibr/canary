@@ -588,6 +588,7 @@ bool Spell::playerSpellCheck(const std::shared_ptr<Player> &player) const {
 
 	if (player->getSoul() < soul && !player->hasFlag(PlayerFlags_t::HasInfiniteSoul)) {
 		player->sendCancelMessage(RETURNVALUE_NOTENOUGHSOUL);
+		player->sendGameEvent(GAME_EVENT_SIMPLE, 0, 0, "", GAME_EVENT_SIMPLE_OUT_OF_SOULPOINTS);
 		g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
 		return false;
 	}

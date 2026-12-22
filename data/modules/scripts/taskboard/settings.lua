@@ -9,8 +9,14 @@ return function(api)
 	}
 
 	api.clientEvent = {
+		simple = 1,
 		bountyTaskFinished = 11,
 		weeklyTaskSpecificCreatureFinished = 12,
+	}
+
+	-- second byte of the simple event
+	api.simpleEvent = {
+		weeklyTaskAnyCreatureFinished = 15,
 	}
 
 	api.window = {

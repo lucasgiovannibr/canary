@@ -145,7 +145,7 @@ local function addBundleProducts(msg, player, offer)
 	end
 end
 
-local function sendShowStoreOffers(playerId, category, redirectId)
+local function sendShowStoreOffers(playerId, category, redirectId, sortOrder, filter)
 	local player = Player(playerId)
 	if not player then
 		return false
@@ -170,7 +170,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 
 	if not oldProtocol then
 		msg:addU32(redirectId or 0)
-		msg:addByte(0) -- Window Type
+		msg:addByte(sortOrder or 0) -- order of the products: 0 keeps the one of the client
 		-- the "Show All" menu: the groups of the products of the page (offer.group in the catalog), in order
 		local groups, seenGroups = {}, {}
 		for _, offer in ipairs(category.offers or {}) do
@@ -183,7 +183,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 		for _, group in ipairs(groups) do
 			msg:addString(group, "sendShowStoreOffers - group")
 		end
-		msg:addU16(0) -- Collection Name
+		msg:addString(filter or "", "sendShowStoreOffers - filter") -- the group chosen in "Show All"
 	end
 
 	GameStore.rememberPage(player, category.offers or {}, function(id, offerId)
@@ -229,7 +229,7 @@ local function sendShowStoreOffers(playerId, category, redirectId)
 		if canBuy.disabled == 1 then
 			for index, disableTable in ipairs(disableReasons) do
 				if canBuy.disabledReason == disableTable.reason then
-					offer.disabledReadonIndex = index
+					offer.disabledReadonIndex = index - 1
 				end
 			end
 
@@ -539,8 +539,8 @@ local function sendUpdatedStoreBalances(playerId)
 end
 
 -- 0xE1 REQUESTPURCHASEDATA, 15.40 (client.exe 14066f4e0): u32 offer, bool, u8 type, then the data of types 2, 4, 6.
--- data (types 2, 4 and 6 only):
---   type 2: { express = bool, worlds = { { name, premium, locked, pvpType } }, conditions = { 5 bools } }
+-- data.payWithTokens: the bool of the packet, the currency of the button that was clicked. The rest by type:
+--   type 2: { express = bool, worlds = { { name, premium, locked, pvpType } }, hindrances = { 5 bools } }
 --   type 4: { characters = { { name, world, vocation, level } } }
 --   type 6: { text = string }
 local function sendRequestPurchaseData(playerId, offerId, type, data)
@@ -555,28 +555,26 @@ local function sendRequestPurchaseData(playerId, offerId, type, data)
 	msg:addByte(GameStore.SendingPackets.S_RequestPurchaseData)
 	msg:addU32(offerId)
 	if player:getClient().version >= 1540 then
-		msg:addByte(0) -- 15.40 (client.exe): bool; ASSUMED(15.40): its meaning is not known
+		msg:addByte(data.payWithTokens and 1 or 0)
 	end
 	msg:addByte(type)
 	if player:getClient().version >= 1540 then
 		if type == purchaseTypes.WORLD_TRANSFER then
-			msg:addByte(data.express and 1 or 0) -- ASSUMED(15.40): the bool is the express transfer
+			msg:addByte(data.express and 1 or 0)
 			local worlds = data.worlds or {}
 			local count = math.min(#worlds, 255)
 			msg:addByte(count)
 			for i = 1, count do
 				local world = worlds[i]
 				msg:addString(world.name or "", "sendRequestPurchaseData - world.name")
-				-- ASSUMED(15.40): the two bools are premium only and locked; the u8 is the PvP type
 				msg:addByte(world.premium and 1 or 0)
 				msg:addByte(world.locked and 1 or 0)
 				msg:addByte(world.pvpType or 0)
 			end
-			-- ASSUMED(15.40): 1 = condition met, in the order of the characterworldtransfer_* texts:
-			-- guild leader, house owner, red skull, black skull, Tibia Coin offers in the Market
-			local conditions = data.conditions or {}
+			-- 1 = the character has it: red skull, black skull, guild leader, house owner, Tibia Coin offers
+			local hindrances = data.hindrances or {}
 			for i = 1, 5 do
-				msg:addByte(conditions[i] and 1 or 0)
+				msg:addByte(hindrances[i] and 1 or 0)
 			end
 		elseif type == purchaseTypes.MAIN_CHARACTER_CHANGE then
 			local characters = data.characters or {}
@@ -600,7 +598,7 @@ end
 -- form 0 (one transaction): u32 date, string16 description, string16 character, s32 coins, u64 piece price, s64 gold
 -- form 1 (an offer sold in parts): string16 character, u32 total, u32 sold, u32 still in the Market,
 --   u64 piece price, u64 received gold, u16 n x {u32 date, string16 description, u8 currency, s64 balance}
--- ASSUMED(15.40): the meaning of each field follows the order of MarketCoinTransactionDetails.qml.
+-- The fields are the properties of the dialog of the client (14058b8b0).
 local function sendTransactionDetails(playerId, transactionId, details)
 	local player = Player(playerId)
 	if not player then
@@ -632,7 +630,7 @@ local function sendTransactionDetails(playerId, transactionId, details)
 			local part = details.parts[i]
 			msg:addU32(part.time or 0)
 			msg:addString(part.description or "", "sendTransactionDetails - part.description")
-			msg:addByte(part.currency or 0) -- ASSUMED(15.40): 1 = Tibia Coins, 0 = gold
+			msg:addByte(part.currency) -- GameStore.TransactionCurrency
 			msg:add64(part.balance or 0)
 		end
 	end
@@ -640,7 +638,7 @@ local function sendTransactionDetails(playerId, transactionId, details)
 end
 
 -- 0xDB HIRELING_NAMECHANGE, 15.40 (client.exe 1406630f0): u32, u32. The client answers with 0xEC (name, the same two
--- u32). ASSUMED(15.40): the first is the offer, the second the hireling.
+-- u32). The client does not use them: here the first is the offer, the second the hireling.
 local function sendHirelingNameChange(playerId, offerId, hirelingId)
 	local player = Player(playerId)
 	if not player then
@@ -703,7 +701,7 @@ local function sendHomePage(playerId)
 		if canBuy.disabled == 1 then
 			for index, disableTable in ipairs(disableReasons) do
 				if canBuy.disabledReason == disableTable.reason then
-					offer.disabledReadonIndex = index
+					offer.disabledReadonIndex = index - 1
 				end
 			end
 
@@ -731,7 +729,7 @@ local function sendHomePage(playerId)
 		msg:addString(offer.name, "sendHomePage - offer.name")
 		msg:addByte(0x1)
 		msg:addU32(offer.id or 0)
-		msg:addU16(0x1)
+		msg:addU16(offer.count or offer.charges or 1)
 		msg:addU32(offerPrice)
 		msg:addByte(offer.coinType or 0x00)
 
@@ -754,13 +752,12 @@ local function sendHomePage(playerId)
 			msg:addByte(offer.cosmeticTokens and 1 or 0)
 		end
 
-		addVisual(msg, player, offer)
-
-		msg:addByte(0)
-		msg:addU16(0)
-		msg:addU16(0)
-		msg:addU32(0)
-		msg:addByte(0)
+		-- the same fields of the offers of a category
+		msg:addByte(addVisual(msg, player, offer)) -- TryOn Type
+		msg:addString(offer.group or "", "sendHomePage - offer.group")
+		msg:addU16(GameStore.getPopularityScore(offer.name))
+		msg:addU32(GameStore.getNewUntil(offer))
+		msg:addByte(useOfferConfigure(offer.type) == GameStore.ConfigureOffers.SHOW_CONFIGURE and 1 or 0)
 		addBundleProducts(msg, player, offer)
 	end
 
@@ -777,10 +774,10 @@ local function sendHomePage(playerId)
 			end
 		end
 		msg:addString(image, "sendHomePage - image")
-		msg:addByte(0x04)
+		msg:addByte(GameStore.ActionType.OPEN_OFFER)
 		msg:addU32(offerId)
-		msg:addByte(0)
-		msg:addByte(0)
+		msg:addByte(0) -- sort order
+		msg:addByte(GameStore.DeepLinkSource.FEATURED_OFFER)
 	end
 
 	msg:addByte(banner.delay)

@@ -18,10 +18,10 @@
 enum class WheelGemAction_t : uint8_t {
 	Destroy,
 	Reveal,
-	Reshape,
+	ConfirmReshape, // "Replace" of the Reshape dialog
 	ToggleLock,
 	ImproveGrade,
-	ConfirmReshape // ASSUMED(15.40): 0xE7 action 5, "Replace" of the Reshape dialog
+	Reshape // "Reshape" button: charges and answers with the new mod (attemptReshapeGem, client.exe 1406fb050)
 };
 
 enum class WheelImproveGemGrade_t : uint8_t {

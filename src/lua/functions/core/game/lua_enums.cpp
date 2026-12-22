@@ -614,6 +614,15 @@ void LuaEnums::initClientOsEnums(lua_State* L) {
 	registerEnum(L, CLIENTOS_OTCLIENTV8_WEB);
 
 	// 0x75 info banner types for player:sendGameEvent (15.40)
+	registerEnum(L, GAME_EVENT_SIMPLE);
+	registerEnum(L, GAME_EVENT_SIMPLE_AUTO_ATTACK_SPAMMING);
+	registerEnum(L, GAME_EVENT_SIMPLE_CAPACITY_WARNING);
+	registerEnum(L, GAME_EVENT_SIMPLE_AMMUNITION_DEPLETED);
+	registerEnum(L, GAME_EVENT_SIMPLE_ADJACENT_TARGET);
+	registerEnum(L, GAME_EVENT_SIMPLE_OUT_OF_SOULPOINTS);
+	registerEnum(L, GAME_EVENT_SIMPLE_LEAVE_NEWHAVEN);
+	registerEnum(L, GAME_EVENT_SIMPLE_WEEKLY_TASK_ANY_CREATURE);
+	registerEnum(L, GAME_EVENT_SIMPLE_PROMOTION_UNLOCKED);
 	registerEnum(L, GAME_EVENT_TITLE);
 	registerEnum(L, GAME_EVENT_BOSSTIARY);
 	registerEnum(L, GAME_EVENT_QUEST);

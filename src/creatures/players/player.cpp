@@ -1798,9 +1798,23 @@ void Player::updateSupplyTracker(const std::shared_ptr<Item> &item) {
 	}
 }
 
-void Player::updateImpactTracker(CombatType_t type, int32_t amount) const {
+void Player::updateImpactTracker(const CombatDamage &damage) const {
+	const auto &primary = damage.primary;
+	const auto &secondary = damage.secondary;
+	// a physical hit with an elemental part is one entry of the analyser
+	if (secondary.type != COMBAT_NONE && secondary.type != COMBAT_PHYSICALDAMAGE && primary.type == COMBAT_PHYSICALDAMAGE) {
+		updateImpactTracker(primary.type, primary.value, secondary.type, secondary.value);
+		return;
+	}
+	updateImpactTracker(primary.type, primary.value);
+	if (secondary.type != COMBAT_NONE) {
+		updateImpactTracker(secondary.type, secondary.value);
+	}
+}
+
+void Player::updateImpactTracker(CombatType_t type, int32_t amount, CombatType_t elementalType, int32_t elementalAmount) const {
 	if (client) {
-		client->sendUpdateImpactTracker(type, amount);
+		client->sendUpdateImpactTracker(type, amount, elementalType, elementalAmount);
 	}
 }
 
@@ -8928,9 +8942,9 @@ void Player::sendHighscoresNoData() const {
 	}
 }
 
-void Player::sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer) const {
+void Player::sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer, const HighscoreSelection &selection) const {
 	if (client) {
-		client->sendHighscores(characters, categoryId, vocationId, page, pages, updateTimer);
+		client->sendHighscores(characters, categoryId, vocationId, page, pages, updateTimer, selection);
 	}
 }
 
@@ -9842,7 +9856,7 @@ ReturnValue Player::addItemFromStash(uint16_t itemId, uint32_t itemCount) {
 	}
 
 	if (retrievableCount == 0) {
-		sendMessageDialog("Not enough capacity. You could not retrieve any items.");
+		sendMessageDialog("Not enough capacity. You could not retrieve any items.", MessageDialog_t::Stash);
 		return RETURNVALUE_NOTENOUGHROOM;
 	}
 
@@ -9908,7 +9922,7 @@ ReturnValue Player::addItemFromStash(uint16_t itemId, uint32_t itemCount) {
 	}
 
 	if (!canAddItems) {
-		sendMessageDialog("Not enough space. You could not retrieve any items.");
+		sendMessageDialog("Not enough space. You could not retrieve any items.", MessageDialog_t::Stash);
 		return RETURNVALUE_NOTENOUGHROOM;
 	}
 
@@ -10043,9 +10057,9 @@ ReturnValue Player::addItemFromStash(uint16_t itemId, uint32_t itemCount) {
 	bool limitedBySlots = (addedItemCount < retrievableCount) && !limitedByCapacity;
 
 	if (limitedByCapacity) {
-		sendMessageDialog("Not enough capacity. You could not retrieve all items.");
+		sendMessageDialog("Not enough capacity. You could not retrieve all items.", MessageDialog_t::Stash);
 	} else if (limitedBySlots) {
-		sendMessageDialog("Not enough space. You could not retrieve all items.");
+		sendMessageDialog("Not enough space. You could not retrieve all items.", MessageDialog_t::Stash);
 	}
 
 	return addedItemCount > 0 ? RETURNVALUE_NOERROR : RETURNVALUE_NOTENOUGHROOM;
@@ -12334,7 +12348,7 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 	sendForgingData();
 }
 
-void Player::forgeHistory(uint8_t page) const {
+void Player::forgeHistory(uint16_t page) const {
 	sendForgeHistory(page);
 }
 
@@ -12356,7 +12370,7 @@ void Player::sendForgeResult(ForgeAction_t actionType, uint16_t leftItemId, uint
 	}
 }
 
-void Player::sendForgeHistory(uint8_t page) const {
+void Player::sendForgeHistory(uint16_t page) const {
 	if (client) {
 		client->sendForgeHistory(page);
 	}
@@ -13163,9 +13177,9 @@ bool Player::canAutoWalk(const Position &toPosition, const std::function<void()>
 	return false;
 }
 
-void Player::sendMessageDialog(const std::string &message) const {
+void Player::sendMessageDialog(const std::string &message, MessageDialog_t window) const {
 	if (client) {
-		client->sendMessageDialog(message);
+		client->sendMessageDialog(message, window);
 	}
 }
 

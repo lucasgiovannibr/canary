@@ -4,6 +4,7 @@ local parsing = {}
 
 local useOfferConfigure = helpers.useOfferConfigure
 local isPaidOnAnswer = helpers.isPaidOnAnswer
+local isAskingForDialog = helpers.isAskingForDialog
 local sendOfferDescription = senders.sendOfferDescription
 local sendTransactionDetails = senders.sendTransactionDetails
 local openStore = senders.openStore
@@ -63,31 +64,17 @@ local function parseGetOfferDescription(playerId, msg)
 	sendOfferDescription(player, offerId, description or "")
 end
 
--- 0xE9 STOREEVENT, 15.40 (client.exe 140686700): u8 event, then by the type of the open dialog (0xE1 type):
--- 0: u32 only in the dialog of type 2; 1: string16; 2: u8; 3: u32 only in the dialog of type 6; other: nothing.
--- The type is the one of the pending purchase (GameStore.getPendingDialogType).
--- ASSUMED(15.40): what each event means (see GameStore.StoreEvents).
+-- 0xE9 STOREEVENT, 15.40 (client.exe 140686700): u8 event, then the value of GameStore.StoreEvents. The official
+-- server only counts them; nothing is kept here.
 local function parseStoreEvent(playerId, msg)
-	local player = Player(playerId)
-	local dialogType = player and GameStore.getPendingDialogType(player) or nil
+	local events = GameStore.StoreEvents
 	local eventType = msg:getByte()
-	local value
-	if eventType == 0 then
-		if dialogType == GameStore.PurchaseDataTypes.WORLD_TRANSFER then
-			value = msg:getU32()
-		end
-	elseif eventType == 1 then
-		value = msg:getString()
-	elseif eventType == 2 then
-		value = msg:getByte()
-	elseif eventType == 3 then
-		if dialogType == GameStore.PurchaseDataTypes.TEXT then
-			value = msg:getU32()
-		end
-	end
-
-	if player then
-		GameStore.concludeStoreEvent(player, eventType, value)
+	if eventType == events.OFFER_VIEWED or eventType == events.OPEN_TIME then
+		msg:getU32()
+	elseif eventType == events.TEXT then
+		msg:getString()
+	elseif eventType == events.SORT_ORDER then
+		msg:getByte()
 	end
 end
 
@@ -128,7 +115,7 @@ local function offerInParts(accountId, offerId, offerCreated)
 		table.insert(details.parts, {
 			time = Result.getNumber(resultId, "time"),
 			description = string.format("%d Tibia Coins sold", coins),
-			currency = 0,
+			currency = GameStore.TransactionCurrency.GOLD,
 			balance = gold,
 		})
 	until not Result.next(resultId)
@@ -176,13 +163,15 @@ local function parseGetTransactionDetails(playerId, msg)
 	sendTransactionDetails(playerId, transactionId, offerInParts(player:getAccountId(), offerId, offerCreated) or details)
 end
 
+-- 0xFB ends with the sort order (0 no change, 1 popularity, 2 name, 3 newest) and GameStore.DeepLinkSource
 local function parseRequestStoreOffersTail(oldProtocol, msg)
 	if oldProtocol then
-		return
+		return 0
 	end
 
+	local sortOrder = msg:getByte()
 	msg:getByte()
-	msg:getByte()
+	return sortOrder
 end
 
 local function onRecvbyte(player, msg, byte)
@@ -290,48 +279,32 @@ local function parseRequestStoreOffers(playerId, msg)
 		end
 	elseif actionType == GameStore.ActionType.OPEN_CATEGORY then
 		local stringParam = msg:getString()
-		if player:getClient().version >= 1525 then
-			msg:getString()
-		end
+		local filter = player:getClient().version >= 1525 and msg:getString() or ""
 		local category = GameStore.getCategoryByName(stringParam)
 		if category then
-			addPlayerEvent(sendShowStoreOffers, 50, playerId, category)
+			addPlayerEvent(sendShowStoreOffers, 50, playerId, category, nil, parseRequestStoreOffersTail(oldProtocol, msg), filter)
+			player:updateUIExhausted()
+			return
 		end
 	elseif actionType == GameStore.ActionType.OPEN_HOME then
 		sendHomePage(player:getId())
 		if category then
 			addPlayerEvent(sendShowStoreOffers, 50, playerId, "Home Offers")
 		end
-	elseif actionType == GameStore.ActionType.OPEN_PREMIUM_BOOST then
-		local subAction = msg:getByte()
-		local category
-
-		local premiumCategoryName = "Premium Time"
-		if configManager.getBoolean(configKeys.VIP_SYSTEM_ENABLED) then
-			premiumCategoryName = "VIP Shop"
-		end
-		if subAction == 0 then
-			category = GameStore.getCategoryByName(premiumCategoryName)
-		else
-			category = GameStore.getCategoryByName("Boosts")
+	elseif actionType == GameStore.ActionType.OPEN_CATEGORY_LINK then
+		local link = msg:getByte()
+		local categoryName = GameStore.CategoryLinks[link]
+		if link == 0 and configManager.getBoolean(configKeys.VIP_SYSTEM_ENABLED) then
+			categoryName = "VIP Shop"
 		end
 
+		local category = categoryName and GameStore.getCategoryByName(categoryName)
 		if category then
 			addPlayerEvent(sendShowStoreOffers, 50, playerId, category)
 		end
-	elseif actionType == GameStore.ActionType.OPEN_USEFUL_THINGS then
-		local subAction = msg:getByte()
-		local offerId = subAction
-		local category
-		if subAction >= GameStore.SubActions.BLESSING_TWIST and subAction <= GameStore.SubActions.BLESSING_ALL_PVP then
-			category = GameStore.getCategoryByName("Blessings")
-		else
-			category = GameStore.getCategoryByName("Useful Things")
-		end
-
-		if subAction == GameStore.SubActions.PREY_THIRDSLOT_REAL then
-			offerId = GameStore.SubActions.PREY_THIRDSLOT_REDIRECT
-		end
+	elseif actionType == GameStore.ActionType.OPEN_OFFER_LINK then
+		local offerId = GameStore.OfferLinks[msg:getByte()]
+		local category = offerId and GameStore.getCategoryByOffer(offerId)
 		if category then
 			addPlayerEvent(sendShowStoreOffers, 50, playerId, category, offerId)
 		end
@@ -378,12 +351,9 @@ local function parseBuyStoreOffer(playerId, msg)
 	local player = Player(playerId)
 	local id = msg:getU32()
 	local offer = GameStore.getOfferById(id)
-	-- 15.40: a byte between the id and the product type (assumed: 1 pays with Cosmetic Tokens)
-	local tokensFlag = player:getClient().version >= 1540 and msg:getByte() or nil
+	-- 15.40 (client.exe): u32 offer, bool pay with Cosmetic Tokens, u8 type (GameStore.PurchaseDataTypes; 0 plain)
+	local payWithTokens = player:getClient().version >= 1540 and msg:getByte() ~= 0
 	local productType = msg:getByte()
-	if tokensFlag ~= nil and tokensFlag ~= 0 then
-		productType = GameStore.CosmeticTokens.ProductType
-	end
 	local configuredString
 	local configuredByte
 	if not offer then
@@ -400,7 +370,10 @@ local function parseBuyStoreOffer(playerId, msg)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You are making many purchases simultaneously in a few moments.")
 		return false
 	end
-	playerKV:set(GameStore.Kv.purchaseCooldown, os.time() + 5)
+	-- the first packet of an offer with a dialog buys nothing: the answer comes right after it
+	if not isAskingForDialog(offer.type, productType) then
+		playerKV:set(GameStore.Kv.purchaseCooldown, os.time() + 5)
+	end
 
 	-- All guarding conditions under which the offer should not be processed must be included here
 	if
@@ -445,7 +418,6 @@ local function parseBuyStoreOffer(playerId, msg)
 	end
 
 	-- Check if offer can be honored
-	local payWithTokens = productType == GameStore.CosmeticTokens.ProductType
 	if payWithTokens then
 		local refusal = player:getCosmeticTokenRefusal(offer, offerPrice)
 		if refusal then
@@ -500,7 +472,7 @@ local function parseBuyStoreOffer(playerId, msg)
 			GameStore.processBundlePurchase(player, offer)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_NAMECHANGE then
 			local newName = configuredString or ""
-			GameStore.processNameChangePurchase(player, offer, productType, newName)
+			GameStore.processNameChangePurchase(player, offer, productType, newName, payWithTokens)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_SEXCHANGE then
 			GameStore.processSexChangePurchase(player)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST then
@@ -518,7 +490,7 @@ local function parseBuyStoreOffer(playerId, msg)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_HIRELING then
 			local hirelingName = configuredString or ""
 			local sex = configuredByte or 0
-			GameStore.processHirelingPurchase(player, offer, productType, hirelingName, sex)
+			GameStore.processHirelingPurchase(player, offer, productType, hirelingName, sex, payWithTokens)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_HIRELING_NAMECHANGE then
 			local hirelingName = configuredString or ""
 			GameStore.processHirelingChangeNamePurchase(player, offer, productType, hirelingName)
@@ -529,9 +501,9 @@ local function parseBuyStoreOffer(playerId, msg)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_HIRELING_OUTFIT then
 			GameStore.processHirelingOutfitPurchase(player, offer)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_WORLD_TRANSFER then
-			GameStore.processWorldTransferPurchase(player, offer)
+			GameStore.processWorldTransferPurchase(player, offer, productType, configuredString, payWithTokens)
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE then
-			GameStore.processMainCharacterChangePurchase(player, offer)
+			GameStore.processMainCharacterChangePurchase(player, offer, productType, configuredString, payWithTokens)
 		else
 			-- This should never happen by our convention, but just in case the guarding condition is messed up...
 			error({ code = 0, message = "This offer is unavailable [2]" })

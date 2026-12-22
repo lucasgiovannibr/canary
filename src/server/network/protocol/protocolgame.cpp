@@ -1376,8 +1376,7 @@ void ProtocolGame::onRecvFirstMessage(NetworkMessage &msg) {
 		password = sessionKey.substr(pos + 1);
 	}
 
-	if (!oldProtocol && operatingSystem == CLIENTOS_NEW_LINUX) {
-		// TODO: check what new info for linux is send
+	if (!oldProtocol && operatingSystem == CLIENTOS_CIPWATCH) {
 		msg.getString();
 		msg.getString();
 	}
@@ -2705,9 +2704,11 @@ void ProtocolGame::parseThrow(NetworkMessage &msg) {
 	uint8_t fromStackpos = msg.getByte();
 	Position toPos = msg.getPosition();
 	uint8_t count = msg.getByte();
+	// "Use Manual Sort Mode" on and a container that can be sorted as the target (client.exe 14038ab30)
+	const bool manualSort = msg.getByte(true) != 0;
 
 	if (toPos != fromPos) {
-		g_game().playerMoveThing(player->getID(), fromPos, itemId, fromStackpos, toPos, count);
+		g_game().playerMoveThing(player->getID(), fromPos, itemId, fromStackpos, toPos, count, manualSort);
 	}
 }
 
@@ -3174,15 +3175,23 @@ void ProtocolGame::parseHighscores(NetworkMessage &msg) {
 	uint8_t category = msg.getByte();
 	auto vocation = msg.get<uint32_t>();
 	uint16_t page = 1;
-	const std::string worldName = msg.getString();
-	msg.getByte(); // Game World Category
-	msg.getByte(); // ASSUMED(15.40): 15.40 (client.exe 140687dc0) writes 3 u8 after the world; meaning unknown
-	msg.getByte(); // BattlEye World Type
+	// 15.40 (client.exe 140687dc0): world, u8 n x u8 world type, s8 BattlEye
+	HighscoreSelection selection;
+	selection.world = msg.getString();
+	const uint8_t worldTypes = msg.getByte();
+	for (uint8_t i = 0; i < worldTypes; ++i) {
+		const uint8_t worldType = msg.getByte();
+		if (worldType <= PVP_WORLD_RETRO_HARDCORE && std::ranges::find(selection.worldTypes, worldType) == selection.worldTypes.end()) {
+			selection.worldTypes.emplace_back(worldType);
+		}
+	}
+	selection.battlEye = static_cast<int8_t>(msg.getByte());
+	selection.ownRank = type == HIGHSCORE_OURRANK;
 	if (type == HIGHSCORE_GETENTRIES) {
 		page = std::max<uint16_t>(1, msg.get<uint16_t>());
 	}
 	uint8_t entriesPerPage = std::min<uint8_t>(30, std::max<uint8_t>(5, msg.getByte()));
-	g_game().playerHighscores(player, type, category, vocation, worldName, page, entriesPerPage);
+	g_game().playerHighscores(player, type, category, vocation, selection, page, entriesPerPage);
 }
 
 void ProtocolGame::parseImbuementAction(NetworkMessage &msg) {
@@ -3389,12 +3398,12 @@ void ProtocolGame::parseSetClientOptions(NetworkMessage &msg) {
 	}
 
 	// 15.40 (client.exe 140688e60): u8 option id, bool value
-	// ASSUMED(15.40): option 0 is "Allow All to Inspect Me" (the only server option in the options pages). The client sends
-	// it at every login, so it only lives while the character is online
+	// Option 0 (ClientOptionSetMovement) is "Always turn towards the direction of movement". The client sends it at every
+	// login, so it only lives while the character is online
 	const auto option = msg.getByte(true);
 	const bool enabled = msg.getByte(true) != 0;
 	if (option == 0 && player) {
-		g_game().playerSetAllowAllInspect(player->getID(), enabled);
+		player->m_alwaysTurnToMove = enabled;
 	}
 }
 
@@ -3607,6 +3616,9 @@ void ProtocolGame::parseInspectPlayer(NetworkMessage &msg) {
 		if (player) {
 			g_game().playerInspectCharacter(player->getID(), targetId, action);
 		}
+	} else if ((action == 6 || action == 7) && player) {
+		// "Allow All to Inspect Me" on and off: no creature (client.exe 14071c4e0 and 14071c550)
+		g_game().playerSetAllowAllInspect(player->getID(), action == 6);
 	}
 }
 
@@ -3645,7 +3657,29 @@ void ProtocolGame::sendHighscoresNoData() {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer) {
+// Title of the value column of the Highscores (client.exe): 0 "Skill Level", 1 "Points", 2 "Score"
+static uint8_t getHighscoreValueType(uint8_t categoryId) {
+	switch (static_cast<HighscoreCategories_t>(categoryId)) {
+		case HighscoreCategories_t::FIST_FIGHTING:
+		case HighscoreCategories_t::CLUB_FIGHTING:
+		case HighscoreCategories_t::SWORD_FIGHTING:
+		case HighscoreCategories_t::AXE_FIGHTING:
+		case HighscoreCategories_t::DISTANCE_FIGHTING:
+		case HighscoreCategories_t::SHIELDING:
+		case HighscoreCategories_t::FISHING:
+		case HighscoreCategories_t::MAGIC_LEVEL:
+			return 0;
+		case HighscoreCategories_t::DROME:
+		case HighscoreCategories_t::BOUNTY_POINTS_EARNED:
+		case HighscoreCategories_t::WEEKLY_TASKS:
+		case HighscoreCategories_t::PHOSPHORUS_RECORD:
+			return 2;
+		default:
+			return 1;
+	}
+}
+
+void ProtocolGame::sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer, const HighscoreSelection &selection) {
 	if (oldProtocol) {
 		return;
 	}
@@ -3657,10 +3691,13 @@ void ProtocolGame::sendHighscores(const std::vector<HighscoreCharacter> &charact
 	msg.addByte(1); // Worlds
 	auto serverName = g_configManager().getString(SERVER_NAME);
 	msg.addString(serverName); // First World
-	msg.addString(serverName); // Selected World
+	msg.addString(selection.world.empty() ? selection.world : serverName); // Selected World, empty: all
 
-	msg.addByte(0); // Game World Category: 0xFF(-1) - Selected World
-	msg.addByte(0); // BattlEye World Type
+	msg.addByte(static_cast<uint8_t>(selection.worldTypes.size())); // Selected world types
+	for (const uint8_t worldType : selection.worldTypes) {
+		msg.addByte(worldType);
+	}
+	msg.addByte(static_cast<uint8_t>(selection.battlEye)); // Selected BattlEye, -1: any
 
 	auto vocationPosition = msg.getBufferPosition();
 	uint8_t vocations = 1;
@@ -3702,8 +3739,14 @@ void ProtocolGame::sendHighscores(const std::vector<HighscoreCharacter> &charact
 	msg.add<uint16_t>(page); // Current page
 	msg.add<uint16_t>(pages); // Pages
 
+	uint8_t selectedRow = 0xFF; // none
+	uint8_t row = 0;
 	msg.addByte(characters.size()); // Character Count
 	for (const HighscoreCharacter &character : characters) {
+		if (selection.ownRank && player->getGUID() == character.id) {
+			selectedRow = row;
+		}
+		++row;
 		msg.add<uint32_t>(character.rank); // Rank
 		msg.addString(character.name); // Character Name
 		msg.addString(character.loyaltyTitle); // Character Loyalty Title
@@ -3714,9 +3757,9 @@ void ProtocolGame::sendHighscores(const std::vector<HighscoreCharacter> &charact
 		msg.add<uint64_t>(character.points); // Points
 	}
 
-	msg.addByte(0xFF); // ??
-	msg.addByte(0); // ??
-	msg.addByte(1); // ??
+	msg.addByte(selectedRow); // Row of the own character, only when the own rank was asked
+	msg.addByte(0); // Loyalty Title column: no title is loaded here
+	msg.addByte(getHighscoreValueType(selectedCategory)); // Title of the value column
 	msg.add<uint32_t>(updateTimer); // Last Update
 	msg.setBufferPosition(vocationPosition);
 	msg.addByte(vocations);
@@ -4470,6 +4513,7 @@ void ProtocolGame::sendBestiaryCharms() {
 
 	auto finishedMonstersSet = g_iobestiary().getBestiaryStageTwo(player);
 	std::unordered_map<uint16_t, uint8_t> charmsAssigned;
+	std::unordered_map<uint16_t, uint8_t> assignedCategory;
 	for (charmRune_t charmRune : usedCharms) {
 		const auto &tmpCharm = g_iobestiary().getBestiaryCharm(charmRune);
 		if (!tmpCharm) {
@@ -4478,6 +4522,7 @@ void ProtocolGame::sendBestiaryCharms() {
 
 		uint16_t tmpRaceId = player->parseRacebyCharm(tmpCharm->id);
 		charmsAssigned[tmpRaceId]++;
+		assignedCategory[tmpRaceId] = static_cast<uint8_t>(tmpCharm->category);
 	}
 
 	for (const auto &[raceId, amount] : charmsAssigned) {
@@ -4486,12 +4531,18 @@ void ProtocolGame::sendBestiaryCharms() {
 		}
 	}
 
-	// 15.40 (client.exe 140665870): u16 n x {u16 race, bool, bool; second bool: u8}
+	// 15.40 (client.exe 1402c2750): u16 n x {u16 race, bool only for minor charms, bool has a charm; then u8 its category}
 	msg.add<uint16_t>(finishedMonstersSet.size());
 	for (uint16_t tmpRaceId : finishedMonstersSet) {
 		msg.add<uint16_t>(tmpRaceId);
-		msg.addByte(0x01); // ASSUMED(15.40): the race can take a charm
-		msg.addByte(0x00); // ASSUMED(15.40): second bool off, so no u8 follows
+		const auto &mType = g_monsters().getMonsterTypeByRaceId(tmpRaceId);
+		const bool isComplete = mType && player->getBestiaryKillCount(tmpRaceId) >= mType->info.bestiaryToUnlock;
+		msg.addByte(isComplete ? 0x00 : 0x01);
+		const auto category = assignedCategory.find(tmpRaceId);
+		msg.addByte(category != assignedCategory.end() ? 0x01 : 0x00);
+		if (category != assignedCategory.end()) {
+			msg.addByte(category->second);
+		}
 	}
 
 	writeToOutputBuffer(msg);
@@ -4685,6 +4736,30 @@ void ProtocolGame::parseSendResourceBalance(NetworkMessage &msg) {
 		value = std::min(value, static_cast<double>(std::numeric_limits<uint32_t>::max()));
 		sendResourceBalance(static_cast<Resource_t>(requestedResource), static_cast<uint64_t>(value));
 		return;
+	}
+
+	// The Forge and the Prey dialogs of the client send one request for each balance they show
+	switch (requestedResource) {
+		case RESOURCE_BANK:
+			sendResourceBalance(RESOURCE_BANK, player->getBankBalance());
+			return;
+		case RESOURCE_INVENTORY_MONEY:
+			sendResourceBalance(RESOURCE_INVENTORY_MONEY, player->getMoney());
+			return;
+		case RESOURCE_TASK_HUNTING:
+			sendResourceBalance(RESOURCE_TASK_HUNTING, player->getTaskHuntingPoints());
+			return;
+		case RESOURCE_FORGE_DUST:
+			sendResourceBalance(RESOURCE_FORGE_DUST, player->getForgeDusts());
+			return;
+		case RESOURCE_FORGE_SLIVER:
+			sendResourceBalance(RESOURCE_FORGE_SLIVER, player->getForgeSliversAndCores().first);
+			return;
+		case RESOURCE_FORGE_CORES:
+			sendResourceBalance(RESOURCE_FORGE_CORES, player->getForgeSliversAndCores().second);
+			return;
+		default:
+			break;
 	}
 
 	parseSendResourceBalance();
@@ -6477,7 +6552,12 @@ void ProtocolGame::sendBlessingWindow() {
 
 	const bool isRetro = !WorldRules::isTwistOfFateAvailable();
 
-	msg.addByte(isRetro ? 0x07 : 0x08);
+	msg.addByte(isRetro ? 0x08 : 0x09);
+	// Adventurer's Blessing (bit 1): no icon in the window, only the line of the death penalty
+	const bool hasAdventurer = player->getVocationId() > VOCATION_NONE && player->getLevel() < g_configManager().getNumber(ADVENTURERSBLESSING_LEVEL);
+	msg.add<uint16_t>(1);
+	msg.addByte(hasAdventurer ? 1 : 0);
+	msg.addByte(0);
 	for (auto blessing : magic_enum::enum_values<Blessings>()) {
 		if (isRetro && blessing == Blessings::TwistOfFate) {
 			continue;
@@ -6519,9 +6599,11 @@ void ProtocolGame::sendBlessingWindow() {
 	const auto &playerAmulet = player->getThing(CONST_SLOT_NECKLACE);
 	bool hasSkull = (playerSkull == Skulls_t::SKULL_RED || playerSkull == Skulls_t::SKULL_BLACK);
 	bool usingAol = (playerAmulet && playerAmulet->getItem()->getID() == ITEM_AMULETOFLOSS);
+	// Chance to lose the container in PvP and in PvE; the client shows a tenth of it for the items and reads 255 as
+	// "everything is lost" (client.exe 140660c70)
 	if (hasSkull) {
-		msg.addByte(100);
-		msg.addByte(100);
+		msg.addByte(255);
+		msg.addByte(255);
 	} else if (usingAol) {
 		msg.addByte(0);
 		msg.addByte(0);
@@ -7028,18 +7110,9 @@ void ProtocolGame::sendContainer(uint8_t cid, const std::shared_ptr<Container> &
 		msg.addByte(0x00);
 	}
 
-	// New container menu options
-	if (container->isMovable()) { // Pickupable/Moveable (?)
-		msg.addByte(1);
-	} else {
-		msg.addByte(0);
-	}
-
-	if (container->getHoldingPlayer()) { // Player holding the item (?)
-		msg.addByte(1);
-	} else {
-		msg.addByte(0);
-	}
+	// What the menu of the window offers (client.exe 14038c0e0): the sorting and "Move Contents to 'Obtain' Containers"
+	msg.addByte(container->canBeSorted(player) ? 1 : 0);
+	msg.addByte(container->getHoldingPlayer() ? 1 : 0);
 
 	writeToOutputBuffer(msg);
 }
@@ -7676,6 +7749,14 @@ void ProtocolGame::sendMarketBrowseOwnHistory(const HistoryMarketOfferList &buyO
 	writeToOutputBuffer(msg);
 }
 
+namespace {
+	// The client shows (level + 5) * 20, for a level from 0 to 225: 100 to 4600 dust
+	uint8_t getForgeDustLimitLevel(const std::shared_ptr<Player> &player) {
+		const auto limit = std::max<uint64_t>(100, player->getForgeDustLevel());
+		return static_cast<uint8_t>(std::min<uint64_t>(225, (limit - 100) / 20));
+	}
+} // namespace
+
 void ProtocolGame::sendForgingData() {
 	if (!player || oldProtocol) {
 		return;
@@ -7726,32 +7807,37 @@ void ProtocolGame::sendForgingData() {
 		msg.add<uint64_t>(price);
 	}
 
-	// (conversion) (left column top) Cost to make 1 bottom item - 20
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_COST_ONE_SLIVER)));
-	// (conversion) (left column bottom) How many items to make - 3
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_SLIVER_AMOUNT)));
-	// (conversion) (middle column top) Cost to make 1 - 50
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_CORE_COST)));
-	// (conversion) (right column top) Current stored dust limit minus this number = cost to increase stored dust limit - 75
-	msg.addByte(75);
-	// (conversion) (right column bottom) Starting stored dust limit
-	msg.add<uint16_t>(player->getForgeDustLevel());
-	// (conversion) (right column bottom) Max stored dust limit - 325
-	msg.add<uint16_t>(g_configManager().getNumber(FORGE_MAX_DUST));
-	// (normal fusion) dust cost - 100
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_FUSION_DUST_COST)));
-	// (convergence fusion) dust cost - 130
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_CONVERGENCE_FUSION_DUST_COST)));
-	// (normal transfer) dust cost - 100
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_TRANSFER_DUST_COST)));
-	// (convergence transfer) dust cost - 160
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_CONVERGENCE_TRANSFER_DUST_COST)));
-	// (fusion) Base success rate - 50
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_BASE_SUCCESS_RATE)));
-	// (fusion) Bonus success rate - 15
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_BONUS_SUCCESS_RATE)));
-	// (fusion) Tier loss chance after reduction - 50
-	msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_TIER_LOSS_REDUCTION)));
+	if (hasProtocolFeature(protocolProfile, ProtocolFeature::CurrentPayload)) {
+		// 15.40: only the level of the dust limit; the client holds the costs, the chances and the maximum
+		msg.addByte(getForgeDustLimitLevel(player));
+	} else {
+		// (conversion) (left column top) Cost to make 1 bottom item - 20
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_COST_ONE_SLIVER)));
+		// (conversion) (left column bottom) How many items to make - 3
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_SLIVER_AMOUNT)));
+		// (conversion) (middle column top) Cost to make 1 - 50
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_CORE_COST)));
+		// (conversion) (right column top) Current stored dust limit minus this number = cost to increase stored dust limit - 75
+		msg.addByte(75);
+		// (conversion) (right column bottom) Starting stored dust limit
+		msg.add<uint16_t>(player->getForgeDustLevel());
+		// (conversion) (right column bottom) Max stored dust limit - 325
+		msg.add<uint16_t>(g_configManager().getNumber(FORGE_MAX_DUST));
+		// (normal fusion) dust cost - 100
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_FUSION_DUST_COST)));
+		// (convergence fusion) dust cost - 130
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_CONVERGENCE_FUSION_DUST_COST)));
+		// (normal transfer) dust cost - 100
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_TRANSFER_DUST_COST)));
+		// (convergence transfer) dust cost - 160
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_CONVERGENCE_TRANSFER_DUST_COST)));
+		// (fusion) Base success rate - 50
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_BASE_SUCCESS_RATE)));
+		// (fusion) Bonus success rate - 15
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_BONUS_SUCCESS_RATE)));
+		// (fusion) Tier loss chance after reduction - 50
+		msg.addByte(static_cast<uint8_t>(g_configManager().getNumber(FORGE_TIER_LOSS_REDUCTION)));
+	}
 
 	// Update player resources
 	parseSendResourceBalance();
@@ -7809,7 +7895,7 @@ void ProtocolGame::sendOpenForge() {
 	}
 
 	// Checking size of map to send in the addByte (total fusion items count)
-	uint8_t fusionTotalItemsCount = 0;
+	uint16_t fusionTotalItemsCount = 0;
 	for (const auto &[itemId, tierAndCountMap] : fusionItemsMap) {
 		for (const auto &[itemTier, itemCount] : tierAndCountMap) {
 			if (itemCount >= 2) {
@@ -7981,7 +8067,11 @@ void ProtocolGame::sendOpenForge() {
 	msg.addByte(convergenceTransferCount);
 	msg.setBufferPosition(dustLevelPosition);
 
-	msg.add<uint16_t>(player->getForgeDustLevel()); // Player dust limit
+	if (hasProtocolFeature(protocolProfile, ProtocolFeature::CurrentPayload)) {
+		msg.addByte(getForgeDustLimitLevel(player));
+	} else {
+		msg.add<uint16_t>(player->getForgeDustLevel()); // Player dust limit
+	}
 	writeToOutputBuffer(msg);
 	// Update forging informations
 	sendForgingData();
@@ -8023,10 +8113,10 @@ void ProtocolGame::parseForgeBrowseHistory(NetworkMessage &msg) {
 		return;
 	}
 
-	uint8_t page = 0;
+	uint16_t page = 0; // the first page is 0
 	if (hasProtocolFeature(protocolProfile, ProtocolFeature::CurrentPayload)) {
-		msg.get<uint16_t>();
-		page = msg.getByte(true);
+		page = msg.get<uint16_t>();
+		msg.getByte(); // lines per page: the client always asks for the 9 that sendForgeHistory sends
 	} else {
 		page = msg.getByte(true);
 	}
@@ -8072,7 +8162,7 @@ void ProtocolGame::sendForgeResult(ForgeAction_t actionType, uint16_t leftItemId
 	sendOpenForge();
 }
 
-void ProtocolGame::sendForgeHistory(uint8_t page) {
+void ProtocolGame::sendForgeHistory(uint16_t page) {
 	static constexpr size_t entriesPerPage = 9;
 	const auto requestedPage = static_cast<size_t>(page) + 1;
 	const auto &historyVector = player->forgeHistory().get();
@@ -8117,7 +8207,7 @@ void ProtocolGame::sendForgeHistory(uint8_t page) {
 }
 
 void ProtocolGame::sendForgeError(const ReturnValue returnValue) {
-	sendMessageDialog(getReturnMessage(returnValue));
+	sendMessageDialog(getReturnMessage(returnValue), MessageDialog_t::Forge);
 	closeForgeWindow();
 }
 
@@ -8733,7 +8823,7 @@ void ProtocolGame::sendCancelTarget() {
 	msg.addByte(0xA3);
 	msg.add<uint32_t>(0x00);
 	if (isCurrentProtocolProfile(protocolProfile)) {
-		// 15.40 (client.exe): 0xA3 UPDATETARGET has a second u32 (+0x1c); ASSUMED(15.40): meaning unknown
+		// 15.40 (client.exe): u32 old target (0: whatever it is), u32 new target (0: none)
 		msg.add<uint32_t>(0x00);
 	}
 	writeToOutputBuffer(msg);
@@ -10975,10 +11065,10 @@ void ProtocolGame::openTibia1100ImbuementWindow(const std::shared_ptr<Item> &ite
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendMessageDialog(const std::string &message) {
+void ProtocolGame::sendMessageDialog(const std::string &message, MessageDialog_t window) {
 	NetworkMessage msg;
 	msg.addByte(0xED);
-	msg.addByte(0x14); // Unknown type
+	msg.addByte(static_cast<uint8_t>(window));
 	msg.addString(message);
 	writeToOutputBuffer(msg);
 }
@@ -11138,7 +11228,7 @@ void ProtocolGame::sendUpdateSupplyTracker(const std::shared_ptr<Item> &item) {
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount) {
+void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount, CombatType_t elementalType, int32_t elementalAmount) {
 	if (!player || oldProtocol) {
 		return;
 	}
@@ -11154,11 +11244,12 @@ void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount) {
 		msg.addByte(ANALYZER_HEAL);
 		msg.add<uint32_t>(amount);
 	} else {
-		// 15.40 (client.exe 1406646a0): type 1 = u32 value, u32 (+0x2c), u8 element
+		// 15.40 (client.exe 1406646a0): type 1 = u32 physical damage, u32 elemental damage, u8 element of the latter
+		const bool isPhysical = type == COMBAT_PHYSICALDAMAGE;
 		msg.addByte(ANALYZER_DAMAGE_DEALT);
-		msg.add<uint32_t>(amount);
-		msg.add<uint32_t>(0); // ASSUMED(15.40): meaning unknown
-		msg.addByte(clientElement);
+		msg.add<uint32_t>(isPhysical ? amount : 0);
+		msg.add<uint32_t>(isPhysical ? elementalAmount : amount);
+		msg.addByte(isPhysical && elementalAmount > 0 ? getCipbiaElement(elementalType) : clientElement);
 	}
 	writeToOutputBuffer(msg);
 }
@@ -12168,7 +12259,7 @@ void ProtocolGame::sendPodiumDetails(NetworkMessage &msg, const std::vector<uint
 		} else {
 			msg.addString(mType->name);
 		}
-		// visual: u16 looktype; 0 -> u16 item id (ASSUMED(15.40): the visual reader at vtable +0xb0 reads the item id)
+		// visual: u16 looktype; 0 -> u16 item id
 		msg.add<uint16_t>(monsterOutfit.lookType);
 		if (isLookType) {
 			msg.addByte(monsterOutfit.lookHead);
@@ -12217,9 +12308,9 @@ void ProtocolGame::sendMonsterPodiumWindow(const std::shared_ptr<Item> &podium, 
 		auto lookAddons = podium->getCustomAttribute("LookAddons");
 		msg.addByte(lookAddons ? static_cast<uint8_t>(lookAddons->getInteger()) : 0);
 	} else {
-		msg.add<uint16_t>(0); // item id of the look (ASSUMED(15.40): the visual reader at vtable +0xb0 reads it when looktype is 0)
+		msg.add<uint16_t>(0); // item id of the look
 	}
-	// ASSUMED(15.40): race id of the creature on the podium, the one the window opens with
+	// race id of the creature on the podium, the one the window opens with (client.exe 140387d40)
 	const auto podiumRaceId = podium->getCustomAttribute("PodiumMonsterRaceId");
 	msg.add<uint16_t>(podiumRaceId ? static_cast<uint16_t>(podiumRaceId->getInteger()) : 0);
 
@@ -12423,7 +12514,7 @@ void ProtocolGame::parseWheelGemAction(NetworkMessage &msg) {
 				break;
 			}
 			case WheelGemAction_t::ConfirmReshape: {
-				// ASSUMED(15.40): same payload as Reshape (gem index and mod slot), confirmed in the client.exe
+				// Same payload as Reshape: gem index and mod slot
 				const auto gemIndex = msg.get<uint16_t>();
 				const auto modSlot = msg.getByte(true);
 				player->wheel().confirmReshapeGem(gemIndex, modSlot);
@@ -12629,6 +12720,9 @@ void ProtocolGame::sendGameEvent(uint8_t type, uint16_t id, int32_t value, const
 	msg.addByte(0x75);
 	msg.addByte(type);
 	switch (type) {
+		case GAME_EVENT_SIMPLE:
+			msg.addByte(flag); // GameEventSimple_t
+			break;
 		case GAME_EVENT_TITLE:
 			msg.addString(text);
 			break;

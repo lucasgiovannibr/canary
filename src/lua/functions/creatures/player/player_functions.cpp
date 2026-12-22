@@ -72,7 +72,7 @@ namespace {
 	}
 
 	// player:sendGameEvent(type, ...): 0x75 info banner, 15.40 (client.exe 1406717b0). Arguments per type:
-	// 3 (title) name; 7 (bosstiary) raceId, stage; 8 (quest) name, completed (bool); 9 (cosmetic) lookType, name,
+	// 1 (simple) GAME_EVENT_SIMPLE_*; 3 (title) name; 7 (bosstiary) raceId, stage; 8 (quest) name, completed (bool); 9 (cosmetic) lookType, name,
 	// kind (0 outfit, 1 addon 1, 2 addon 2, 3 mount); 10 (proficiency) itemId, name; 11 (bounty task) id;
 	// 12 (weekly task) raceId; 13 (spell) spellId; 14 (leader monster) raceId, charmPoints; 15/16 (area) id.
 	/***
@@ -96,6 +96,9 @@ namespace {
 		std::string text;
 		uint8_t flag = 0;
 		switch (type) {
+			case GAME_EVENT_SIMPLE:
+				flag = Lua::getNumber<uint8_t>(L, 3);
+				break;
 			case GAME_EVENT_TITLE:
 				text = Lua::getString(L, 3);
 				break;

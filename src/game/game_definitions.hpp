@@ -120,6 +120,15 @@ enum class HighscoreCategories_t : uint8_t {
 	PHOSPHORUS_RECORD = 18,
 };
 
+// Window a message dialog (0xED) belongs to, 15.40 (client.exe)
+enum class MessageDialog_t : uint8_t {
+	Prey = 0x14,
+	Stash = 0x1E,
+	Forge = 0x32,
+	// not a dialog: the client shows its own warning under the capacity, at most once every two minutes
+	CapacityWarning = 0x46,
+};
+
 enum HighscoreType_t : uint8_t {
 	HIGHSCORE_GETENTRIES = 0,
 	HIGHSCORE_OURRANK = 1

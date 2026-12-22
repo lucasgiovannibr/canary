@@ -29,6 +29,8 @@ function helpers.useOfferConfigure(type)
 		[constants.OfferTypes.OFFER_TYPE_HIRELING] = constants.ConfigureOffers.SHOW_CONFIGURE,
 		-- OFFER_TYPE_HIRELING_NAMECHANGE is bought with "Buy": the name is asked afterwards by 0xDB (15.40)
 		[constants.OfferTypes.OFFER_TYPE_HIRELING_SEXCHANGE] = constants.ConfigureOffers.SHOW_CONFIGURE,
+		[constants.OfferTypes.OFFER_TYPE_WORLD_TRANSFER] = constants.ConfigureOffers.SHOW_CONFIGURE,
+		[constants.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE] = constants.ConfigureOffers.SHOW_CONFIGURE,
 	}
 
 	if not types[type] then
@@ -38,9 +40,20 @@ function helpers.useOfferConfigure(type)
 	return types[type]
 end
 
--- Offers paid only when the dialog opened by the purchase is answered (0xE9 or 0xEC), never by parseBuyStoreOffer
+-- Offers paid by their own function when the dialog of the purchase is answered (second 0xFC or 0xEC)
 function helpers.isPaidOnAnswer(type)
 	return type == constants.OfferTypes.OFFER_TYPE_WORLD_TRANSFER or type == constants.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE or type == constants.OfferTypes.OFFER_TYPE_HIRELING_NAMECHANGE
+end
+
+-- True while the buy packet only opens the dialog of the offer (0xE1): nothing is bought yet
+local dialogTypes = {
+	[constants.OfferTypes.OFFER_TYPE_NAMECHANGE] = 1,
+	[constants.OfferTypes.OFFER_TYPE_WORLD_TRANSFER] = 2,
+	[constants.OfferTypes.OFFER_TYPE_HIRELING] = 3,
+	[constants.OfferTypes.OFFER_TYPE_MAIN_CHARACTER_CHANGE] = 4,
+}
+function helpers.isAskingForDialog(offerType, productType)
+	return dialogTypes[offerType] ~= nil and dialogTypes[offerType] ~= productType
 end
 
 return helpers

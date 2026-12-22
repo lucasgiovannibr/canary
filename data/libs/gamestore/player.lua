@@ -323,14 +323,14 @@ local function getCosmeticTokenRefusal(self, offer, price)
 	return nil
 end
 
-local function makeCosmeticTokenTransaction(self, offer, price)
+local function makeCosmeticTokenTransaction(self, offer, price, desc)
 	local balance = self:getCosmeticTokens()
 	if balance < price then
 		return false
 	end
 
 	self:setCosmeticTokens(balance - price) -- also resends the balance
-	GameStore.insertHistory(self:getAccountId(), GameStore.HistoryTypes.HISTORY_TYPE_NONE, offer.name, price * -1, GameStore.CosmeticTokens.HistoryCoinType)
+	GameStore.insertHistory(self:getAccountId(), GameStore.HistoryTypes.HISTORY_TYPE_NONE, desc and offer.name .. " (" .. desc .. ")" or offer.name, price * -1, GameStore.CosmeticTokens.HistoryCoinType)
 	return true
 end
 

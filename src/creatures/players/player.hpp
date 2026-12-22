@@ -16,6 +16,7 @@
 #include "items/cylinder.hpp"
 #include "game/movement/position.hpp"
 #include "creatures/creatures_definitions.hpp"
+#include "game/game_definitions.hpp"
 #include "creatures/players/stash_definitions.hpp"
 
 // Player components are decoupled to reduce complexity. Keeping includes here aids in clarity and maintainability, but avoid including player.hpp in headers to prevent circular dependencies.
@@ -77,6 +78,7 @@ struct Group;
 struct Outfit_t;
 struct TextMessage;
 struct HighscoreCharacter;
+struct HighscoreSelection;
 
 enum class MonkData_t : uint8_t;
 enum class PlayerIcon : uint8_t;
@@ -1263,6 +1265,8 @@ public:
 	bool hasCharacterInfoAccess(uint32_t accountId) const;
 	std::unordered_map<uint32_t, CharacterInfoAccess> m_characterInfoAccess;
 	bool m_allowAllInspect = false;
+	// "Always turn towards the direction of movement" (0x2E), sent by the client at every login
+	bool m_alwaysTurnToMove = false;
 	std::unordered_set<uint32_t> m_inspectAllowed;
 	std::unordered_set<uint32_t> m_inspectRequests;
 	void sendCyclopediaCharacterBadges(const std::shared_ptr<Player> &target = nullptr) const;
@@ -1271,7 +1275,7 @@ public:
 	void sendCyclopediaCharacterDefenceStats(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player> &target = nullptr) const;
 	void sendHighscoresNoData() const;
-	void sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer) const;
+	void sendHighscores(const std::vector<HighscoreCharacter> &characters, uint8_t categoryId, uint32_t vocationId, uint16_t page, uint16_t pages, uint32_t updateTimer, const HighscoreSelection &selection) const;
 	void addAsyncOngoingTask(uint64_t flags);
 	bool hasAsyncOngoingTask(uint64_t flags) const;
 	void resetAsyncOngoingTask(uint64_t flags);
@@ -1393,7 +1397,9 @@ public:
 
 	void sendLootStats(const std::shared_ptr<Item> &item, uint8_t count);
 	void updateSupplyTracker(const std::shared_ptr<Item> &item);
-	void updateImpactTracker(CombatType_t type, int32_t amount) const;
+	// elementalType and elementalAmount: the elemental part of a physical hit
+	void updateImpactTracker(CombatType_t type, int32_t amount, CombatType_t elementalType = COMBAT_NONE, int32_t elementalAmount = 0) const;
+	void updateImpactTracker(const CombatDamage &damage) const;
 
 	void updateInputAnalyzer(CombatType_t type, int32_t amount, const std::string &target) const;
 
@@ -1431,7 +1437,7 @@ public:
 
 	bool canAutoWalk(const Position &toPosition, const std::function<void()> &function, uint32_t delay = 500);
 
-	void sendMessageDialog(const std::string &message) const;
+	void sendMessageDialog(const std::string &message, MessageDialog_t window = MessageDialog_t::Prey) const;
 
 	// Account
 	bool setAccount(uint32_t accountId);
@@ -1535,12 +1541,12 @@ public:
 	void forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemid, uint8_t tier, uint16_t secondItemId, bool success, bool reduceTierLoss, bool convergence, uint8_t bonus, uint8_t coreCount);
 	void forgeTransferItemTier(ForgeAction_t actionType, uint16_t donorItemId, uint8_t tier, uint16_t receiveItemId, bool convergence);
 	void forgeResourceConversion(ForgeAction_t actionType);
-	void forgeHistory(uint8_t page) const;
+	void forgeHistory(uint16_t page) const;
 
 	void sendOpenForge() const;
 	void sendForgeError(ReturnValue returnValue) const;
 	void sendForgeResult(ForgeAction_t actionType, uint16_t leftItemId, uint8_t leftTier, uint16_t rightItemId, uint8_t rightTier, bool success, uint8_t bonus, uint8_t coreCount, bool convergence) const;
-	void sendForgeHistory(uint8_t page) const;
+	void sendForgeHistory(uint16_t page) const;
 	void closeForgeWindow() const;
 
 	void setForgeDusts(uint64_t amount);

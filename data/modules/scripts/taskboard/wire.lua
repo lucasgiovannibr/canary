@@ -54,6 +54,17 @@ return function(api)
 		sendTaskFinished(player, api.clientEvent.weeklyTaskSpecificCreatureFinished, raceId)
 	end
 
+	function wire.sendWeeklyTaskAnyCreatureFinished(player)
+		if not api.supportsOfficialTaskboard(player) then
+			return
+		end
+		local msg = NetworkMessage()
+		msg:addByte(api.packet.serverClientEvent)
+		msg:addByte(api.clientEvent.simple)
+		msg:addByte(api.simpleEvent.weeklyTaskAnyCreatureFinished)
+		msg:sendToPlayer(player)
+	end
+
 	local function sendHeader(msg, window)
 		msg:addByte(api.packet.serverTaskboard)
 		msg:addByte(window)
@@ -135,9 +146,8 @@ return function(api)
 			msg:addU32(api.clampU32(task.experience))
 			local marker = task.marker
 			if official1540 then
-				-- 15.40 record: u8, u16, u16, u32, u32, u16, u16, u8, u8, bool, u16, bool, bool, u16. Meaning taken from the official client model:
-				-- second u32 = Elite experience, then bounty points, kills, state, marker, Elite flag, its Elite Bounty Points,
-				-- isEscalated, isBestiaryCompleted, dust (u16, premium only)
+				-- 15.40 (client.exe 140594a70 and 1405c2ba0): u32 Elite experience, u16 bounty points, u16 kills, u8 state,
+				-- u8 marker, bool Elite, u16 dust (premium only), bool escalated, bool Bestiary completed, u16 Elite Bounty Points
 				local elitePoints = task.elite and task.elitePoints or 0
 				-- second u32 = experience of the Elite task (the first one stays the normal reward)
 				msg:addU32(api.clampU32(task.elite and task.experience or 0))
@@ -146,10 +156,10 @@ return function(api)
 				msg:addByte(api.clampByte(task.state))
 				msg:addByte(api.clampByte(marker))
 				msg:addByte(task.elite and 1 or 0)
+				msg:addU16(api.clampU16(premium and elitePoints or 0))
+				msg:addByte(task.escalated and 1 or 0)
+				msg:addByte(player:isMonsterBestiaryUnlocked(task.raceId) and 1 or 0)
 				msg:addU16(api.clampU16(elitePoints))
-				msg:addByte(0) -- isEscalated
-				msg:addByte(0) -- isBestiaryCompleted
-				msg:addU16(api.clampU16(premium and elitePoints or 0)) -- dust, premium only
 			else
 				msg:addByte(api.clampByte(task.bountyPoints))
 				msg:addU16(api.clampU16(task.current))
@@ -215,8 +225,8 @@ return function(api)
 			msg:addU16(api.clampU16(task.required))
 			msg:addU16(api.clampU16(task.current))
 			if api.supportsTaskboard1540(player) then
-				-- 15.40: a bool after each kill task (assumed: the task is completed)
-				msg:addByte((task.current or 0) >= (task.required or 0) and 1 or 0)
+				-- 15.40 (client.exe 1405c4af0): the Bestiary entry of the creature is completed
+				msg:addByte(player:isMonsterBestiaryUnlocked(task.raceId) and 1 or 0)
 			end
 		end
 
@@ -296,8 +306,9 @@ return function(api)
 		end
 		msg:addByte(wheelState)
 		if official1540 then
-			-- 15.40: 5 Elite Promotion Points (u16), 6 weekly Talisman and 7 Reroll Token limit (no extra field), each with the
-			-- price (u32) and the state (u8); the guess for 5, 6 and 7 comes from the analysis of the packet
+			-- 15.40 (client.exe 140594a70): 5 Elite Promotion Points (u16), 6 weekly Talisman and 7 Reroll Token limit (no extra
+			-- field), each with the price (u32) and the state (u8). The u16 is the number of the point on sale, or of the last
+			-- one when all are bought
 			local elite = api.rules.getEliteOffers(state)
 			local points = state.general.elitePoints or 0
 			local function eliteState(offer)
@@ -307,7 +318,7 @@ return function(api)
 				return points < offer.price and api.offerState.notEnoughPoints or api.offerState.available
 			end
 			msg:addByte(5)
-			msg:addU16(math.min((state.eliteWheel.multiplier or 1), elite.promotion.limit + 1))
+			msg:addU16(math.min((state.eliteWheel.multiplier or 1), elite.promotion.limit))
 			msg:addU32(elite.promotion.price)
 			msg:addByte(eliteState(elite.promotion))
 			msg:addByte(6)

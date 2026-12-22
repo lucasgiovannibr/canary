@@ -292,6 +292,12 @@ void Creature::onCreatureWalk() {
 				if (ret != RETURNVALUE_NOERROR) {
 					if (const auto &player = getPlayer()) {
 						player->sendCancelMessage(ret);
+						if (player->m_alwaysTurnToMove && !hasCondition(CONDITION_ROOTED) && !hasCondition(CONDITION_FEARED)) {
+							// a diagonal step looks to its side, as the steps that are made
+							const bool diagonal = (dir & DIRECTION_DIAGONAL_MASK) != 0;
+							const bool west = dir == DIRECTION_NORTHWEST || dir == DIRECTION_SOUTHWEST;
+							g_game().internalCreatureTurn(player, !diagonal ? dir : (west ? DIRECTION_WEST : DIRECTION_EAST));
+						}
 						player->sendCancelWalk();
 					}
 
