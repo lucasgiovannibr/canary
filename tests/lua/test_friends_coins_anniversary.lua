@@ -143,6 +143,10 @@ test("inspection by friend group", function()
 		getAccountId = function()
 			return 7
 		end,
+		-- nobody has a character of this account in a list
+		hasCharacterInfoAccess = function()
+			return false
+		end,
 		setInspectFriends = function(_, everyone, accounts)
 			received = { everyone = everyone, accounts = table.concat(accounts, ",") }
 		end,
@@ -201,7 +205,7 @@ test("coins sold in parts: one answer with all the sales", function()
 			sent = details
 		end,
 	}
-	GameStore = { RecivedPackets = { C_GetTransactionDetails = 0xC9 }, StoreErrors = {}, PurchaseDataTypes = {} }
+	GameStore = { RecivedPackets = { C_GetTransactionDetails = 0xC9 }, StoreErrors = {}, PurchaseDataTypes = {}, TransactionCurrency = { TIBIA_COINS = 0, GOLD = 1 } }
 	Player = function()
 		return {
 			getAccountId = function()

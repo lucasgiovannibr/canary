@@ -86,6 +86,8 @@ namespace {
 	constexpr size_t SHAPED_MAX_PER_WEAPON = 2;
 	constexpr uint64_t SHAPED_SHAPE_COST[SHAPED_MAX_PER_WEAPON] = { 250, 1000 }; // first and second modification
 	constexpr uint64_t SHAPED_RESHAPE_COST = 250;
+	// ASSUMED(15.40): the "small chance" of a higher rank in Reshape has no published value
+	constexpr int32_t SHAPED_HIGHER_RANK_CHANCE = 5;
 	// cost of going from the current rank (index) to the next one
 	constexpr uint64_t SHAPED_REFINE_COST[SHAPED_MAX_RANK] = { 125, 200, 275, 350, 425, 500, 575, 650, 725, 800 };
 	// ASSUMED(15.40): the orb is an item in the inventory (appearances.dat: "lunar ascension orb")
@@ -2083,7 +2085,7 @@ WeaponProficiency::ShapeResult WeaponProficiency::shapePerk(uint16_t weaponId, u
 		return ShapeResult::Failed;
 	}
 
-	// ASSUMED(15.40): the first option is drawn by the server at rank 0 (Reshape offers a choice afterwards)
+	// the first option is drawn at the lowest rank (Reshape offers a choice afterwards)
 	const auto option = candidates[static_cast<size_t>(uniform_random(0, static_cast<int32_t>(candidates.size()) - 1))];
 	data.shaped.push_back({ level, index, option, 0 });
 	reapplyAfterShaping(weaponId);
@@ -2160,11 +2162,12 @@ WeaponProficiency::ShapeResult WeaponProficiency::reshapePerk(uint16_t weaponId,
 		return ShapeResult::Failed;
 	}
 
-	// 3 distinct options, each with the same rank as the current perk (official text of the Reshape dialog)
-	const auto rank = entry->rank;
+	// 3 distinct options with the rank of the current perk; each has a small chance of coming one rank higher
+	const auto currentRank = entry->rank;
 	for (uint8_t i = 0; i < SHAPED_OFFERS; ++i) {
 		const auto pick = static_cast<size_t>(uniform_random(0, static_cast<int32_t>(candidates.size()) - 1));
-		offers.push_back({ candidates[pick], rank });
+		const bool higherRank = currentRank < SHAPED_MAX_RANK && uniform_random(1, 100) <= SHAPED_HIGHER_RANK_CHANCE;
+		offers.push_back({ candidates[pick], static_cast<uint8_t>(currentRank + (higherRank ? 1 : 0)) });
 		candidates.erase(candidates.begin() + static_cast<std::ptrdiff_t>(pick));
 	}
 	m_reshapeOffers[std::make_tuple(weaponId, level, index)] = offers;

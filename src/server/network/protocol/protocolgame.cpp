@@ -6366,14 +6366,15 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats(const std::shared_ptr<Player
 	writeToOutputBuffer(msg);
 }
 
-void ProtocolGame::sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption) {
+void ProtocolGame::sendReLoginWindow(DeathWindow_t type, uint8_t unfairFightReduction, bool canUseDeathRedemption) {
 	NetworkMessage msg;
 	msg.addByte(0x28);
 
 	if (version >= 1055) {
-		msg.addByte(0x00);
+		msg.addByte(enumToValue(type));
 	}
-	if (version >= 862) {
+	// the reduction only follows the regular death
+	if (version >= 862 && (version < 1055 || type == DeathWindow_t::Regular)) {
 		msg.addByte(unfairFightReduction);
 	}
 	if (!oldProtocol && version >= 1121) {
@@ -6554,7 +6555,7 @@ void ProtocolGame::sendBlessingWindow() {
 
 	msg.addByte(isRetro ? 0x08 : 0x09);
 	// Adventurer's Blessing (bit 1): no icon in the window, only the line of the death penalty
-	const bool hasAdventurer = player->getVocationId() > VOCATION_NONE && player->getLevel() < g_configManager().getNumber(ADVENTURERSBLESSING_LEVEL);
+	const bool hasAdventurer = player->hasAdventurersBlessing();
 	msg.add<uint16_t>(1);
 	msg.addByte(hasAdventurer ? 1 : 0);
 	msg.addByte(0);
@@ -6615,7 +6616,14 @@ void ProtocolGame::sendBlessingWindow() {
 	msg.addByte(hasSkull);
 	msg.addByte(usingAol);
 
-	msg.addByte(0x00);
+	// History, newest first: u32 time, u8 type, string
+	const auto history = player->getBlessingHistory();
+	msg.addByte(static_cast<uint8_t>(history.size()));
+	for (const auto &entry : history) {
+		msg.add<uint32_t>(entry.time);
+		msg.addByte(entry.type);
+		msg.addString(entry.text);
+	}
 
 	writeToOutputBuffer(msg);
 }
@@ -6642,7 +6650,7 @@ void ProtocolGame::sendBlessStatus() {
 	if (oldProtocol) {
 		msg.add<uint16_t>(blessCount >= 5 ? 0x01 : 0x00);
 	} else {
-		bool glow = player->getVocationId() > VOCATION_NONE && ((g_configManager().getBoolean(INVENTORY_GLOW) && blessCount >= 5) || player->getLevel() < g_configManager().getNumber(ADVENTURERSBLESSING_LEVEL));
+		bool glow = player->getVocationId() > VOCATION_NONE && ((g_configManager().getBoolean(INVENTORY_GLOW) && blessCount >= 5) || player->hasAdventurersBlessing());
 		msg.add<uint16_t>(glow ? 1 : 0); // Show up the glowing effect in items if you have all blesses or adventurer's blessing
 		msg.addByte((blessCount >= 7) ? 3 : ((blessCount >= 5) ? 2 : 1)); // 1 = Disabled | 2 = normal | 3 = green
 	}

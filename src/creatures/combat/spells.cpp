@@ -1377,7 +1377,12 @@ bool InstantSpell::canThrowSpell(const std::shared_ptr<Creature> &creature, cons
 
 	const Position &fromPos = creature->getPosition();
 	const Position &toPos = target->getPosition();
-	if (fromPos.z != toPos.z || (range == -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck)) || (range != -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck, range, range))) {
+	// the chain mods of the Wheel of Destiny also increase the cast range of the spell
+	int32_t castRange = range;
+	if (const auto &player = creature->getPlayer(); player && range > 0) {
+		castRange += player->wheel().getSpellAdditionalRange(getName());
+	}
+	if (fromPos.z != toPos.z || (range == -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck)) || (range != -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck, castRange, castRange))) {
 		return false;
 	}
 	return true;

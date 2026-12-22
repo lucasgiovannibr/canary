@@ -4,7 +4,7 @@
 -- uses it; "wild" Echoes come with the time, others are left by killed creatures (no limit per subarea). Both are
 -- limited to common and uncommon creatures of the Bestiary, neither summons nor raid monsters, and never appear in boss
 -- rooms; the wild ones also not where there are no fiendish creatures nor in very small subareas; no Echo is left by the
--- creatures killed in Rookgaard. The creatures of the raid give loot, experience and Bestiary kills as usual and vanish
+-- creatures killed in Rookgaard or Newhaven. The creatures of the raid give loot, experience and Bestiary kills as usual and vanish
 -- after 10 minutes. An Echo Warden comes with 4 creatures, makes the creatures near it 20% stronger, gives extra
 -- experience, 50 dust, one Basic Imbuement Scroll, one Proficiency Catalyst and, the first time per creature, Charm
 -- Points. The numbers that CipSoft has not published are in config.lua (echoRaids*), marked there as not public.
@@ -82,10 +82,11 @@ function EchoRaids.isBossRoom(position)
 	return false
 end
 
-function EchoRaids.isRookgaard(position)
+-- the beginner islands do not have echo raids
+function EchoRaids.isBeginnerIsland(position)
 	local subarea = CyclopediaMapAreas.subareas[CyclopediaMap.subareaAt(position) or 0]
 	local area = subarea and CyclopediaMapAreas.areas[subarea.parent]
-	return subarea ~= nil and (subarea.name == "Rookgaard" or (area ~= nil and area.name == "Rookgaard"))
+	return subarea ~= nil and (subarea.name == "Rookgaard" or subarea.name == "Newhaven" or (area ~= nil and area.name == "Rookgaard"))
 end
 
 function EchoRaids.isWalkable(position)
@@ -276,7 +277,7 @@ function EchoRaids.canLeaveEcho(monster)
 		return false
 	end
 	local position = monster:getPosition()
-	return EchoRaids.isValidRace(monster:getType()) and EchoRaids.isWalkable(position) and not EchoRaids.getEcho(position) and not EchoRaids.isBossRoom(position) and not EchoRaids.isRookgaard(position)
+	return EchoRaids.isValidRace(monster:getType()) and EchoRaids.isWalkable(position) and not EchoRaids.getEcho(position) and not EchoRaids.isBossRoom(position) and not EchoRaids.isBeginnerIsland(position)
 end
 
 function EchoRaids.onMonsterKilled(monster)

@@ -226,10 +226,10 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Knight_IntenseWoundCleansing_HealingIncrease,
 	Knight_ChivalrousChallenge_Effects,
 
-	Paladin_EtherealBarrage_DamageIncrease,
-	Paladin_EtherealBarrage_CriticalExtraDamage,
 	Paladin_DivineBarrage_DamageIncrease,
 	Paladin_DivineBarrage_CriticalExtraDamage,
+	Paladin_EtherealBarrage_DamageIncrease,
+	Paladin_EtherealBarrage_CriticalExtraDamage,
 
 	Sorcerer_DeathEcho_DamageIncrease,
 	Sorcerer_DeathEcho_CriticalExtraDamage,

@@ -666,7 +666,7 @@ Game::Game() {
 		Title(56, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::RARITY_ARCHFOE), "Boss Destroyer", "", "Unlocked 10 or more Archfoe bosses.", 10, true),
 		Title(57, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::RARITY_NEMESIS), "Boss Devastator", "", "Unlocked 10 or more Nemesis bosses.", 10, true),
 		Title(58, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::RARITY_ARCHFOE), "Boss Eraser", "", "Unlocked all Archfoe bosses.", 0, false),
-		Title(59, BOSSTIARY, 0, "Boss Executioner", "", "Unlocked all bosses.", 0, false),
+		Title(59, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::BOSS_INVALID), "Boss Executioner", "", "Unlocked all bosses.", 0, false),
 		Title(60, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::RARITY_BANE), "Boss Hunter", "", "Unlocked 10 or more Bane bosses.", 10, true),
 		Title(61, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::RARITY_NEMESIS), "Boss Obliterator", "", "Unlocked 40 or more Nemesis bosses.", 40, true),
 		Title(62, BOSSTIARY, static_cast<uint16_t>(BosstiaryRarity_t::RARITY_BANE), "Boss Slayer", "", "Unlocked all Bane bosses.", 0, false),
@@ -747,6 +747,8 @@ Game::Game() {
 		HighscoreCategory("Shielding", static_cast<uint8_t>(HighscoreCategories_t::SHIELDING)),
 		HighscoreCategory("Fishing", static_cast<uint8_t>(HighscoreCategories_t::FISHING)),
 		HighscoreCategory("Magic Level", static_cast<uint8_t>(HighscoreCategories_t::MAGIC_LEVEL)),
+		HighscoreCategory("Boss Points", static_cast<uint8_t>(HighscoreCategories_t::BOSS_POINTS)),
+		HighscoreCategory("Goshnar's Taint", static_cast<uint8_t>(HighscoreCategories_t::GOSHNAR)),
 		HighscoreCategory("Bounty Points earned", static_cast<uint8_t>(HighscoreCategories_t::BOUNTY_POINTS_EARNED)),
 		HighscoreCategory("Weekly Tasks completed", static_cast<uint8_t>(HighscoreCategories_t::WEEKLY_TASKS)),
 		HighscoreCategory("Drome Score", static_cast<uint8_t>(HighscoreCategories_t::DROME)),
@@ -8464,13 +8466,52 @@ float Game::pvpLevelDifferenceDamageMultiplier(const std::shared_ptr<Player> &at
 
 // Wheel of destiny combat helpers
 namespace {
-	// The player is in a party that has a Monk with Guiding Presence (the Monk himself does not get the passive bonuses)
-	bool partyHasGuidingPresence(const std::shared_ptr<Player> &player) {
-		if (!player || player->getPlayerVocationEnum() == VOCATION_MONK_CIP) {
-			return false;
+	bool isNearbyPartyMember(const std::shared_ptr<Player> &player, const std::shared_ptr<Player> &member) {
+		return member && member != player && !member->isRemoved() && Position::areInRange<MAP_MAX_CLIENT_VIEW_PORT_X, MAP_MAX_CLIENT_VIEW_PORT_Y, 0>(player->getPosition(), member->getPosition());
+	}
+
+	// Guiding Presence only works while the Monk has the battle sign
+	bool hasActiveGuidingPresence(const std::shared_ptr<Player> &monk) {
+		return monk->wheel().getInstant(WheelInstant_t::GUIDING_PRESENCE) && monk->hasCondition(CONDITION_INFIGHT);
+	}
+
+	// The Virtue of a Monk gives a bonus to the nearby party members, one for each vocation, and Guiding Presence makes it
+	// 33% higher. The Monk gets the bonus of every vocation present in the nearby party, but only while serene.
+	// Returns the percentage of the bonus of the given vocation for this player.
+	double getMonkPartyBonus(const std::shared_ptr<Player> &player, Vocation_t vocation, double virtueBonus, double guidingBonus) {
+		if (!player) {
+			return 0;
 		}
 		const auto &party = player->getParty();
-		return party && party->getMantraHolder() != nullptr;
+		if (!party) {
+			return 0;
+		}
+
+		if (player->getPlayerVocationEnum() == VOCATION_MONK_CIP) {
+			if (player->getVirtue() == Virtue_t::None || !player->hasCondition(CONDITION_SERENE)) {
+				return 0;
+			}
+			const auto members = party->getPlayers();
+			const bool vocationPresent = std::ranges::any_of(members, [&player, vocation](const std::shared_ptr<Player> &member) {
+				return isNearbyPartyMember(player, member) && member->getPlayerVocationEnum() == vocation;
+			});
+			if (!vocationPresent) {
+				return 0;
+			}
+			return hasActiveGuidingPresence(player) ? guidingBonus : virtueBonus;
+		}
+
+		if (player->getPlayerVocationEnum() != vocation) {
+			return 0;
+		}
+		double bonus = 0;
+		for (const auto &member : party->getPlayers()) {
+			if (!isNearbyPartyMember(player, member) || member->getPlayerVocationEnum() != VOCATION_MONK_CIP || member->getVirtue() == Virtue_t::None) {
+				continue;
+			}
+			bonus = std::max(bonus, hasActiveGuidingPresence(member) ? guidingBonus : virtueBonus);
+		}
+		return bonus;
 	}
 }
 
@@ -8491,12 +8532,12 @@ void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_pt
 			combatChangeHealth(attackerPlayer, attackerPlayer, tmpDamage);
 		}
 
-		// Guiding Presence: Druids heal 16% more with spells and runes
-		if (attackerPlayer->getPlayerVocationEnum() == VOCATION_DRUID_CIP && (!damage.instantSpellName.empty() || !damage.runeSpellName.empty()) && partyHasGuidingPresence(attackerPlayer)) {
-			damage.primary.value += (damage.primary.value * 16) / 100.;
+		// Virtues of the Monk: Druids heal 12% more with spells and runes (16% with Guiding Presence)
+		if (!damage.instantSpellName.empty() || !damage.runeSpellName.empty()) {
+			damage.primary.value += damage.primary.value * getMonkPartyBonus(attackerPlayer, VOCATION_DRUID_CIP, 12, 16) / 100.;
 		}
 
-		// Sanctuary (official planner 15.40): +10% damage and healing when hitting adjacent targets (ASSUMED(15.40): not on yourself)
+		// Sanctuary (official planner 15.40): +10% damage and healing when hitting adjacent targets (healing: only allies, not yourself)
 		if (attackerPlayer->wheel().getInstant(WheelInstant_t::SANCTUARY) && target && target != attackerPlayer && (Position::getDistanceX(attackerPlayer->getPosition(), target->getPosition()) <= 1 && Position::getDistanceY(attackerPlayer->getPosition(), target->getPosition()) <= 1 && attackerPlayer->getPosition().z == target->getPosition().z)) {
 			damage.primary.value += (damage.primary.value * 10) / 100.;
 		}
@@ -8508,7 +8549,7 @@ void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_pt
 			}
 		}
 
-		// Blessing of the Grove (official planner 15.40): healing spells can achieve critical hits (ASSUMED(15.40): the critical chance and damage of the player)
+		// Blessing of the Grove (official planner 15.40): healing spells can achieve critical hits, with the critical chance and the critical extra damage of the player
 		if (!damage.instantSpellName.empty() && attackerPlayer->wheel().getInstant("Blessing of the Grove")) {
 			const int32_t critChance = attackerPlayer->getSkillLevel(SKILL_CRITICAL_HIT_CHANCE) + attackerPlayer->getBaseCritical().chance * 10000;
 			if (critChance > 0 && uniform_random(1, 10000) <= critChance) {
@@ -8798,23 +8839,23 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			g_events().eventCreatureOnDrainHealth(target, attacker, damage.primary.type, damage.primary.value, damage.secondary.type, damage.secondary.value, message.primary.color, message.secondary.color);
 			g_callbacks().executeCallback(EventCallback_t::creatureOnDrainHealth, target, attacker, std::ref(damage.primary.type), std::ref(damage.primary.value), std::ref(damage.secondary.type), std::ref(damage.secondary.value), std::ref(message.primary.color), std::ref(message.secondary.color));
 		}
-		// Guiding Presence (TibiaWiki 2026-09-02, ASSUMED(15.40): values as listed, for any member of the party of the Monk): Knights take 4% less damage,
-		// Paladins deal 8% more with basic attacks, Sorcerers deal 8% more with spells and runes
+		// Virtues of the Monk (the second value is the one with Guiding Presence): Knights take 3/4% less damage, Paladins deal
+		// 6/8% more with automatic attacks, Sorcerers deal 6/8% more with spells and runes
 		if (damage.origin != ORIGIN_NONE && damage.primary.type != COMBAT_HEALING) {
-			double guidingFactor = 1.0;
-			if (targetPlayer && targetPlayer->getPlayerVocationEnum() == VOCATION_KNIGHT_CIP && partyHasGuidingPresence(targetPlayer)) {
-				guidingFactor *= 0.96;
+			double partyFactor = 1.0;
+			if (targetPlayer) {
+				partyFactor *= 1.0 - getMonkPartyBonus(targetPlayer, VOCATION_KNIGHT_CIP, 3, 4) / 100.;
 			}
-			if (attackerPlayer && partyHasGuidingPresence(attackerPlayer)) {
-				if (attackerPlayer->getPlayerVocationEnum() == VOCATION_PALADIN_CIP && (damage.origin == ORIGIN_MELEE || damage.origin == ORIGIN_RANGED)) {
-					guidingFactor *= 1.08;
-				} else if (attackerPlayer->getPlayerVocationEnum() == VOCATION_SORCERER_CIP && damage.origin == ORIGIN_SPELL) {
-					guidingFactor *= 1.08;
+			if (attackerPlayer) {
+				if (damage.origin == ORIGIN_MELEE || damage.origin == ORIGIN_RANGED || damage.origin == ORIGIN_FIST) {
+					partyFactor *= 1.0 + getMonkPartyBonus(attackerPlayer, VOCATION_PALADIN_CIP, 6, 8) / 100.;
+				} else if (damage.origin == ORIGIN_SPELL) {
+					partyFactor *= 1.0 + getMonkPartyBonus(attackerPlayer, VOCATION_SORCERER_CIP, 6, 8) / 100.;
 				}
 			}
-			if (guidingFactor != 1.0) {
-				damage.primary.value *= guidingFactor;
-				damage.secondary.value *= guidingFactor;
+			if (partyFactor != 1.0) {
+				damage.primary.value *= partyFactor;
+				damage.secondary.value *= partyFactor;
 			}
 		}
 		if (damage.origin != ORIGIN_NONE && attacker && damage.primary.type != COMBAT_HEALING) {
@@ -10679,6 +10720,9 @@ std::string Game::getSkillNameById(uint8_t &skill) {
 		// Tibiadrome: soma dos drome levels ja alcancados (data/libs/systems/tibiadrome.lua).
 		case HighscoreCategories_t::DROME:
 			return "drome_score";
+		// 1 point for each aspect of Goshnar and 10 for Goshnar's Megalomania (data/libs/systems/title_rules.lua).
+		case HighscoreCategories_t::GOSHNAR:
+			return "goshnar_taint";
 		default:
 			skill = static_cast<uint8_t>(HighscoreCategories_t::EXPERIENCE);
 			return "experience";

@@ -81,6 +81,10 @@ function Party:onShareExperience(exp, bonusAllowed)
 		if ColoursOfMagic and ColoursOfMagic.isWinner("orange") then
 			multiplier = multiplier + ColoursOfMagic.config.partyBonus
 		end
+		-- the reward of The Lightbearer
+		if Lightbearer and Lightbearer.quest.reward then
+			multiplier = multiplier + Lightbearer.config.partyBonus
+		end
 	end
 
 	-- even division, rounded up to the next integer (manual 5.3.13 c)

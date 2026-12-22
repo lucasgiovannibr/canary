@@ -344,7 +344,8 @@ void Party::updateMantraHolder() {
 		if (!member) {
 			continue;
 		}
-		bool playerHasGuidincePresence = member->getPlayerVocationEnum() == VOCATION_MONK_CIP && member->wheel().getInstant(WheelInstant_t::GUIDING_PRESENCE);
+		// Guiding Presence only works while the Monk has the battle sign
+		const bool playerHasGuidincePresence = member->getPlayerVocationEnum() == VOCATION_MONK_CIP && member->wheel().getInstant(WheelInstant_t::GUIDING_PRESENCE) && member->hasCondition(CONDITION_INFIGHT);
 		if (!playerHasGuidincePresence) {
 			continue;
 		}

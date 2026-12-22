@@ -197,10 +197,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition =
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineGrenade,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineEmpowerment,
 
-	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease,
-	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Paladin_DivineBarrage_DamageIncrease,
 	WheelGemSupremeModifier_t::Paladin_DivineBarrage_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremeSorcererPosition = {
@@ -995,8 +995,7 @@ int PlayerWheel::getSpellAdditionalTarget(const std::string &spellName) const {
 }
 
 int PlayerWheel::getSpellAdditionalRange(const std::string &spellName) const {
-	// ASSUMED(15.40): "effect 10" of the supreme mods 25, 97 and 105 is extra range (the official limit says no spell
-	// range goes past 10); it is applied to the jump range of the chain.
+	// Chain mods of the gems: squares added to the cast range and to the jump range of the chain
 	return m_spellsBonuses.contains(spellName) ? m_spellsBonuses.at(spellName).increase.range : 0;
 }
 
@@ -2482,7 +2481,7 @@ void PlayerWheel::registerPlayerBonusData() {
 		setSpellInstant("Divine Grenade", false);
 	}
 
-	// Focus Mastery (official planner 15.40): reduces the cooldown of the focus spells by 2 seconds (ASSUMED(15.40): the cooldown of the spell)
+	// Focus Mastery (official planner 15.40): reduces the cooldown of the focus spells by 2 seconds
 	if (m_playerBonusData.instant.focusMastery) {
 		WheelSpells::Bonus focusBonus;
 		focusBonus.decrease.cooldown = 2 * 1000;

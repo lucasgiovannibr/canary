@@ -101,6 +101,18 @@ local function creatureSayCallback(npc, creature, type, message)
 		return false
 	end
 
+	if MsgContains(message, "blazebringer") then
+		if player:hasMount(9) then
+			npcHandler:say("You already ride the Blazebringer. Ho-Ho-Ho!", npc, creature)
+		elseif Lightbearer.quest:isDone() and Lightbearer.countLit(player) == #Lightbearer.config.basins then
+			player:addMount(9)
+			npcHandler:say("You have lit all ten basins this year. The Blazebringer is yours!", npc, creature)
+		else
+			npcHandler:say("The Blazebringer only follows those who lit all ten basins of the lightbearers this year.", npc, creature)
+		end
+		return true
+	end
+
 	if MsgContains(message, "present") then
 		-- one present for each character every year
 		local store, year = player:kv():scoped("christmas"), tonumber(os.date("%Y"))

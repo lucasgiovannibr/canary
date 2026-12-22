@@ -1,7 +1,29 @@
 local die = Action()
 
+-- Dice do not work in depots.
+-- ASSUMED(15.40): a depot is a protection zone with a depot locker in view; the message is not published
+local function isInDepot(position)
+	local tile = Tile(position)
+	if not tile or not tile:hasFlag(TILESTATE_PROTECTIONZONE) then
+		return false
+	end
+	for x = -8, 8 do
+		for y = -6, 6 do
+			local near = Tile(Position(position.x + x, position.y + y, position.z))
+			if near and near:hasFlag(TILESTATE_DEPOT) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function die.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	local position = item:getPosition()
+	if isInDepot(player:getPosition()) then
+		player:sendCancelMessage(RETURNVALUE_NOTPOSSIBLE)
+		return true
+	end
 	local value = math.random(1, 6)
 	local isInGhostMode = player:isInGhostMode()
 

@@ -441,6 +441,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "sendBlessStatus", PlayerFunctions::luaPlayerSendBlessStatus);
 	Lua::registerMethod(L, "Player", "hasBlessing", PlayerFunctions::luaPlayerHasBlessing);
 	Lua::registerMethod(L, "Player", "addBlessing", PlayerFunctions::luaPlayerAddBlessing);
+	Lua::registerMethod(L, "Player", "addBlessingHistory", PlayerFunctions::luaPlayerAddBlessingHistory);
 	Lua::registerMethod(L, "Player", "removeBlessing", PlayerFunctions::luaPlayerRemoveBlessing);
 	Lua::registerMethod(L, "Player", "getBlessingCount", PlayerFunctions::luaPlayerGetBlessingCount);
 
@@ -1105,9 +1106,9 @@ int PlayerFunctions::luaPlayerGetPreyExperiencePercentage(lua_State* L) {
 }
 
 int PlayerFunctions::luaPlayerRemoveTaskHuntingPoints(lua_State* L) {
-	// player:removeTaskHuntingPoints(amount)
+	// player:removeTaskHuntingPoints(amount[, invested = true])
 	if (const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player")) {
-		Lua::pushBoolean(L, player->useTaskHuntingPoints(Lua::getNumber<uint64_t>(L, 2, 0)));
+		Lua::pushBoolean(L, player->useTaskHuntingPoints(Lua::getNumber<uint64_t>(L, 2, 0), Lua::getBoolean(L, 3, true)));
 	} else {
 		lua_pushnil(L);
 	}
@@ -1128,10 +1129,10 @@ int PlayerFunctions::luaPlayerGetTaskHuntingPoints(lua_State* L) {
 }
 
 int PlayerFunctions::luaPlayerAddTaskHuntingPoints(lua_State* L) {
-	// player:addTaskHuntingPoints(amount)
+	// player:addTaskHuntingPoints(amount[, refund = false])
 	if (const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player")) {
 		const auto points = Lua::getNumber<uint64_t>(L, 2);
-		player->addTaskHuntingPoints(Lua::getNumber<uint64_t>(L, 2));
+		player->addTaskHuntingPoints(Lua::getNumber<uint64_t>(L, 2), Lua::getBoolean(L, 3, false));
 		lua_pushnumber(L, static_cast<lua_Number>(points));
 	} else {
 		lua_pushnil(L);
@@ -3571,7 +3572,7 @@ int PlayerFunctions::luaPlayerHasBlessing(lua_State* L) {
 }
 
 int PlayerFunctions::luaPlayerAddBlessing(lua_State* L) {
-	// player:addBlessing(blessing)
+	// player:addBlessing(blessing, count[, history])   history = Blessings.HistoryType, shown in the blessings window
 	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 	if (!player) {
 		lua_pushnil(L);
@@ -3582,7 +3583,23 @@ int PlayerFunctions::luaPlayerAddBlessing(lua_State* L) {
 	const uint8_t count = Lua::getNumber<uint8_t>(L, 3);
 
 	player->addBlessing(blessing, count);
+	if (count > 0 && Lua::isNumber(L, 4)) {
+		player->addBlessingHistory(static_cast<BlessingHistory_t>(Lua::getNumber<uint8_t>(L, 4)), blessing);
+	}
 	player->sendBlessStatus();
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerAddBlessingHistory(lua_State* L) {
+	// player:addBlessingHistory(history[, blessing = 0])
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	player->addBlessingHistory(static_cast<BlessingHistory_t>(Lua::getNumber<uint8_t>(L, 2)), Lua::getNumber<uint8_t>(L, 3, 0));
 	Lua::pushBoolean(L, true);
 	return 1;
 }

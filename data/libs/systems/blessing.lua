@@ -4,9 +4,6 @@ Blessings.Credits = {
 	Developer = "Charles (Cjaker), DudZ",
 	Version = "2.0",
 	lastUpdate = "08/04/2020",
-	todo = {
-		"Insert & Select query in blessings_history",
-	},
 }
 
 Blessings.Config = {
@@ -20,6 +17,17 @@ Blessings.Types = {
 	REGULAR = 1,
 	ENHANCED = 2,
 	PvP = 3,
+}
+
+-- u8 of each line of the history in the blessings window (0x9B): DEATH and REDEMPTION are shown in red
+Blessings.HistoryType = {
+	DEATH = 0,
+	NPC = 1,
+	CHARM = 2,
+	STORE = 3,
+	COMPENSATION = 4,
+	REDEMPTION = 5,
+	REFUND = 6,
 }
 
 Blessings.All = {
@@ -44,20 +52,6 @@ Blessings.LossPercent = {
 	[7] = { item = 0, skill = 56 },
 	[8] = { item = 0, skill = 56 },
 }
-
---[=====[
---
--- Table structure `blessings_history`
---
-CREATE TABLE IF NOT EXISTS `blessings_history` (
-  `id` int(11) NOT NULL,
-  `player_id` int(11) NOT NULL,
-  `blessing` tinyint(4) NOT NULL,
-  `loss` tinyint(1) NOT NULL,
-  `timestamp` int(11) NOT NULL,
-  CONSTRAINT `blessings_history_pk` PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
---]=====]
 
 Blessings.DebugPrint = function(content, pre, pos)
 	if pre == nil then
@@ -198,7 +192,7 @@ Blessings.useCharm = function(player, item)
 				return true
 			end
 
-			player:addBlessing(value.id, 1)
+			player:addBlessing(value.id, 1, Blessings.HistoryType.CHARM)
 			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, value.name .. " protects you.")
 			player:getPosition():sendMagicEffect(CONST_ME_LOSEENERGY)
 			item:remove(1)
@@ -281,7 +275,7 @@ Blessings.BuyAllBlesses = function(player)
 		})
 
 		for _, bless in ipairs(missingBless) do
-			player:addBlessing(bless.id, 1)
+			player:addBlessing(bless.id, 1, Blessings.HistoryType.NPC)
 		end
 
 		player:sendCancelMessage(string.format("You received the remaining %d blesses for a total of %d gold.", missingBlessAmt, totalCost))
@@ -317,7 +311,8 @@ function Player.getBlessings(self, filter, hasblessingFilter)
 	return blessings
 end
 
-function Player.addMissingBless(self, all, tof)
+-- history: Blessings.HistoryType, only for blessings the player was given (not the ones renewed at every login)
+function Player.addMissingBless(self, all, tof, history)
 	if all == nil then
 		all = true
 	end
@@ -331,7 +326,7 @@ function Player.addMissingBless(self, all, tof)
 	for k, v in pairs(Blessings.All) do
 		if all or (v.type == Blessings.Types.REGULAR) or (tof and v.type == Blessings.Types.PvP) then
 			if not self:hasBlessing(k) then
-				self:addBlessing(k, 1)
+				self:addBlessing(k, 1, history)
 			end
 		end
 	end

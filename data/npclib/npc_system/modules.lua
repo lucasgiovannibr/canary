@@ -188,7 +188,7 @@ if Modules == nil then
 			if parameters.bless == 3 then
 				player:setStorageValue(Storage.KawillBlessing, 0)
 			end
-			player:addBlessing(parameters.bless, 1)
+			player:addBlessing(parameters.bless, 1, Blessings.HistoryType.NPC)
 			player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
 		end
 

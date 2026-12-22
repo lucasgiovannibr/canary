@@ -46,3 +46,18 @@ TEST(GamePlayerStatsTest, FiltersInactivePlayersAndCapsPerIpOnlineCount) {
 	EXPECT_EQ(6u, playerStats.filteredOnlinePlayers);
 	EXPECT_EQ(2u, playerStats.totalUniqueIPs);
 }
+
+TEST(PlayerHarmonyTest, BaseBonusScalesWithLevelAndVirtue) {
+	const auto player = createTestPlayer(20, kActiveIPGroupA, 0);
+	player->setHarmony(1);
+
+	player->setLevel(200);
+	EXPECT_NEAR(10800, static_cast<double>(player->getHarmonyDamage(10000, 10000).first), 1);
+	player->setVirtue(Virtue_t::Harmony, false);
+	EXPECT_NEAR(11200, static_cast<double>(player->getHarmonyDamage(10000, 10000).first), 1);
+
+	player->setLevel(700);
+	EXPECT_NEAR(11575, static_cast<double>(player->getHarmonyDamage(10000, 10000).first), 1);
+	player->setVirtue(Virtue_t::None, false);
+	EXPECT_NEAR(11050, static_cast<double>(player->getHarmonyDamage(10000, 10000).first), 1);
+}

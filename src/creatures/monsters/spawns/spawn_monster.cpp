@@ -375,10 +375,12 @@ bool SpawnMonster::addMonster(const std::string &name, const Position &pos, Dire
 		return false;
 	}
 
-	const uint32_t eventschedule = g_eventsScheduler().getSpawnMonsterSchedule();
+	// bosses do not respawn faster in the Rapid Respawn event nor when boosted
+	const bool isBoss = monsterType->isBoss();
+	const uint32_t eventschedule = isBoss ? 100 : g_eventsScheduler().getSpawnMonsterSchedule();
 	const std::string boostedMonster = g_game().getBoostedMonsterName();
 	int32_t boostedrate = 1;
-	if (name == boostedMonster) {
+	if (!isBoss && name == boostedMonster) {
 		boostedrate = 2;
 	}
 	auto rateSpawn = g_configManager().getNumber(RATE_SPAWN);

@@ -17,4 +17,6 @@ spell:isSelfTarget(true)
 spell:isAggressive(false)
 spell:isPremium(true)
 
-spell:register()
+-- Not registered: this spell is not in the official list of 15.40, which gives the id 92 to Conjure Wand of Darkness.
+-- Restore the line below, with another id, to enable it again.
+-- spell:register()

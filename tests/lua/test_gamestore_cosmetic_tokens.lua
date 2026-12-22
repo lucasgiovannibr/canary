@@ -138,7 +138,7 @@ local function newPlayer(tokens, coins)
 		return 1
 	end
 	player.getClient = function()
-		return { version = 1525 }
+		return { version = 1540 }
 	end
 	player.getAccountId = function()
 		return 7
@@ -210,8 +210,9 @@ function Player()
 	return current
 end
 
-local function buy(offer, productType)
-	local values = { offer.id, productType }
+-- 0xFC: u32 offer, bool pay with Cosmetic Tokens, u8 type (0 = plain purchase)
+local function buy(offer, payWithTokens)
+	local values = { offer.id, payWithTokens and 1 or 0, 0 }
 	local msg = {
 		getU32 = function()
 			return table.remove(values, 1)
@@ -223,6 +224,7 @@ local function buy(offer, productType)
 	alerts, successes, history = {}, {}, {}
 	current.resetCooldown()
 	parsers.parseBuyStoreOffer(1, msg)
+	assert(#values == 0, "bytes left in the packet")
 end
 
 local function offerOf(categoryName, match)
@@ -234,7 +236,7 @@ local function offerOf(categoryName, match)
 	error("no offer in " .. categoryName)
 end
 
-local TOKENS = GameStore.CosmeticTokens.ProductType
+local TOKENS = true
 local mount = offerOf("Mounts")
 
 current = newPlayer(mount.price + 5, 1000)
@@ -283,7 +285,7 @@ end
 
 -- the normal purchase still uses coins and keeps the tokens
 current = newPlayer(1000, mount.price)
-buy(mount, 0)
+buy(mount, false)
 assert(current.mounts[mount.id] and current.coins == 0 and current.tokens == 1000)
 
 print("OK: " .. eligible .. " offers accept Cosmetic Tokens")

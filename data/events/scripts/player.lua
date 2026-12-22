@@ -400,6 +400,10 @@ function Player:onMoveItem(item, count, fromPosition, toPosition, fromCylinder, 
 end
 
 function Player:onItemMoved(item, count, fromPosition, toPosition, fromCylinder, toCylinder)
+	if WorldQuest and WorldQuest.itemMoved(self, item, count, toPosition) then
+		return
+	end
+
 	if IsRunningGlobalDatapack() then
 		-- The Secret Library Quest
 		if toPosition == Position(32460, 32928, 7) and item.itemid == 3578 then
@@ -661,6 +665,14 @@ function Player:onGainExperience(target, exp, rawExp)
 	-- Reward of the world quest A Piece of Cake
 	if PieceOfCake then
 		exp = exp * PieceOfCake.getExperienceFactor(self)
+	end
+
+	-- Rewards of the other world quests of the year, and the hatchlings of Spring into Life
+	if WorldQuest then
+		exp = exp * WorldQuest.getExperienceFactor()
+	end
+	if SpringIntoLife then
+		exp = exp * SpringIntoLife.getExperienceFactor(target:getName())
 	end
 
 	-- Soul War Experience by Taint

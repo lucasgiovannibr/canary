@@ -87,7 +87,8 @@ public:
 	bool checkOutfit(uint32_t amount) const;
 	bool checkLevel(uint32_t amount) const;
 	bool checkHighscore(uint8_t skill) const;
-	bool checkBestiary(const std::string &name, uint16_t race, bool isBoss = false, uint32_t amount = 0) const;
+	bool checkBestiary(uint16_t race) const;
+	bool checkBosstiary(uint16_t rarity, uint32_t amount) const;
 	bool checkLoginStreak(uint32_t amount) const;
 	bool checkTask(uint32_t amount) const;
 	bool checkMap(uint32_t amount) const;

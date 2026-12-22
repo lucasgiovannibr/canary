@@ -74,7 +74,7 @@ local function processChargesPurchase(player, offerId, name, charges, movable, s
 end
 
 local function processSingleBlessingPurchase(player, blessId, count)
-	player:addBlessing(blessId, count)
+	player:addBlessing(blessId, count, Blessings.HistoryType.STORE)
 end
 
 -- Death Redemption: gives back the experience, magic level and skill progress that all 7 regular blessings would
@@ -109,6 +109,7 @@ local function processDeathRedemptionPurchase(player)
 	if not ok then
 		error(err)
 	end
+	player:addBlessingHistory(Blessings.HistoryType.REDEMPTION)
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "The penalty of your most recent death has been reduced.") -- ASSUMED(15.40)
 end
 
@@ -116,15 +117,15 @@ local function processAllBlessingsPurchase(player, count)
 	local twistOfFateCount = player:getBlessingCount(1)
 
 	if twistOfFateCount == 0 then
-		player:addBlessing(1, count)
+		player:addBlessing(1, count, Blessings.HistoryType.STORE)
 	elseif twistOfFateCount > 0 and twistOfFateCount < 5 then
-		player:addBlessing(1, 5 - twistOfFateCount)
+		player:addBlessing(1, 5 - twistOfFateCount, Blessings.HistoryType.STORE)
 	end
 
 	for i = 2, 8 do
 		local currentCount = player:getBlessingCount(i)
 		if currentCount < 5 then
-			player:addBlessing(i, math.min(count, 5 - currentCount))
+			player:addBlessing(i, math.min(count, 5 - currentCount), Blessings.HistoryType.STORE)
 		end
 	end
 end

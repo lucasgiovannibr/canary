@@ -31,16 +31,16 @@ end
 
 combat:setCallback(CALLBACK_PARAM_CHAINPICKER, "canChain")
 
--- supreme mod 105: extra targets and extra range (the official limit keeps any spell range at 10 or less)
+-- chain mod of the gems: extra targets (12 at most) and extra range (at most twice the base range)
 function getChainValue(creature)
 	local targets = ADDITIONAL_TARGETS
 	local jumpRange = JUMP_RANGE
 	local player = creature:getPlayer()
 	if player then
 		targets = targets + player:getWheelSpellAdditionalTarget("Lightning")
-		jumpRange = math.min(10, jumpRange + player:getWheelSpellAdditionalRange("Lightning"))
+		jumpRange = math.min(2 * jumpRange, jumpRange + player:getWheelSpellAdditionalRange("Lightning"))
 	end
-	return targets, jumpRange, false
+	return math.min(12, targets), jumpRange, false
 end
 
 combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")

@@ -42,7 +42,7 @@ local function addBuff(player, name)
 	condition:setParameter(CONDITION_PARAM_SUBID, subId)
 	condition:setParameter(CONDITION_PARAM_TICKS, -1)
 	if name == "Blood Rage" then
-		condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 130)
+		condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 125)
 		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 115)
 	elseif name == "Protector" then
 		condition:setParameter(CONDITION_PARAM_SKILL_SHIELDPERCENT, 130)

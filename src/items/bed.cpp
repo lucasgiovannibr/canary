@@ -280,7 +280,7 @@ void BedItem::regeneratePlayer(const std::shared_ptr<Player> &player) const {
 	}
 
 	if (condition != nullptr) {
-		// ASSUMED(15.40): 240 hit points and mana per hour while there is food, which lasts five times longer in a bed
+		// 240 hit points and mana per hour while there is food, which lasts five times longer in a bed
 		static constexpr uint32_t REGEN_INTERVAL = 15;
 		static constexpr uint32_t FOOD_DURATION = 5;
 

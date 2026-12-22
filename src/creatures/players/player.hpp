@@ -11,6 +11,7 @@
 
 #include "creatures/creature.hpp"
 #include "enums/forge_conversion.hpp"
+#include "enums/player_blessings.hpp"
 #include "game/bank/bank.hpp"
 #include "grouping/guild.hpp"
 #include "items/cylinder.hpp"
@@ -503,6 +504,19 @@ public:
 
 	uint8_t getBlessingCount(uint8_t index, bool storeCount = false) const;
 	std::string getBlessingsName() const;
+
+	struct BlessingHistoryEntry {
+		uint32_t time = 0;
+		uint8_t type = 0;
+		std::string text;
+	};
+	// Newest first, up to 50 entries
+	void addBlessingHistory(BlessingHistory_t type, uint8_t blessing, const std::string &killer = "");
+	std::vector<BlessingHistoryEntry> getBlessingHistory() const;
+
+	// Adventurer's Blessing: no loss when killed in PvP, until level 21 or the first attack on another character
+	bool hasAdventurersBlessing() const;
+	void loseAdventurersBlessing();
 
 	bool isOffline() const {
 		return (getID() == 0);
@@ -1177,7 +1191,7 @@ public:
 	void sendSkills() const;
 	void sendTextMessage(MessageClasses mclass, const std::string &message) const;
 	void sendTextMessage(const TextMessage &message) const;
-	void sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption = false) const;
+	void sendReLoginWindow(DeathWindow_t type, uint8_t unfairFightReduction, bool canUseDeathRedemption = false) const;
 	void sendTextWindow(const std::shared_ptr<Item> &item, uint16_t maxlen, bool canWrite) const;
 	void sendToChannel(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text, uint16_t channelId) const;
 	void sendShop(const std::shared_ptr<Npc> &npc) const;
@@ -1485,9 +1499,12 @@ public:
 
 	void sendTaskHuntingData() const;
 
-	void addTaskHuntingPoints(uint64_t amount);
+	// refund = gives back points taken by useTaskHuntingPoints
+	void addTaskHuntingPoints(uint64_t amount, bool refund = false);
 
-	bool useTaskHuntingPoints(uint64_t amount);
+	// invested = spent by the player (titles "Invested X tasks points"), not taken by an admin
+	bool useTaskHuntingPoints(uint64_t amount, bool invested = true);
+	uint64_t getInvestedTaskHuntingPoints() const;
 
 	uint64_t getTaskHuntingPoints() const;
 

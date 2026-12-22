@@ -175,6 +175,13 @@ namespace WorldRules {
 		return isDeathRedemptionAvailable(current());
 	}
 
+	bool isAdventurersBlessingAvailable(PvpWorldType_t type) {
+		return type == PVP_WORLD_OPEN;
+	}
+	bool isAdventurersBlessingAvailable() {
+		return isAdventurersBlessingAvailable(current());
+	}
+
 	bool hasFairFight(PvpWorldType_t type) {
 		return type != PVP_WORLD_RETRO_OPEN && type != PVP_WORLD_RETRO_HARDCORE;
 	}

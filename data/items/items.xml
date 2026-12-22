@@ -559,6 +559,8 @@
 	<item fromid="307" toid="315" name="grass"/>
 	<item id="316" article="a" name="flower pot">
 		<attribute key="description" value="Something has been planted in there, but you cannot see what it is yet."/>
+		<attribute key="duration" value="72000"/>
+		<attribute key="decayTo" value="324"/>
 		<attribute key="weight" value="150"/>
 	</item>
 	<item fromid="317" toid="320" name="dirt"/>
@@ -611,6 +613,8 @@
 	</item>
 	<item id="330" article="a" name="flower pot">
 		<attribute key="description" value="Something was planted in there, but it urgently needs water, else it will disappear completely"/>
+		<attribute key="duration" value="72000"/>
+		<attribute key="decayTo" value="0"/>
 		<attribute key="weight" value="150"/>
 	</item>
 	<item id="331" article="a" name="flower pot">
@@ -85958,7 +85962,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="skillclub" value="2"/>
 		<attribute key="absorbpercentphysical" value="7"/>
 		<attribute key="absorbpercentenergy" value="5"/>
-		<attribute key="absorbpercentholy" value="2"/>
+		<attribute key="absorbpercentholy" value="4"/>
 		<attribute key="armor" value="5"/>
 		<attribute key="weight" value="1820"/>
 		<attribute key="imbuementslot" value="1">
@@ -85981,7 +85985,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="speed" value="20"/>
 		<attribute key="skilldist" value="2"/>
 		<attribute key="absorbpercentphysical" value="5"/>
-		<attribute key="absorbpercentholy" value="2"/>
+		<attribute key="absorbpercentholy" value="4"/>
 		<attribute key="armor" value="4"/>
 		<attribute key="weight" value="1640"/>
 		<attribute key="imbuementslot" value="1">
@@ -86004,7 +86008,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="speed" value="20"/>
 		<attribute key="skillfist" value="4"/>
 		<attribute key="absorbpercentphysical" value="4"/>
-		<attribute key="absorbpercentholy" value="2"/>
+		<attribute key="absorbpercentholy" value="4"/>
 		<attribute key="armor" value="3"/>
 		<attribute key="weight" value="1570"/>
 		<attribute key="imbuementslot" value="1">
@@ -86026,7 +86030,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="primarytype" value="legs"/>
 		<attribute key="magiclevelpoints" value="4"/>
 		<attribute key="absorbpercentice" value="9"/>
-		<attribute key="absorbpercentholy" value="2"/>
+		<attribute key="absorbpercentholy" value="4"/>
 		<attribute key="armor" value="12"/>
 		<attribute key="weight" value="3520"/>
 		<attribute key="augments" value="1">
@@ -86044,7 +86048,7 @@ Granted by TibiaGoals.com"/>
 		<attribute key="primarytype" value="legs"/>
 		<attribute key="magiclevelpoints" value="4"/>
 		<attribute key="absorbpercentearth" value="9"/>
-		<attribute key="absorbpercentholy" value="2"/>
+		<attribute key="absorbpercentholy" value="4"/>
 		<attribute key="armor" value="12"/>
 		<attribute key="weight" value="3580"/>
 		<attribute key="augments" value="1">

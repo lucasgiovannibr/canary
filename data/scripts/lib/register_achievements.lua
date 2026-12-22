@@ -511,7 +511,7 @@ ACHIEVEMENTS = {
 	[510] = { name = "Drama in Darama", grade = 1, points = 3, description = "If a pride of lions and a pack of hyaenas feud, it is not called a catfight but a ... whatsoever. For sure, it caused a lot of drama in the Darama Desert." },
 	[511] = { name = "Malefitz", grade = 1, points = 1, secret = true, description = "Made acquaintance with three brothers Fitz." },
 	[512] = { name = "Lionheart", grade = 1, points = 3, description = "You bested the maleficent duo Drume and Fugue and restored order to the besieged town of Bounac. You conquered the exotic stronghold of the Order of the Cobra and bested the undead knights of the Order of the Falcon. A true knight in heart and mind." },
-	[513] = { name = "Soul Mender", grade = 4, points = 10, secret = true, description = "Brought back to the realm of the living this magnificent creature will carry you through death and everything that lays beyond." },
+	[513] = { name = "Soul Mender", grade = 3, points = 8, secret = true, description = "Brought back to the realm of the living this magnificent creature will carry you through death and everything that lays beyond." },
 	[514] = { name = "You Got Horse Power", grade = 3, points = 8, description = "Brought back to the realm of the living this magnificent creature will carry you through death and everything that lays beyond." },
 	[515] = { name = "Unleash the Beast", grade = 3, points = 8, description = "You defeated the manifestation of Goshnar's evil traits by fighting your way through beasts you didn't even want to imagine. It transformed you and now you can also look the part." },
 	[516] = { name = "Well Roared, Lion!", grade = 1, points = 1, description = "You helped Domizian and thus proved yourself worthy to enter the werelion sanctum underneath Lion's Rock. You faced the mighty werelions there and one of the rare white lions even chose to accompany you." },
@@ -524,7 +524,7 @@ ACHIEVEMENTS = {
 	[523] = { name = "Bounacean Chivalry", grade = 1, points = 2, secret = true, description = "Yselda forever stands watch against the carnisylvan menace. Ever awake, waiting in the dark, her heart longs to be united with her king once again. Deep empathy let a hero to bring her Kesar's tulip as a token of his love. That hero was you." },
 	[524] = { name = "Knowledge Raider", grade = 1, points = 3, description = "Your thirst for knowledge is insatiable. In the task of helping your gnomish friends, flawless execution is just the icing on the cake." },
 	[525] = { name = "Citizen of Issavi", grade = 1, points = 2, description = "It was not the first time that you helped the Sapphire Blade or the Midnight Flame with a difficult task. You may now wear the Kilmareshian robes as well as the tagralt blade and the eye-embroidered veil of the seers as a sign of Issavi's gratitude." },
-	[526] = { name = "King's Council", grade = 1, points = 0, description = "Your continued efforts in keeping Bounac and the people of Kesar the Younger safe, earned you a permanent place at the royal court as an advisor to the king." },
+	[526] = { name = "King's Council", grade = 1, points = 2, description = "Your continued efforts in keeping Bounac and the people of Kesar the Younger safe, earned you a permanent place at the royal court as an advisor to the king." },
 	[527] = { name = "Hot on the Trail", grade = 1, points = 3, description = "Since it is fireproof, this flaming creature feels right at home in raging infernos. But remember: just because it doesn't burn, you still do!" },
 	[528] = { name = "Shell We Take a Ride", grade = 1, points = 3, description = "Equipped with the shell of a tortoise and claws of a lobster this insect like companion will help you through every hardship." },
 	[529] = { name = "Phantastic!", grade = 1, points = 3, description = "This mighty pachyderm will march into battle as if just taking its Sunday stroll. The cost of friendship was only a few drome points!" },
@@ -551,14 +551,14 @@ ACHIEVEMENTS = {
 	[552] = { name = "I Wanna Fly Away", grade = 1, points = 3, description = "... on a pegasus, to a land of honey and milk. With this beautiful flying steed you certainly can." },
 	[553] = { name = "The Rootwalker", grade = 1, points = 2, description = "Traversing the entrances to Podzilla is an achievement in itself, thanks to Two Lips you are now one with the plant biosphere as you walk its many intertwined trails." },
 	[554] = { name = "Soul Crusher", grade = 1, points = 2, description = "The Soulpit resonates as the spirit of your final foe shatters under your might." },
-	[555] = { name = "Inner Peace", grade = 1, points = 2, description = "The transcendence to a higher state of mind and existence in order to achieve inner peace has been amplified by various means throughout Merudri history. Among them a manifold of potions with varying potency - it seems some of them actually work..." },
-	[556] = { name = "Fiend Rider", grade = 1, points = 2, description = "Riding such an ancient beast is certainly a good and harmless idea." },
+	[555] = { name = "Inner Peace", grade = 1, points = 3, description = "The transcendence to a higher state of mind and existence in order to achieve inner peace has been amplified by various means throughout Merudri history. Among them a manifold of potions with varying potency - it seems some of them actually work..." },
+	[556] = { name = "Fiend Rider", grade = 1, points = 3, description = "Riding such an ancient beast is certainly a good and harmless idea." },
 	[557] = { name = "Fiend Slayer", grade = 1, points = 2, description = "No living fiends were hurt to achieve this outfit." },
 	[558] = { name = "Tear the Toxic Veil", grade = 3, points = 7, description = "On the shoulders of demons, you tore through veils of venomous corruption. Demonic essences made you an unstoppable force but take care to also foster your human side." },
-	[559] = { name = "Hope of the Merudri", grade = 1, points = 3, description = "You followed the Three-Fold Path as did generations of Merudri before you. Carry the legacy, culture and hope of the Merudri proudly into this realm, the hearts of its people and beyond." },
+	[559] = { name = "Hope of the Merudri", grade = 1, points = 2, description = "You followed the Three-Fold Path as did generations of Merudri before you. Carry the legacy, culture and hope of the Merudri proudly into this realm, the hearts of its people and beyond." },
 	[560] = { name = "Umbral Redeemer", grade = 2, points = 6, description = "You managed to create, improve and transform your katar into a master state and have proven yourself worthy in a nightmarish world." },
 	[561] = { name = "Hell Rider", grade = 1, points = 2, description = "Pray it never finds its way back to its original stable with you still riding." },
-	[562] = { name = "Alpha Rider", grade = 1, points = 2, description = "You never can tell, who's boss here." },
+	[562] = { name = "Alpha Rider", grade = 1, points = 3, description = "You never can tell, who's boss here." },
 	-- [563] = Unknown/non-existent
 	[564] = { name = "The First of Many", grade = 1, points = 3, description = "The first step to greatness has been done." },
 	[565] = { name = "A Well-Honed Arsenal", grade = 2, points = 5, description = "Your expertise in weaponry reaches new heights." },
@@ -567,40 +567,40 @@ ACHIEVEMENTS = {
 	[568] = { name = "Bat Person", grade = 1, points = 3, description = "No matter your command, this beast is all ears!" },
 	[569] = { name = "Illuminator", grade = 1, points = 3, description = "Joran and Yvette have brought the colours back to the world, and you have freed it from the monsters of this story. The world of books is now yours." },
 	[570] = { name = "Power of Words", grade = 2, points = 5, description = "The pen is mightier than the sword. In a way, yes, you have had this experience. You have seen with your own eyes what the power of words can do, the written word, to be precise." },
-	[572] = { name = "Errand Runner", grade = 1, points = 1, description = "Your stash is cleared, your bestiary completed but the grind has only just begun." }, -- ASSUMED(15.40): points (lowest of the grade)
-	[573] = { name = "Workhorse", grade = 2, points = 4, description = "Whether it's clearing cellars from rats or delivering quara eyes with a smile, you get the job done." }, -- ASSUMED(15.40): points (lowest of the grade)
-	[574] = { name = "Taskaholic", grade = 3, points = 7, description = "You don't just read the bulletin board, you live on it." }, -- ASSUMED(15.40): points (lowest of the grade)
-	[575] = { name = "Pest Control", grade = 3, points = 7, description = "From rotworms in caves to dragons in the sky, no creature is safe from your overzealous swatting." }, -- ASSUMED(15.40): points (lowest of the grade)
-	[577] = { name = "Bastard", grade = 2, points = 4, description = "You freed the remnants of the Order of the Stag on the Isle of Ada from a warlock's yoke. An evil puppet master who lead many Stags against their own brethren. Eldoran the Ambitious, heir of Eldoran Etzel, Cadwgan's bastard son, is forever grateful." }, -- ASSUMED(15.40): points (lowest of the grade)
+	[572] = { name = "Errand Runner", grade = 1, points = 3, description = "Your stash is cleared, your bestiary completed but the grind has only just begun." },
+	[573] = { name = "Workhorse", grade = 2, points = 5, description = "Whether it's clearing cellars from rats or delivering quara eyes with a smile, you get the job done." },
+	[574] = { name = "Taskaholic", grade = 2, points = 6, description = "You don't just read the bulletin board, you live on it." },
+	[575] = { name = "Pest Control", grade = 2, points = 6, description = "From rotworms in caves to dragons in the sky, no creature is safe from your overzealous swatting." },
+	[577] = { name = "Bastard", grade = 2, points = 5, description = "You freed the remnants of the Order of the Stag on the Isle of Ada from a warlock's yoke. An evil puppet master who lead many Stags against their own brethren. Eldoran the Ambitious, heir of Eldoran Etzel, Cadwgan's bastard son, is forever grateful." },
 	[581] = { name = "Feral Trapper", grade = 1, points = 2, description = "You've learned the way of the wilderness: its patience, its fury, its grace. As a feral trapper, you embody them all." },
-	[583] = { name = "Stakeholder", grade = 2, points = 4, description = "You have spent 70.000.000 gold overall to fund the Great Expedition. Congratulations for helping to make this dream come true!" }, -- ASSUMED(15.40): points (lowest of the grade)
-	[584] = { name = "Principled", grade = 1, points = 1, description = "You have your principles and that is also reflected in your vote for the crew of the Great Expedition." }, -- ASSUMED(15.40): points (lowest of the grade)
+	[583] = { name = "Stakeholder", grade = 2, points = 5, description = "You have spent 70.000.000 gold overall to fund the Great Expedition. Congratulations for helping to make this dream come true!" },
+	[584] = { name = "Principled", grade = 1, points = 3, description = "You have your principles and that is also reflected in your vote for the crew of the Great Expedition." },
 	[585] = { name = "A reliable Friend", grade = 1, points = 1, description = "The hungry ram devoured the whole bunch of turnips in a single bite, then looked at you as if it was ready for more. Make sure to keep it well fed along the way." },
 	-- Echo Raids. The client only has the ids, texts and grades of the first three; the last one is secret
 	[586] = { name = "Echo Initiate", grade = 1, points = 1, description = "You are quite curious about these echoes." },
 	[587] = { name = "Echo Hunter", grade = 1, points = 3, description = "The echoes are beginning to infiltrate your dreams." },
 	[588] = { name = "Echo Walker", grade = 2, points = 5, description = "Walking past an echo is no option. You're already addicted." },
 	[589] = { name = "Echo Conqueror", grade = 3, points = 7, secret = true, description = "Exploring the echoes was only the beginning. Now, you conquer them." },
-	[592] = { name = "Six Steps Ahead", grade = 1, points = 1, description = "Swift and silent, the jaracal now runs at your side." }, -- ASSUMED(15.40): points (lowest of the grade)
-	[593] = { name = "Radiant Nimbus", grade = 1, points = 1, description = "On top of a cloud, the sun is always shining." }, -- ASSUMED(15.40): points (lowest of the grade)
+	[592] = { name = "Six Steps Ahead", grade = 1, points = 2, description = "Swift and silent, the jaracal now runs at your side." },
+	[593] = { name = "Radiant Nimbus", grade = 1, points = 2, description = "On top of a cloud, the sun is always shining." },
 	[594] = { name = "Amati's Echo", grade = 2, points = 4, description = "You answered the call of the moon goddess and thwarted the asuri's plans. Yet the echoes will linger, and the whisper of the moonsilver is now a part of Marapur." },
 	[595] = { name = "Enlightened, Indeed", grade = 1, points = 2, description = "You stared into the Light without blinking. Foolish or enlightened... who can tell?" },
 	[596] = { name = "Aye-aye, Captain!", grade = 1, points = 2, description = "Being the captain is as much a privilege to some as it is a burden to others. You took the helm by doing everything to make the Great Expedition succeed. Steer clear of trouble, stay your course and a bright future will always be ahead of you!" },
-	[597] = { name = "Rubber Ducking", grade = 2, points = 4, description = "As an avid collector you managed to complete a full set of rubber ducks during the Great Expedition and traded it for a unique noble bath tub! Given you will acquire even more ducks in the future, this is the proper way to launch them!" }, -- ASSUMED(15.40): points (lowest of the grade)
-	[616] = { name = "Sail Away!", grade = 1, points = 1, description = "Your outstanding work towards the launch of the Great Expedition turned out well for you. You decided it's time to take a break and the Landsailer for a spin! May you always have wind in your sails and a hand-width of even ground under your wheels!" }, -- ASSUMED(15.40): points (lowest of the grade)
+	[597] = { name = "Rubber Ducking", grade = 2, points = 5, description = "As an avid collector you managed to complete a full set of rubber ducks during the Great Expedition and traded it for a unique noble bath tub! Given you will acquire even more ducks in the future, this is the proper way to launch them!" },
+	[616] = { name = "Sail Away!", grade = 1, points = 1, description = "Your outstanding work towards the launch of the Great Expedition turned out well for you. You decided it's time to take a break and the Landsailer for a spin! May you always have wind in your sails and a hand-width of even ground under your wheels!" },
 	[618] = { name = "Forged in Conflict", grade = 1, points = 1, description = "You stood against countless enemies while the scorch burned at its highest. Every blow could have been your last, but conflict forged you into a weapon." },
-	[619] = { name = "Ratvocat", grade = 1, points = 1, description = "You really know your way around paperwork." }, -- ASSUMED(15.40): points (lowest of the grade)
+	[619] = { name = "Ratvocat", grade = 1, points = 2, description = "You really know your way around paperwork." },
 	[620] = { name = "Feeling Lucky", grade = 1, points = 1, description = "You tried your luck 100 times" },
-	[621] = { name = "Just One More", grade = 1, points = 1, description = "Surely the next one will be the big win." }, -- ASSUMED(15.40): points (lowest of the grade)
+	[621] = { name = "Just One More", grade = 1, points = 1, description = "Surely the next one will be the big win." },
 	[623] = { name = "Enemy Mine", grade = 2, points = 5, description = "Together with Captain Banner you challenged and defeated her nemesis, Boson in his citadel, the Red Gullet. Honouring the legacy of her lost unit, the Green Lancers, Banner was able to exact revenge and restore her name." },
-	[624] = { name = "Omega Knight", grade = 1, points = 1, description = "Studying the plans and equipment designs as the building blocks of the Omega invasion on the Onyx Massif, you learned a thing or two about the construction of armament." }, -- ASSUMED(15.40): points (lowest of the grade)
-	[630] = { name = "Riding in Style", grade = 1, points = 1, description = "Hit The Road, Rat!" }, -- ASSUMED(15.40): points (lowest of the grade)
-	[631] = { name = "Riding in Luxury", grade = 1, points = 1, description = "Oh, what fun it is to ride in a four-rat cart. I'm rich and show my pride!" }, -- ASSUMED(15.40): points (lowest of the grade)
-	[632] = { name = "Riding in Prestige", grade = 1, points = 1, description = "On the Rat Again!" }, -- ASSUMED(15.40): points (lowest of the grade)
-	[633] = { name = "Rat Pack", grade = 1, points = 1, description = "You've got the whole rat pack together. Now that's entertainment!" }, -- ASSUMED(15.40): points (lowest of the grade)
+	[624] = { name = "Omega Knight", grade = 1, points = 1, description = "Studying the plans and equipment designs as the building blocks of the Omega invasion on the Onyx Massif, you learned a thing or two about the construction of armament." },
+	[630] = { name = "Riding in Style", grade = 1, points = 2, description = "Hit The Road, Rat!" },
+	[631] = { name = "Riding in Luxury", grade = 1, points = 2, description = "Oh, what fun it is to ride in a four-rat cart. I'm rich and show my pride!" },
+	[632] = { name = "Riding in Prestige", grade = 1, points = 1, description = "On the Rat Again!" },
+	[633] = { name = "Rat Pack", grade = 1, points = 1, description = "You've got the whole rat pack together. Now that's entertainment!" },
 	-- ids and texts of the client. ASSUMED(15.40): the points
-	[640] = { name = "Party in the Saddle", grade = 1, points = 3, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Settle into the saddle and get the party started right then and there!" },
-	[641] = { name = "Eight Legs to Party", grade = 1, points = 3, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Hop on its back and let eight legs carry you straight to the party!" },
+	[640] = { name = "Party in the Saddle", grade = 1, points = 1, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Settle into the saddle and get the party started right then and there!" },
+	[641] = { name = "Eight Legs to Party", grade = 1, points = 1, description = "Your daily perseverance, focus and commitment have earned you yet another reward. Hop on its back and let eight legs carry you straight to the party!" },
 }
 
 --[[

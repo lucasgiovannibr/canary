@@ -100,7 +100,7 @@ return function(api)
 				return false, current, "task points unavailable"
 			end
 
-			local ok, removed = pcall(player.removeTaskHuntingPoints, player, math.abs(amount))
+			local ok, removed = pcall(player.removeTaskHuntingPoints, player, math.abs(amount), false)
 			if not ok or removed ~= true then
 				return false, current, "insufficient balance"
 			end

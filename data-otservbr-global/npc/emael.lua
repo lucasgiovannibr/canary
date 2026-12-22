@@ -89,14 +89,18 @@ local function creatureSayCallback(npc, creature, type, message)
 		npcHandler:setTopic(playerId, 0)
 	elseif message:find("catalyst") then
 		-- ASSUMED(15.40): the exchange is published, the words of the dialogue are not
-		npcHandler:say("Do you want to exchange 20 lesser proficiency catalysts for one greater proficiency catalyst?", npc, creature)
+		npcHandler:say("Do you want to exchange 20 {lesser} proficiency catalysts or 4 {regular} proficiency catalysts for one greater proficiency catalyst?", npc, creature)
 		npcHandler:setTopic(playerId, 2)
-	elseif message == "yes" and npcHandler:getTopic(playerId) == 2 then
-		if player:getItemCount(54266) < 20 then
-			npcHandler:say("You don't have enough lesser proficiency catalysts.", npc, creature)
+	elseif npcHandler:getTopic(playerId) == 2 and (message == "lesser" or message == "regular") then
+		local itemId, amount = 54266, 20
+		if message == "regular" then
+			itemId, amount = 51588, 4
+		end
+		if player:getItemCount(itemId) < amount then
+			npcHandler:say("You don't have enough proficiency catalysts.", npc, creature)
 		elseif player:getFreeCapacity() < ItemType(51589):getWeight(1) then
 			npcHandler:say("You don't have enough capacity.", npc, creature)
-		elseif player:removeItem(54266, 20) then
+		elseif player:removeItem(itemId, amount) then
 			player:addItem(51589, 1)
 			npcHandler:say("Here is your greater proficiency catalyst.", npc, creature)
 		end

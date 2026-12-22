@@ -2419,9 +2419,9 @@ void Player::sendTextMessage(const TextMessage &message) const {
 	}
 }
 
-void Player::sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption) const {
+void Player::sendReLoginWindow(DeathWindow_t type, uint8_t unfairFightReduction, bool canUseDeathRedemption) const {
 	if (client) {
-		client->sendReLoginWindow(unfairFightReduction, canUseDeathRedemption);
+		client->sendReLoginWindow(type, unfairFightReduction, canUseDeathRedemption);
 	}
 }
 
@@ -2493,6 +2493,96 @@ void Player::removeBlessing(uint8_t index, uint8_t count) {
 
 bool Player::hasBlessing(uint8_t index) const {
 	return blessings[index - 1] != 0;
+}
+
+void Player::addBlessingHistory(BlessingHistory_t type, uint8_t blessing, const std::string &killer /* = ""*/) {
+	static constexpr size_t maxEntries = 50;
+	static const std::array<std::string, 8> names = {
+		"Twist of Fate",
+		"The Wisdom of Solitude",
+		"The Spark of the Phoenix",
+		"The Fire of the Suns",
+		"The Spiritual Shielding",
+		"The Embrace of Tibia",
+		"Heart of the Mountain",
+		"Blood of the Mountain",
+	};
+	const std::string name = blessing >= 1 && blessing <= names.size() ? names[blessing - 1] : "a blessing";
+
+	// ASSUMED(15.40): the official server writes these texts and they are not published; only the types are known.
+	std::string text;
+	switch (type) {
+		case BlessingHistory_t::Death:
+			text = killer.empty() ? fmt::format("Lost {} upon your death.", name) : fmt::format("Lost {} upon your death by {}.", name, killer);
+			break;
+		case BlessingHistory_t::Npc:
+			text = fmt::format("Received {} from an NPC.", name);
+			break;
+		case BlessingHistory_t::Charm:
+			text = fmt::format("Received {} from a blessing charm.", name);
+			break;
+		case BlessingHistory_t::Store:
+			text = fmt::format("Received {} from the Store.", name);
+			break;
+		case BlessingHistory_t::Compensation:
+			text = fmt::format("Received {} as a compensation.", name);
+			break;
+		case BlessingHistory_t::Redemption:
+			text = "Used Death Redemption for your most recent death.";
+			break;
+		case BlessingHistory_t::Refund:
+			text = fmt::format("{} was refunded.", name);
+			break;
+	}
+
+	const auto scope = kv()->scoped("blessings");
+	const auto stored = scope->get("history");
+	ArrayType history;
+	history.push_back(ValueWrapper({
+		{ "time", static_cast<DoubleType>(getTimeNow()) },
+		{ "type", static_cast<IntType>(type) },
+		{ "text", text },
+	}));
+	if (stored) {
+		for (const auto &entry : stored->get<ArrayType>()) {
+			if (history.size() >= maxEntries) {
+				break;
+			}
+			history.push_back(entry);
+		}
+	}
+	scope->set("history", ValueWrapper(history));
+}
+
+std::vector<Player::BlessingHistoryEntry> Player::getBlessingHistory() const {
+	std::vector<BlessingHistoryEntry> history;
+	const auto stored = kv()->scoped("blessings")->get("history");
+	if (!stored) {
+		return history;
+	}
+
+	for (const auto &entry : stored->get<ArrayType>()) {
+		const auto time = entry.get("time");
+		const auto type = entry.get("type");
+		const auto text = entry.get("text");
+		if (time && type && text) {
+			history.emplace_back(static_cast<uint32_t>(time->getNumber()), static_cast<uint8_t>(type->getNumber()), text->get<StringType>());
+		}
+	}
+	return history;
+}
+
+bool Player::hasAdventurersBlessing() const {
+	if (!WorldRules::isAdventurersBlessingAvailable() || getVocationId() == VOCATION_NONE || getLevel() >= static_cast<uint32_t>(g_configManager().getNumber(ADVENTURERSBLESSING_LEVEL))) {
+		return false;
+	}
+	const auto lost = kv()->scoped("blessings")->get("adventurer-lost");
+	return !lost || !lost->get<BooleanType>();
+}
+
+void Player::loseAdventurersBlessing() {
+	kv()->scoped("blessings")->set("adventurer-lost", true);
+	sendBlessStatus();
 }
 
 void Player::sendCloseShop() const {
@@ -3815,6 +3905,12 @@ void Player::addExperience(const std::shared_ptr<Creature> &target, uint64_t exp
 	}
 
 	if (prevLevel != level) {
+		// "reaches level 21 for the first time": dying back below it does not bring the blessing back
+		const auto adventurerLevel = static_cast<uint32_t>(g_configManager().getNumber(ADVENTURERSBLESSING_LEVEL));
+		if (prevLevel < adventurerLevel && level >= adventurerLevel) {
+			loseAdventurersBlessing();
+		}
+
 		health = healthMax;
 		mana = manaMax;
 
@@ -4199,6 +4295,13 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 		// Loss the character would have had with all 7 regular blessings: Death Redemption gives back the difference.
 		double fullBlessLossPercent = getLostPercent(7) * (unfairFightReduction / 100.);
 
+		// Adventurer's Blessing: nothing is lost when killed in PvP (the regular blessings already keep the items)
+		const bool blessedPvpDeath = pvpDeath && hasAdventurersBlessing();
+		if (blessedPvpDeath) {
+			deathLossPercent = 0;
+			fullBlessLossPercent = 0;
+		}
+
 		// Charm bless bestiary
 		const auto charmBless = charmsArray[CHARM_BLESS];
 		const auto charmBlessRaceId = charmBless.raceId;
@@ -4299,6 +4402,9 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 			}
 
 			if (oldLevel != level) {
+				if (oldLevel >= static_cast<uint32_t>(g_configManager().getNumber(ADVENTURERSBLESSING_LEVEL))) {
+					loseAdventurersBlessing();
+				}
 				std::ostringstream ss;
 				ss << "You were downgraded from Level " << oldLevel << " to Level " << level << '.';
 				sendTextMessage(MESSAGE_EVENT_ADVANCE, ss.str());
@@ -4336,11 +4442,18 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 			const auto playerSkull = getSkull();
 			bool hasSkull = (playerSkull == Skulls_t::SKULL_RED || playerSkull == Skulls_t::SKULL_BLACK);
 			uint8_t maxBlessing = 8;
+			const std::string killerName = lastHitCreature ? lastHitCreature->getNameDescription() : "";
+			const auto loseBlessing = [&](uint8_t blessing) {
+				if (hasBlessing(blessing)) {
+					removeBlessing(blessing, 1);
+					addBlessingHistory(BlessingHistory_t::Death, blessing, killerName);
+				}
+			};
 			if (!hasSkull && pvpDeath && hasBlessing(1)) {
-				removeBlessing(1, 1); // Remove TOF only
+				loseBlessing(1); // Remove TOF only
 			} else {
-				for (int i = 2; i <= maxBlessing; i++) {
-					removeBlessing(i, 1);
+				for (uint8_t i = 2; i <= maxBlessing; i++) {
+					loseBlessing(i);
 				}
 
 				const auto &playerAmulet = getThing(CONST_SLOT_NECKLACE);
@@ -4358,7 +4471,7 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 
 		sendStats();
 		sendSkills();
-		sendReLoginWindow(unfairFightReduction, canUseDeathRedemption());
+		sendReLoginWindow(blessedPvpDeath ? DeathWindow_t::PvpWithAdventurersBlessing : DeathWindow_t::Regular, unfairFightReduction, canUseDeathRedemption());
 		sendBlessStatus();
 		lastLogout = getTimeNow();
 		if (getSkull() == SKULL_BLACK) {
@@ -6487,6 +6600,10 @@ void Player::updateItemsLight(bool internal /*=false*/) {
 void Player::onAddCondition(ConditionType_t type) {
 	Creature::onAddCondition(type);
 
+	if (type == CONDITION_INFIGHT) {
+		updatePartyMantra();
+	}
+
 	if (type == CONDITION_PARALYZE) {
 		updateParalyzeWalkExhaust();
 	}
@@ -6590,6 +6707,7 @@ void Player::onEndCondition(ConditionType_t type) {
 
 	const auto &conditionFight = getCondition(CONDITION_INFIGHT);
 	if (type == CONDITION_INFIGHT && !conditionFight) {
+		updatePartyMantra();
 		onIdleStatus();
 		const bool hasPzLockOnly = pzLockOnlyUntil > OTSYS_TIME();
 		if (hasPzLockOnly) {
@@ -6666,6 +6784,10 @@ void Player::onAttackedCreature(const std::shared_ptr<Creature> &target) {
 	}
 
 	const auto &targetPlayer = target->getPlayer();
+	if (targetPlayer && hasAdventurersBlessing() && !isPartner(targetPlayer) && !targetPlayer->hasAttacked(static_self_cast<Player>()) && !Combat::isInPvpZone(static_self_cast<Player>(), targetPlayer)) {
+		loseAdventurersBlessing();
+	}
+
 	if (targetPlayer && !ExpertPvp::isEnabled() && !isPartner(targetPlayer) && !isGuildMate(targetPlayer)) {
 		if (!pzLocked && WorldRules::pzBlockOnAnyAttack()) {
 			pzLocked = true;
@@ -9044,7 +9166,8 @@ namespace {
 			if (creature->getType() == CREATURETYPE_NPC) {
 				continue;
 			}
-			if (++count >= 6) {
+			// serene with 7 or fewer adjacent creatures
+			if (++count >= 8) {
 				return true;
 			}
 		}
@@ -11120,19 +11243,26 @@ void Player::sendTaskHuntingData() const {
 	}
 }
 
-void Player::addTaskHuntingPoints(uint64_t amount) {
+void Player::addTaskHuntingPoints(uint64_t amount, bool refund /* = false*/) {
 	taskHuntingPoints += amount;
+	if (refund) {
+		const auto invested = getInvestedTaskHuntingPoints();
+		kv()->scoped("titles")->set("task-points-invested", static_cast<double>(invested > amount ? invested - amount : 0));
+	}
 	if (client) {
 		client->sendResourcesBalance(getMoney(), getBankBalance(), getPreyCards(), getTaskHuntingPoints());
 	}
 }
 
-bool Player::useTaskHuntingPoints(uint64_t amount) {
+bool Player::useTaskHuntingPoints(uint64_t amount, bool invested /* = true*/) {
 	if (taskHuntingPoints < amount) {
 		return false;
 	}
 
 	taskHuntingPoints -= amount;
+	if (invested) {
+		kv()->scoped("titles")->set("task-points-invested", static_cast<double>(getInvestedTaskHuntingPoints() + amount));
+	}
 	if (client) {
 		client->sendResourcesBalance(getMoney(), getBankBalance(), getPreyCards(), getTaskHuntingPoints());
 	}
@@ -11141,6 +11271,11 @@ bool Player::useTaskHuntingPoints(uint64_t amount) {
 
 uint64_t Player::getTaskHuntingPoints() const {
 	return taskHuntingPoints;
+}
+
+uint64_t Player::getInvestedTaskHuntingPoints() const {
+	const auto invested = kv()->scoped("titles")->get("task-points-invested");
+	return invested ? static_cast<uint64_t>(invested->getNumber()) : 0;
 }
 
 uint32_t Player::getTaskHuntingRerollPrice() const {
@@ -14016,10 +14151,11 @@ double_t Player::getHarmonyBonus() {
 		return 1;
 	}
 
-	double_t harmonyBaseBonus = 8.;
+	// 7% plus 0.005% for each level; the Virtue of Harmony raises it by 50% (100% while serene)
+	double_t harmonyBaseBonus = 7. + 0.005 * getLevel();
 
 	if (virtue == Virtue_t::Harmony) {
-		harmonyBaseBonus += hasCondition(CONDITION_SERENE) ? 8. : 4.;
+		harmonyBaseBonus *= hasCondition(CONDITION_SERENE) ? 2. : 1.5;
 	}
 
 	harmonyBaseBonus += m_wheelPlayer.getStage(WheelStage_t::ASCETIC);
@@ -14057,9 +14193,9 @@ std::unordered_set<uint16_t> Player::getAimAtTargetSpells() const {
 
 void Player::healFromHarmony(uint8_t charges /* = 1 */) {
 	auto thisPlayer = getPlayer();
-	auto targetPlayer = thisPlayer;
+	std::shared_ptr<Player> targetPlayer = nullptr;
 
-	// Check if the player is in a party
+	// Heals the Monk and, in a party, the visible ally with the lowest health
 	if (const auto &party = getParty()) {
 		for (const auto &partyMember : party->getPlayers()) {
 			if (!partyMember || partyMember->isRemoved() || partyMember->isDead()) {
@@ -14076,14 +14212,13 @@ void Player::healFromHarmony(uint8_t charges /* = 1 */) {
 				continue;
 			}
 
-			// Select the most injured visible party member over self
-			if (partyMember->getHealth() < targetPlayer->getHealth()) {
+			if (!targetPlayer || partyMember->getHealth() < targetPlayer->getHealth()) {
 				targetPlayer = partyMember;
 			}
 		}
 	}
 
-	// Apply Harmony healing to the selected target
+	Combat::harmonyHeal(thisPlayer, thisPlayer, charges);
 	Combat::harmonyHeal(thisPlayer, targetPlayer, charges);
 }
 

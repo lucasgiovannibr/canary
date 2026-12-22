@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `server_config` (
     CONSTRAINT `server_config_pk` PRIMARY KEY (`config`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '69'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
+INSERT INTO `server_config` (`config`, `value`) VALUES ('db_version', '70'), ('motd_hash', ''), ('motd_num', '0'), ('players_record', '0');
 
 -- Table structure `accounts`
 CREATE TABLE IF NOT EXISTS `accounts` (
@@ -157,6 +157,7 @@ CREATE TABLE IF NOT EXISTS `players` (
     `weekly_tasks_completed` int(11) UNSIGNED NOT NULL DEFAULT '0',
     `phosphorus_record` int(11) UNSIGNED NOT NULL DEFAULT '0',
     `drome_score` int(11) UNSIGNED NOT NULL DEFAULT '0',
+    `goshnar_taint` int(11) UNSIGNED NOT NULL DEFAULT '0',
     `comment` varchar(255) NOT NULL DEFAULT '',
     `animus_mastery` mediumblob DEFAULT NULL,
     INDEX `account_id` (`account_id`),

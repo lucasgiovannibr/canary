@@ -654,7 +654,7 @@ return function(api)
 	end
 
 	-- every finished task of the week, kill or delivery: highscore and achievement
-	-- ASSUMED(15.40): 100 tasks for "Errand Runner" (community sources); tasks finished before this rule do not count
+	-- 100 tasks for "Errand Runner"; tasks finished before this rule do not count
 	-- killDifficulty: only for the kill tasks, which also count by difficulty
 	local function countWeeklyTask(player, killDifficulty)
 		addHighscore(player, "weekly_tasks_completed", 1)
@@ -696,7 +696,7 @@ return function(api)
 		return true
 	end
 
-	function rules.updateWeeklyOnKill(player, state, raceId)
+	function rules.updateWeeklyOnKill(player, state, raceId, isMinion)
 		if state.weekly.selectionPending then
 			return false, false
 		end
@@ -705,7 +705,8 @@ return function(api)
 		local changed = false
 		local iconsChanged = false
 		local any = state.weekly.anyCreature
-		if not any.completed then
+		-- minions of other creatures do not count for "Any Creature"
+		if not any.completed and not isMinion then
 			any.current = math.min(any.required, (any.current or 0) + 1)
 			changed = true
 			if any.current >= any.required and any.required > 0 then
@@ -786,6 +787,7 @@ return function(api)
 			return
 		end
 		clearPendingFinalLootBonus(player, monster)
+		local isMinion = monster ~= nil and type(monster.getMaster) == "function" and monster:getMaster() ~= nil
 		local state, dirty = api.state.ensure(player, false)
 		local activeTask = state.bounty.tasks[1]
 		local bountyTarget = activeTask and activeTask.state == api.taskState.selected and activeTask.raceId == tonumber(raceId)
@@ -824,7 +826,7 @@ return function(api)
 		local bountyStateBefore = activeTask and activeTask.state
 		local completedBefore = state.weekly.killsCompleted
 		local bountyChanged, bountyIconsChanged = rules.updateBountyOnKill(player, state, tonumber(raceId))
-		local weeklyChanged, weeklyIconsChanged = rules.updateWeeklyOnKill(player, state, tonumber(raceId))
+		local weeklyChanged, weeklyIconsChanged = rules.updateWeeklyOnKill(player, state, tonumber(raceId), isMinion)
 		-- writing the whole state costs far more than reading it. All of it is written only
 		-- when a task was completed or the load produced something new; a kill that just
 		-- adds progress writes its counters
@@ -1137,9 +1139,10 @@ return function(api)
 		return 0
 	end
 
+	-- a positive amount is always the refund of a purchase: it stops counting as invested (titles)
 	local function changeTaskPoints(player, amount)
 		if amount > 0 and type(player.addTaskHuntingPoints) == "function" then
-			local result = player:addTaskHuntingPoints(amount)
+			local result = player:addTaskHuntingPoints(amount, true)
 			return result ~= nil and result ~= false
 		end
 		if amount < 0 and type(player.removeTaskHuntingPoints) == "function" then

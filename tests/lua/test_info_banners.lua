@@ -94,13 +94,36 @@ test("map: subarea banner always, area banner with the last one", function()
 	local env = {
 		GAME_EVENT_SUBAREA_UNLOCKED = 15,
 		GAME_EVENT_AREA_UNLOCKED = 16,
-		subareas = { [7] = { parent = 2 }, [8] = { parent = 2 } },
+		subareas = { [7] = { parent = 2, name = "Seven" }, [8] = { parent = 2, name = "Eight" } },
 		setCompleted = function() end,
 		setExploring = function() end,
+		hidePoints = function() end,
+		updateQuestLog = function() end,
+		currentPoints = {},
+		string = string,
+		MESSAGE_EVENT_ADVANCE = 1,
+		MESSAGE_GAME_HIGHLIGHT = 2,
+		giveRewards = function() end,
+		discoveredAreas = function()
+			return {}, 1
+		end,
+		updateSpeed = function() end,
+		lastSubarea = {},
+		sendAreaRewards = function() end,
+		kv = function()
+			return { remove = function() end }
+		end,
 		CyclopediaMap = {
 			getCompleted = function()
 				return done
 			end,
+			POINTS_PER_SUBAREA = 5,
+			OUTFIT_AREAS = { 10 },
+			speedBonus = function()
+				return 0
+			end,
+			sendExplorationReward = function() end,
+			sendRaidNotices = function() end,
 			areaPercent = function(_, completed)
 				return (completed[7] and completed[8]) and 100 or 50
 			end,
@@ -111,6 +134,10 @@ test("map: subarea banner always, area banner with the last one", function()
 	}
 	local complete = setfenv(assert(loadstring(body .. " return completeSubarea")), env)()
 	local explorer = {
+		sendTextMessage = function() end,
+		getId = function()
+			return 1
+		end,
 		sendGameEvent = function(_, kind, id)
 			sent[#sent + 1] = kind .. ":" .. id
 		end,

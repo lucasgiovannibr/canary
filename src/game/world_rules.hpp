@@ -81,6 +81,10 @@ namespace WorldRules {
 	[[nodiscard]] bool isDeathRedemptionAvailable(PvpWorldType_t type);
 	[[nodiscard]] bool isDeathRedemptionAvailable();
 
+	// Adventurer's Blessing (tibia.com manual): only characters of Open PvP worlds have it.
+	[[nodiscard]] bool isAdventurersBlessingAvailable(PvpWorldType_t type);
+	[[nodiscard]] bool isAdventurersBlessingAvailable();
+
 	// Fair fight reduction of the death penalty (not in Retro Open nor Retro Hardcore).
 	[[nodiscard]] bool hasFairFight(PvpWorldType_t type);
 	[[nodiscard]] bool hasFairFight();

@@ -48,7 +48,7 @@ function Returner.giveReward(player, accountId, now)
 	player:setXpBoostTime(player:getXpBoostTime() + Returner.boostTime)
 	for _, blessing in pairs(Blessings.All) do
 		if blessing.type ~= Blessings.Types.PvP and player:getBlessingCount(blessing.id) < Returner.maxBlessings then
-			player:addBlessing(blessing.id, 1)
+			player:addBlessing(blessing.id, 1, Blessings.HistoryType.COMPENSATION)
 		end
 	end
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Welcome back! King Tibianus has given you %d days of Premium Time, an XP boost and a set of blessings.", Returner.premiumDays))

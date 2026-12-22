@@ -14,6 +14,7 @@
 #include "server/network/protocol/protocol_session_hint.hpp"
 #include "game/movement/position.hpp"
 #include "utils/utils_definitions.hpp"
+#include "enums/player_blessings.hpp"
 #include "creatures/players/stash_definitions.hpp"
 
 #ifndef USE_PRECOMPILED_HEADERS
@@ -402,7 +403,7 @@ private:
 	void sendSpellDataModification();
 	void sendTextMessage(const TextMessage &message);
 	bool sendCipsoft860SpecialTextMessage(const TextMessage &message, MessageClasses internalType);
-	void sendReLoginWindow(uint8_t unfairFightReduction, bool canUseDeathRedemption);
+	void sendReLoginWindow(DeathWindow_t type, uint8_t unfairFightReduction, bool canUseDeathRedemption);
 
 	void sendTutorial(uint8_t tutorialId);
 	void sendAddMarker(const Position &pos, uint8_t markType, const std::string &desc);

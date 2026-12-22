@@ -14,6 +14,7 @@
 #include "creatures/monsters/monsters.hpp"
 #include "enums/account_group_type.hpp"
 #include "game/game.hpp"
+#include "io/io_bosstiary.hpp"
 #include "kv/kv.hpp"
 #include "enums/account_group_type.hpp"
 
@@ -77,6 +78,9 @@ void PlayerTitle::remove(const Title &title) {
 
 	getUnlockedKV()->remove(title.m_maleName);
 	m_titlesUnlocked.erase(it);
+	if (getCurrentTitle() == id) {
+		setCurrentTitle(0);
+	}
 	m_titlesUnlocked.shrink_to_fit();
 	g_logger().debug("[{}] - Removed title: {}", __FUNCTION__, title.m_maleName);
 }
@@ -114,6 +118,8 @@ const std::string &PlayerTitle::getNameBySex(PlayerSex_t sex, const std::string 
 
 void PlayerTitle::checkAndUpdateNewTitles() {
 	Benchmark bm_checkTitles;
+	// Before the checks: a temporary title is only taken away, and an old one only keeps its date, if it is known here.
+	loadUnlockedTitles();
 	for (const auto &title : g_game().getTitles()) {
 		switch (title.m_type) {
 			case CyclopediaTitle_t::NOTHING:
@@ -134,8 +140,10 @@ void PlayerTitle::checkAndUpdateNewTitles() {
 				manage(checkHighscore(title.m_skill), title.m_id);
 				break;
 			case CyclopediaTitle_t::BESTIARY:
+				manage(checkBestiary(title.m_race), title.m_id);
+				break;
 			case CyclopediaTitle_t::BOSSTIARY:
-				manage(checkBestiary(title.m_maleName, title.m_race, title.m_type == CyclopediaTitle_t::BOSSTIARY, title.m_amount), title.m_id);
+				manage(checkBosstiary(title.m_race, title.m_amount), title.m_id);
 				break;
 			case CyclopediaTitle_t::DAILY_REWARD:
 				manage(checkLoginStreak(title.m_amount), title.m_id);
@@ -153,11 +161,10 @@ void PlayerTitle::checkAndUpdateNewTitles() {
 	}
 
 	g_logger().debug("Checking and updating titles of player {} took {} milliseconds.", m_player.getName(), bm_checkTitles.duration());
-
-	loadUnlockedTitles();
 }
 
 void PlayerTitle::loadUnlockedTitles() {
+	m_titlesUnlocked.clear();
 	const auto &unlockedTitles = getUnlockedKV()->keys();
 	g_logger().debug("[{}] - Loading unlocked titles: {}", __FUNCTION__, unlockedTitles.size());
 	for (const auto &titleName : unlockedTitles) {
@@ -185,7 +192,7 @@ bool PlayerTitle::checkGold(uint32_t amount) const {
 }
 
 bool PlayerTitle::checkMount(uint32_t amount) const {
-	uint8_t total = 0;
+	uint32_t total = 0;
 	for (const auto &mount : g_game().mounts->getMounts()) {
 		if (m_player.hasMount(mount)) {
 			total++;
@@ -221,8 +228,11 @@ bool PlayerTitle::checkHighscore(uint8_t skill) const {
 			return championUntil && championUntil->getNumber() > static_cast<double>(getTimeNow());
 		}
 		case HighscoreCategories_t::GOSHNAR:
-			// todo check if player is the most killer of Goshnar and his aspects.
-			return false;
+			query = fmt::format(
+				"SELECT `id` FROM `players` WHERE `group_id` < {} AND `goshnar_taint` > 0 ORDER BY `goshnar_taint` DESC LIMIT 1",
+				static_cast<int>(GROUP_TYPE_GAMEMASTER)
+			);
+			break;
 		default:
 			std::string skillName = g_game().getSkillNameById(skill);
 			query = fmt::format(
@@ -245,29 +255,59 @@ bool PlayerTitle::checkHighscore(uint8_t skill) const {
 	return resultValue == m_player.getGUID();
 }
 
-bool PlayerTitle::checkBestiary(const std::string &name, uint16_t race, bool isBoss /* = false*/, uint32_t amount) const {
-	if (race == 0) {
-		if (name == "Executioner") {
-			// todo check if player has unlocked all bestiary
-		} else if (name == "Boss Executioner") {
-			// todo check if player has unlocked all bosses
+bool PlayerTitle::checkBestiary(uint16_t race) const {
+	// Every entry of the class has to be fully unlocked; class 0 = the whole Bestiary (Executioner).
+	bool found = false;
+	for (const auto &[raceId, monsterName] : g_game().getBestiaryList()) {
+		const auto &mType = g_monsters().getMonsterType(monsterName);
+		if (!mType || (race != 0 && mType->info.bestiaryRace != race)) {
+			continue;
 		}
-		return false;
+
+		if (m_player.getBestiaryKillCount(raceId) < mType->info.bestiaryToUnlock) {
+			return false;
+		}
+		found = true;
 	}
-	if (isBoss && amount > 0) {
-		// todo check if this way, is calculating by boss race
-		return m_player.getBestiaryKillCount(race) >= amount;
+	return found;
+}
+
+bool PlayerTitle::checkBosstiary(uint16_t rarity, uint32_t amount) const {
+	// ASSUMED(15.40): a boss is unlocked from its first level (Prowess), the one that lets it be put in a boss slot.
+	// BOSS_INVALID = bosses of every rarity (Boss Executioner); amount 0 = all of them.
+	const bool anyRarity = rarity == static_cast<uint16_t>(BosstiaryRarity_t::BOSS_INVALID);
+	uint32_t unlocked = 0;
+	bool found = false;
+	for (const auto &[bossId, bossName] : g_ioBosstiary().getBosstiaryMap()) {
+		const auto &mType = g_monsters().getMonsterType(bossName);
+		if (!mType || (!anyRarity && static_cast<uint16_t>(mType->info.bosstiaryRace) != rarity)) {
+			continue;
+		}
+
+		const auto &stages = g_ioBosstiary().getBossRaceKillStages(mType->info.bosstiaryRace);
+		if (stages.empty()) {
+			continue;
+		}
+
+		found = true;
+		if (m_player.getBestiaryKillCount(bossId) >= stages.front().kills) {
+			if (amount > 0 && ++unlocked >= amount) {
+				return true;
+			}
+		} else if (amount == 0) {
+			return false;
+		}
 	}
-	return m_player.isCreatureUnlockedOnTaskHunting(g_monsters().getMonsterTypeByRaceId(race, isBoss));
+	return amount == 0 && found;
 }
 
 bool PlayerTitle::checkLoginStreak(uint32_t amount) const {
 	const auto streakKV = m_player.kv()->scoped("daily-reward")->get("streak");
-	return streakKV && streakKV.has_value() && static_cast<uint8_t>(streakKV->getNumber()) >= amount;
+	return streakKV && streakKV.has_value() && static_cast<uint32_t>(streakKV->getNumber()) >= amount;
 }
 
 bool PlayerTitle::checkTask(uint32_t amount) const {
-	return m_player.getTaskHuntingPoints() >= amount;
+	return m_player.getInvestedTaskHuntingPoints() >= amount;
 }
 
 bool PlayerTitle::checkMap(uint32_t) const {
@@ -281,6 +321,7 @@ bool PlayerTitle::checkOther(const std::string &name) const {
 		return rank && rank->level == 3;
 	} else if (name == "Proconsul of Iksupan") {
 		// Win Ancient Aucar Outfits complete so fight with Atab and be teleported to the arena.
+		// Not granted: Atab and his arena are not in the datapack.
 	} else if (name == "Admirer of the Crown") {
 		// Complete the Royal Costume Outfits.
 		return m_player.canWear(1457, 3) && m_player.canWear(1456, 3);
@@ -289,17 +330,18 @@ bool PlayerTitle::checkOther(const std::string &name) const {
 		return m_player.canWear(1211, 3) && m_player.canWear(1210, 3);
 	} else if (name == "Challenger of the Iks") {
 		// Defeat Ahau while equipping a Broken Iks Headpiece, a Broken Iks Cuirass, some Broken Iks Faulds and Broken Iks Sandals
-		return m_player.getBestiaryKillCount(2346) >= 1;
+		// The equipment only matters at the kill: granted by data/libs/systems/title_rules.lua.
 	} else if (name == "Royal Bounacean Advisor") {
 		// Complete the Galthen and the Lost Queen quest line
 		// Win Royal Bounacean Outfit
 		return m_player.canWear(1437, 3) && m_player.canWear(1436, 3);
 	} else if (name == "Aeternal") {
-		// Unlocked by 10-year-old characters.
+		// Tied to the age of the character. Not granted: the required age is not published (players report 10 and 20 years)
+		// and the characters have no creation date here.
 	} else if (name == "Robinson Crusoe") {
-		// Visit Schrödinger's Island.
+		// Visit Schrödinger's Island. Not granted: the island is not in the map.
 	} else if (name == "Chompmeister") {
-		// Complete all Jean Pierre's dishes in Hot Cuisine Quest.
+		// Complete all Jean Pierre's dishes in Hot Cuisine Quest. Granted by the datapack (TitleRules.setQuests).
 	} else if (name == "Bringer of Rain") {
 		// Clear wave 100 in the Tibiadrome.
 		const auto maxWave = m_player.kv()->scoped("tibiadrome")->get("max-wave");
@@ -318,14 +360,15 @@ bool PlayerTitle::checkOther(const std::string &name) const {
 		// Kill Gaz'haragoth one time.
 		return m_player.getBestiaryKillCount(1003) >= 1;
 	} else if (name == "Hero of Bounac") {
-		// Complete The Order of the Lion Quest.
+		// Complete The Order of the Lion Quest: Drume is its last fight.
+		return m_player.getBestiaryKillCount(1957) >= 1;
 	} else if (name == "King of Demon") {
 		// Defeat Morshabaal 5 times.
 		return m_player.getBestiaryKillCount(2118) >= 5;
 	} else if (name == "Planegazer") {
-		// Kill Planestrider in Opticording Sphere Quest.
+		// Kill Planestrider in Opticording Sphere Quest. Not granted: the quest is not in the datapack.
 	} else if (name == "Time Traveller") {
-		// Complete 25 Years of Tibia Quest.
+		// Travel in time in the 25 Years of Tibia Quest. Not granted: the quest is not in the datapack.
 	} else if (name == "Truly Boss") {
 		return m_player.getBossPoints() >= 15000;
 	}

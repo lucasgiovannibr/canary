@@ -21,9 +21,10 @@ function getChainValue(creature)
 	local player = creature:getPlayer()
 	if creature and player then
 		targets = targets + player:getWheelSpellAdditionalTarget("Divine Dazzle")
-		jumpRange = math.min(10, jumpRange + player:getWheelSpellAdditionalRange("Divine Dazzle"))
+		jumpRange = math.min(2 * jumpRange, jumpRange + player:getWheelSpellAdditionalRange("Divine Dazzle"))
 	end
-	return targets, jumpRange, false
+	-- limits of the chain mods: twice the base range and 12 targets
+	return math.min(12, targets), jumpRange, false
 end
 
 combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")

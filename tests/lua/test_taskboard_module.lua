@@ -758,6 +758,9 @@ test("task completion events are emitted only on completion transitions", functi
 
 	assert_equal(true, api.rules.updateBountyOnKill(player, state, 100))
 	assert_equal(false, api.rules.updateBountyOnKill(player, state, 100))
+	-- a minion does not count for "Any Creature"
+	assert_equal(false, api.rules.updateWeeklyOnKill(player, state, 999, true))
+	assert_equal(0, state.weekly.anyCreature.current)
 	assert_equal(true, api.rules.updateWeeklyOnKill(player, state, 101))
 	assert_equal(true, api.rules.updateWeeklyOnKill(player, state, 101))
 
@@ -1675,6 +1678,9 @@ test("weekly experience follows the level at task completion", function()
 	local level = 50
 	local experiencePlayer = {
 		experience = 0,
+		getClient = function()
+			return { version = 1540 }
+		end,
 		getLevel = function()
 			return level
 		end,
@@ -1712,6 +1718,9 @@ test("weekly rewards refresh remaining experience after a level gain", function(
 	local awardCount = 0
 	local experiencePlayer = {
 		experience = 0,
+		getClient = function()
+			return { version = 1540 }
+		end,
 		items = { [3031] = 1 },
 		getLevel = function()
 			return level
@@ -1788,6 +1797,9 @@ test("weekly rewards write the character name and origin in the server log", fun
 	local messages = {}
 	local rewardPlayer = {
 		experience = 1000,
+		getClient = function()
+			return { version = 1540 }
+		end,
 		getLevel = function()
 			return 50
 		end,

@@ -172,7 +172,7 @@ for _ = 1, nextOf("u8") do
 	groups[#groups + 1] = nextOf("str")
 end
 assert(#groups == 2 and groups[1] == "Group One" and groups[2] == "Group Two", table.concat(groups, ","))
-nextOf("u16") -- collection name (empty string)
+assert(nextOf("str") == "") -- group the page opens filtered by
 assert(nextOf("u16") == 0) -- disable reasons
 assert(nextOf("u16") == 4) -- offers
 local seen = {}

@@ -695,3 +695,9 @@ TEST(ExpertPvpFieldVisualDecisionTest, ActiveCombatPlayersSeeBlockingWallVisualF
 	EXPECT_EQ(ITEM_MAGICWALL, decision.clientItemId);
 	EXPECT_EQ(ExpertPvpRelation::DirectAttacker, decision.relation);
 }
+
+TEST(WorldRulesTest, AdventurersBlessingOnlyInOpenPvp) {
+	EXPECT_TRUE(WorldRules::isAdventurersBlessingAvailable(PVP_WORLD_OPEN));
+	EXPECT_FALSE(WorldRules::isAdventurersBlessingAvailable(PVP_WORLD_OPTIONAL));
+	EXPECT_FALSE(WorldRules::isAdventurersBlessingAvailable(PVP_WORLD_RETRO_OPEN));
+}

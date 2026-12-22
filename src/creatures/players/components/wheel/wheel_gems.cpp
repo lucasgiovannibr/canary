@@ -16,9 +16,8 @@
 #include "enums/player_wheel.hpp"
 
 namespace {
-	// Supreme mods 25 (Divine Dazzle), 97 (Chivalrous Challenge) and 105 (Lightning) of the official 15.40 table carry
-	// "effect 10" [0, 1, 2, 2] and "effect 5" [1, 1, 1, 2] by grade. Effect 5 is Augment_t::AdditionalTargets ("Jumps
-	// to +%1 additional targets" in the client). ASSUMED(15.40): effect 10 is extra range, applied to the jump range.
+	// Chain mods (Divine Dazzle, Chivalrous Challenge and Lightning): by grade, 1/1/1/2 additional targets and 0/1/2/2
+	// squares more of cast range and jump range.
 	void setChainEffectsBonus(WheelSpells::Bonus &bonus, uint8_t grade) {
 		static constexpr std::array<int, 4> range = { 0, 1, 2, 2 };
 		static constexpr std::array<int, 4> targets = { 1, 1, 1, 2 };
@@ -721,21 +720,21 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			bonus.increase.heal = 20 * gradeMultiplier;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Intense Wound Cleansing", bonus));
 			break;
-		case WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
-			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Barrage", bonus));
-			break;
-		case WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 15 * gradeMultiplier;
-			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Barrage", bonus));
-			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineBarrage_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = 8 * gradeMultiplier;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Barrage", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineBarrage_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 10 * gradeMultiplier;
+			bonus.increase.criticalDamage = 15 * gradeMultiplier;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Barrage", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease:
+			bonus.increase.damage = 5 * gradeMultiplier;
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Barrage", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage:
+			bonus.increase.criticalDamage = 10 * gradeMultiplier;
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Barrage", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_DeathEcho_DamageIncrease:
 			bonus.increase.damage = 5 * gradeMultiplier;
