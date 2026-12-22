@@ -101,6 +101,9 @@ function flaskPotion.onUse(player, item, fromPosition, target, toPosition, isHot
 		applyWizardReward()
 	end
 	local factor = ColoursOfMagic and ColoursOfMagic.isWinner("green") and ColoursOfMagic.config.potionFactor or 1
+	if Vintage and Vintage.quest.reward then
+		factor = factor * Vintage.config.potionFactor -- the reward of the Annual Autumn Vintage
+	end
 
 	if potion.health or potion.mana or potion.combat then
 		if potion.health then

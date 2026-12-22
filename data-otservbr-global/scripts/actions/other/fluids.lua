@@ -89,6 +89,9 @@ end
 local fluid = Action()
 
 function fluid.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+	if Vintage and Vintage.pour(player, item, toPosition) then
+		return true
+	end
 	local targetType = ItemType(target.itemid)
 	if targetType:isFluidContainer() then
 		if target.type == 0 and item.type ~= 0 then

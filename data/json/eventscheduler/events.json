@@ -274,6 +274,7 @@
 			"startdate": "02/14/2027",
 			"enddate": "02/15/2027",
 			"hour": "06:00",
+			"script": "valentines_day.lua",
 			"description": "Love is in the air.",
 			"colors": {
 				"colordark": "#735D10",
@@ -520,6 +521,7 @@
 			"startdate": "04/16/2027",
 			"enddate": "04/24/2027",
 			"hour": "06:00",
+			"script": "spring_into_life.lua",
 			"description": "Nature awakes. Help spring to arrive.",
 			"colors": {
 				"colordark": "#235c00",
@@ -575,7 +577,8 @@
 			"startdate": "05/07/2027",
 			"enddate": "05/15/2027",
 			"hour": "06:00",
-			"description": "Keep the demons asleep with the right lullaby.",
+			"script": "demons_lullaby.lua",
+			"description": "Take care of a demon baby and bring it back to its mother.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -645,6 +648,7 @@
 			"startdate": "06/01/2027",
 			"enddate": "07/01/2027",
 			"hour": "06:00",
+			"script": "flower_month.lua",
 			"description": "Flowers are in bloom all over Tibia.",
 			"colors": {
 				"colordark": "#735D10",
@@ -734,7 +738,8 @@
 			"startdate": "06/21/2027",
 			"enddate": "06/26/2027",
 			"hour": "06:00",
-			"description": "The witches gather for the summer solstice.",
+			"script": "bewitched.lua",
+			"description": "Help the witches of the Green Claw Swamp to keep their cauldron boiling.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -824,6 +829,7 @@
 			"startdate": "08/01/2027",
 			"enddate": "09/01/2027",
 			"hour": "06:00",
+			"script": "hot_cuisine.lua",
 			"description": "A master chef shares the secrets of his recipes.",
 			"colors": {
 				"colordark": "#735D10",
@@ -1077,7 +1083,8 @@
 			"startdate": "10/01/2027",
 			"enddate": "10/09/2027",
 			"hour": "06:00",
-			"description": "It is harvest time. Help with the grapes.",
+			"script": "annual_autumn_vintage.lua",
+			"description": "Bring winterberries and help to tread them in the cellar.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -1144,7 +1151,8 @@
 			"startdate": "10/17/2027",
 			"enddate": "10/25/2027",
 			"hour": "06:00",
-			"description": "It is harvest time. Help with the grapes.",
+			"script": "annual_autumn_vintage.lua",
+			"description": "Bring winterberries and help to tread them in the cellar.",
 			"colors": {
 				"colordark": "#235c00",
 				"colorlight": "#2d7400"
@@ -1215,6 +1223,7 @@
 			"startdate": "11/11/2027",
 			"enddate": "11/16/2027",
 			"hour": "06:00",
+			"script": "lightbearer.lua",
 			"description": "Keep the basins burning to hold back the darkness.",
 			"colors": {
 				"colordark": "#235c00",

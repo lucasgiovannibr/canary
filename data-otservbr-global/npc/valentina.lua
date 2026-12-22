@@ -34,10 +34,8 @@ npcConfig.voices = {
 npcConfig.shop = {
 	{ itemName = "crimson rose", clientId = 21954, buy = 15 },
 	{ itemName = "flower bouquet", clientId = 649, buy = 20 },
-	{ itemName = "heart backpack", clientId = 10202, buy = 500 },
 	{ itemName = "present", clientId = 2856, buy = 10 },
 	{ itemName = "sweetheart ring", clientId = 21955, buy = 500 },
-	{ itemName = "truelove teddy", clientId = 21953, buy = 1000 },
 	{ itemName = "valentines cake", clientId = 6392, buy = 30 },
 	{ itemName = "valentines card", clientId = 6538, buy = 5 },
 }
@@ -100,6 +98,49 @@ keywordHandler:addKeyword({ "story" }, StdModule.say, { npcHandler = npcHandler,
 keywordHandler:addKeyword({ "love" }, StdModule.say, { npcHandler = npcHandler, text = "Love is the most important thing in the world and I help you to express it. Just ask me about my offers and I'll tell you what you can buy." })
 keywordHandler:addKeyword({ "king" }, StdModule.say, { npcHandler = npcHandler, text = "He has so many followers but <whispers> I think he is doing a bad job. He should do more against the crimes happening right in front of his nose." })
 keywordHandler:addKeyword({ "sea" }, StdModule.say, { npcHandler = npcHandler, text = "The ocean is part of Greenshore. The sound of the sea lapping against the shore, the salty air and the vastness when you look at the horizon <sigh> - it's so peaceful." })
+
+-- Two presents are not in the trade window: one of each for a character every year
+local presents = {
+	["heart backpack"] = { id = 10202, price = 500 },
+	["truelove teddy"] = { id = 21953, price = 1000 },
+}
+local wanted = {}
+
+local function creatureSayCallback(npc, creature, type, message)
+	local player = Player(creature)
+	if not player or not npcHandler:checkInteraction(npc, creature) then
+		return false
+	end
+	local playerId = player:getId()
+	for name, present in pairs(presents) do
+		if MsgContains(message, name) then
+			wanted[playerId] = name
+			npcHandler:say("Do you want to buy a " .. name .. " for " .. present.price .. " gold coins?", npc, creature)
+			npcHandler:setTopic(playerId, 1)
+			return true
+		end
+	end
+	if npcHandler:getTopic(playerId) == 1 then
+		npcHandler:setTopic(playerId, 0)
+		local name = wanted[playerId]
+		local present, store, year = presents[name], player:kv():scoped("valentines-day"), tonumber(os.date("%Y"))
+		if not present or not MsgContains(message, "yes") then
+			npcHandler:say("Maybe another time.", npc, creature)
+		elseif store:get(name) == year then
+			npcHandler:say("I am sorry, you already bought one this year.", npc, creature)
+		elseif player:getMoney() + player:getBankBalance() < present.price then
+			npcHandler:say("You do not have enough money.", npc, creature)
+		elseif not player:addItem(present.id, 1, false) then
+			npcHandler:say("You have no room for it.", npc, creature)
+		else
+			player:removeMoneyBank(present.price)
+			store:set(name, year)
+			npcHandler:say("Here you are. Somebody will be very happy!", npc, creature)
+		end
+	end
+	return true
+end
+npcHandler:setCallback(CALLBACK_MESSAGE_DEFAULT, creatureSayCallback)
 
 npcHandler:addModule(FocusModule:new(), npcConfig.name, true, true, true)
 
