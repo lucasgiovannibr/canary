@@ -9,7 +9,7 @@ ColoursOfMagic = ColoursOfMagic or {}
 ColoursOfMagic.config = {
 	envelope = 12204,
 	letter = 12205,
-	-- From the wiki, whose list goes on after the letter D. ASSUMED(15.40): the chance
+	-- From the wikis. ASSUMED(15.40): the chance
 	envelopeMonsters = {
 		"Azure Frog",
 		"Badger",
@@ -25,6 +25,31 @@ ColoursOfMagic.config = {
 		"Dragon",
 		"Dragon Hatchling",
 		"Dragon Lord",
+		"Elder Bonelord",
+		"Frost Dragon",
+		"Frost Dragon Hatchling",
+		"Frost Giant",
+		"Frost Giantess",
+		"Frost Troll",
+		"Ice Witch",
+		"Island Troll",
+		"Lizard Chosen",
+		"Lizard High Guard",
+		"Lizard Legionnaire",
+		"Orchid Frog",
+		"Penguin",
+		"Polar Bear",
+		"Quara Constrictor",
+		"Quara Mantassin",
+		"Quara Mantassin Scout",
+		"Sandcrawler",
+		"Squirrel",
+		"Terror Bird",
+		"The Bloodweb",
+		"Thornback Tortoise",
+		"Tortoise",
+		"Winter Wolf",
+		"Yeti",
 	},
 	envelopeChance = 5000, -- in 100000
 	-- "full" is used on oneself and becomes "rest", which is used on another player

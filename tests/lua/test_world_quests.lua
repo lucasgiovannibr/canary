@@ -102,12 +102,21 @@ Game = {
 	end,
 	createNpc = function(name, position)
 		created[#created + 1] = name
-		return { setMasterPos = function() end, getPosition = function() return position end }
+		return {
+			setMasterPos = function() end,
+			getPosition = function()
+				return position
+			end,
+		}
 	end,
 	createMonster = function(name)
 		created[#created + 1] = name
 		local id = #created
-		return { getId = function() return id end }
+		return {
+			getId = function()
+				return id
+			end,
+		}
 	end,
 	createItem = function(id)
 		local item = { id = id, inside = {} }
@@ -122,6 +131,20 @@ Game = {
 	getPlayers = function()
 		return {}
 	end,
+	getTowns = function()
+		local towns = {}
+		for index, name in ipairs({ "Thais", "Carlin", "Event Room" }) do
+			towns[index] = {
+				getName = function()
+					return name
+				end,
+				getTemplePosition = function()
+					return Position(100, 100, 7)
+				end,
+			}
+		end
+		return towns
+	end,
 }
 function Monster(id)
 	if removedMonsters[id] then
@@ -129,8 +152,12 @@ function Monster(id)
 	end
 	return {
 		registerEvent = function() end,
-		getPosition = function() return Position(1, 1, 7) end,
-		remove = function() removedMonsters[id] = true end,
+		getPosition = function()
+			return Position(1, 1, 7)
+		end,
+		remove = function()
+			removedMonsters[id] = true
+		end,
 	}
 end
 local loot = {}
@@ -141,7 +168,11 @@ function MonsterType(name)
 		end,
 	}
 end
-logger = { warn = function(...) error("warning: " .. table.concat({ ... }, " ")) end }
+logger = {
+	warn = function(...)
+		error("warning: " .. table.concat({ ... }, " "))
+	end,
+}
 CyclopediaMap = { eventRaids = {} }
 addEvent = function() end
 
@@ -150,24 +181,40 @@ local function key(position)
 end
 local function newItem(id, name)
 	local item = { itemid = id, name = name or "thing", type = 0, count = 1 }
-	function item:getId() return self.itemid end
-	function item:getName() return self.name end
-	function item:isItem() return true end
-	function item:isCreature() return false end
-	function item:getPosition() return Position(1, 1, 7) end
+	function item:getId()
+		return self.itemid
+	end
+	function item:getName()
+		return self.name
+	end
+	function item:isItem()
+		return true
+	end
+	function item:isCreature()
+		return false
+	end
+	function item:getPosition()
+		return Position(1, 1, 7)
+	end
 	function item:decay() end
 	function item:transform(newId, subType)
 		self.itemid = newId
 		self.type = subType or self.type
 	end
-	function item:remove(amount) self.count = self.count - (amount or self.count) end
+	function item:remove(amount)
+		self.count = self.count - (amount or self.count)
+	end
 	return item
 end
 function Tile(position)
 	local tile = tiles[key(position)]
 	return {
-		isWalkable = function() return true end,
-		getGround = function() return tile and tile.ground end,
+		isWalkable = function()
+			return true
+		end,
+		getGround = function()
+			return tile and tile.ground
+		end,
 		getItemById = function(_, id)
 			return tile and tile.item and tile.item.itemid == id and tile.item or nil
 		end,
@@ -178,10 +225,18 @@ local nextPlayer = 0
 local function newPlayer()
 	nextPlayer = nextPlayer + 1
 	local player = { id = nextPlayer, items = {}, achievements = {}, messages = {}, store = newStore(), position = Position(1, 1, 7), full = false }
-	function player:getId() return self.id end
-	function player:getName() return "Tester" end
-	function player:kv() return self.store end
-	function player:getPosition() return self.position end
+	function player:getId()
+		return self.id
+	end
+	function player:getName()
+		return "Tester"
+	end
+	function player:kv()
+		return self.store
+	end
+	function player:getPosition()
+		return self.position
+	end
 	function player:addItem(id, count)
 		if self.full then
 			return nil
@@ -201,12 +256,32 @@ local function newPlayer()
 	end
 	function player:removeItem(id, count)
 		self.items[id] = (self.items[id] or 0) - count
+		return true
 	end
-	function player:getItemCount(id) return self.items[id] or 0 end
-	function player:addAchievement(name) self.achievements[name] = true end
-	function player:addAchievementProgress(name) self.achievements[name] = (self.achievements[name] or 0) + 1 end
-	function player:sendTextMessage(_, message) self.messages[#self.messages + 1] = message end
-	function player:addCondition(condition) self.condition = condition end
+	function player:getItemCount(id)
+		return self.items[id] or 0
+	end
+	function player:addAchievement(name)
+		self.achievements[name] = true
+	end
+	function player:addAchievementProgress(name)
+		self.achievements[name] = (self.achievements[name] or 0) + 1
+	end
+	function player:sendTextMessage(_, message)
+		self.messages[#self.messages + 1] = message
+	end
+	function player:addCondition(condition)
+		self.condition = condition
+	end
+	function player:getLevel()
+		return 100
+	end
+	function player:addExperience(amount)
+		self.experience = (self.experience or 0) + amount
+	end
+	function player:addMoney(amount)
+		self.money = (self.money or 0) + amount
+	end
 	function player:say() end
 	return player
 end
@@ -303,6 +378,34 @@ test("lightbearer: one torch for each basin, success and prizes", function()
 	equal(1, all.items[9604], "moon backpack")
 	Lightbearer.useStatue(none, now)
 	equal(nil, none.items[9627])
+end)
+
+test("lightbearer: the shards of the winners, up to 80 a year for experience", function()
+	local rich, now = newPlayer(), start + 5 * DAY
+	rich.items[9615] = 100
+	equal(80, (Lightbearer.getExperienceOffer(rich, now)))
+	LightbearerActive = true
+	equal(0, (Lightbearer.getExperienceOffer(rich, now)), "only after the event")
+	LightbearerActive = nil
+	equal(true, Lightbearer.tradeForExperience(rich, now))
+	equal(80 * 300 * 100, rich.experience)
+	equal(20, rich.items[9615])
+	equal(false, Lightbearer.tradeForExperience(rich, now), "no more this year")
+	equal(true, Lightbearer.tradeForGold(rich))
+	equal(20000, rich.money)
+	equal(false, Lightbearer.tradeForGold(rich))
+end)
+
+test("lightbearer: the spirits stay for the first day", function()
+	local won = start + 4 * DAY + HOUR
+	equal(true, Lightbearer.areSpiritsOut(won + DAY - 1))
+	equal(false, Lightbearer.areSpiritsOut(won + DAY))
+	Lightbearer.placeSpirits()
+	equal(2 * Lightbearer.config.spirits.amount, #Lightbearer.spirits)
+	local first = Lightbearer.spirits[1]
+	Lightbearer.removeSpirits()
+	equal(true, removedMonsters[first])
+	equal(nil, Lightbearer.spirits)
 end)
 
 test("lightbearer: one basin out and the world fails until the next year", function()

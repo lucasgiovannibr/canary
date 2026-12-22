@@ -5,8 +5,11 @@
 -- * each light gives 1 to 3 midnight shards and calls the creatures of darkness of that basin
 -- * with the ten basins lit until the end, the world has more shared experience and more life and mana leech until the end of November
 -- * who lit one basin gets the silver trophy, shards and a brocade backpack; who lit all of them the golden trophy, a second backpack
---   and, once, a moon backpack; Santa Claus also gives them the Blazebringer
--- ASSUMED(15.40): the exact place of the basins (the sources only name the regions), how many creatures come, that the prizes ask for
+--   and, once, a moon backpack; Santa Claus also gives them the Blazebringer. The second backpack rarely has a celestial torch
+-- * Lucius pays 1000 gold for each midnight shard, without limit. After the success of the world he also gives experience, 300 for each
+--   level of the character, for up to 80 shards a year; who lit no basin can trade too
+-- * on the day of the success the Spirits of Light wander around the cities and heal
+-- ASSUMED(15.40): the chance of the celestial torch, how many spirits each city has, the exact place of the basins (the sources only name the regions), how many creatures come, that the prizes ask for
 -- the success of the world, and that Lucius leads to the hall of the prizes (officially by a wagon of Kazordoon).
 Lightbearer = Lightbearer or {}
 local Event = Lightbearer
@@ -48,7 +51,11 @@ Event.config = {
 		chests = { Position(32446, 31843, 12), Position(32434, 31845, 12), Position(32448, 31852, 12), Position(32436, 31853, 12) },
 		innerChests = { Position(32437, 31856, 12), Position(32445, 31857, 12), Position(32437, 31858, 12) },
 	},
-	prizes = { golden = 9626, silver = 9627, brocade = 8860, moon = 9604, shards = 20 },
+	prizes = { golden = 9626, silver = 9627, brocade = 8860, moon = 9604, shards = 20, celestial = 49176, celestialChance = 1 }, -- chance in 100
+	trade = { gold = 1000, experience = 300, limit = 80 }, -- for each midnight shard
+	spirits = { name = "Spirit of Light", amount = 3, radius = 20, time = 24 * 60 * 60 },
+	-- towns of the map that are not cities
+	notCities = { ["Dawnport Tutorial"] = true, ["Dawnport"] = true, ["Island of Destiny"] = true, ["Event Room"] = true },
 }
 
 local config = Event.config
@@ -121,6 +128,35 @@ function Event.finish(now)
 	if quest:updateReward(now) or (quest:isDone() and quest:canClaim(now)) then
 		WorldQuest.placeNpc("Lucius", config.lucius)
 	end
+	if Event.areSpiritsOut(now) then
+		Event.placeSpirits()
+	end
+end
+
+-- The first day of the reward of the world
+function Event.areSpiritsOut(now)
+	return quest.reward and now < quest:number("reward-until") - quest.config.rewardTime + config.spirits.time
+end
+
+function Event.placeSpirits()
+	Event.spirits = {}
+	for _, town in ipairs(Game.getTowns()) do
+		if not config.notCities[town:getName()] then
+			for _, id in ipairs(WorldQuest.placeMonsters(config.spirits.name, town:getTemplePosition(), config.spirits.amount, config.spirits.radius)) do
+				table.insert(Event.spirits, id)
+			end
+		end
+	end
+end
+
+function Event.removeSpirits()
+	for _, id in ipairs(Event.spirits or {}) do
+		local spirit = Monster(id)
+		if spirit then
+			spirit:remove()
+		end
+	end
+	Event.spirits = nil
 end
 
 function Event.check(now)
@@ -209,6 +245,9 @@ function Event.openChest(player, inner, now)
 		if moon then
 			backpack:addItem(config.prizes.moon, 1)
 		end
+		if math.random(100) <= config.prizes.celestialChance then
+			backpack:addItem(config.prizes.celestial, 1)
+		end
 	else
 		backpack:addItem(config.shard, config.prizes.shards)
 	end
@@ -220,6 +259,40 @@ function Event.openChest(player, inner, now)
 		quest:addTotal(player, "moon", 1)
 	end
 	return "You have found a brocade backpack."
+end
+
+-- ---------------------------------------------------------------- trade of the midnight shards
+
+-- How many shards the character can trade now and what Lucius gives for them
+---@return number shards, number experience
+function Event.getExperienceOffer(player, now)
+	if LightbearerActive or not quest:isDone() or not quest:canClaim(now) then
+		return 0, 0
+	end
+	local left = config.trade.limit - quest:getMark(player, "shards-traded")
+	local shards = math.max(0, math.min(left, player:getItemCount(config.shard)))
+	return shards, shards * config.trade.experience * player:getLevel()
+end
+
+---@return boolean traded
+function Event.tradeForExperience(player, now)
+	local shards, experience = Event.getExperienceOffer(player, now)
+	if shards == 0 or not player:removeItem(config.shard, shards) then
+		return false
+	end
+	quest:setMark(player, "shards-traded", quest:getMark(player, "shards-traded") + shards)
+	player:addExperience(experience, true)
+	return true
+end
+
+---@return boolean traded
+function Event.tradeForGold(player)
+	local shards = player:getItemCount(config.shard)
+	if shards == 0 or not player:removeItem(config.shard, shards) then
+		return false
+	end
+	player:addMoney(shards * config.trade.gold)
+	return true
 end
 
 -- Leech of the reward of the world
@@ -258,6 +331,9 @@ function clock.onThink()
 		for _, player in ipairs(Game.getPlayers()) do
 			Event.bless(player)
 		end
+	end
+	if Event.spirits and not Event.areSpiritsOut(os.time()) then
+		Event.removeSpirits()
 	end
 	return true
 end
