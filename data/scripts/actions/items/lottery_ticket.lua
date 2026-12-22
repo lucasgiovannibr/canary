@@ -7,6 +7,7 @@ function lotteryTicket.onUse(player, item, fromPosition, target, toPosition, isH
 	else
 		item:getPosition():sendMagicEffect(CONST_ME_POFF)
 		item:remove(1)
+		player:addAchievementProgress("Jinx", 500)
 	end
 	return true
 end

@@ -22,6 +22,7 @@ function wallMirror.onUse(player, item, fromPosition, target, toPosition, isHotk
 
 	player:say(setting[math.random(1, #setting)], TALKTYPE_MONSTER_SAY)
 	player:setExhaustion("delay-wall-mirror", 20 * 60 * 60)
+	player:addAchievementProgress("Vanity", 300)
 	return true
 end
 

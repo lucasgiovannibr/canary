@@ -300,6 +300,7 @@ local function creatureSayCallback(npc, creature, type, message)
 			player:setStorageValue(Storage.Quest.U8_4.InServiceOfYalahar.Mission09, 2) -- StorageValue for Questlog "Mission 09: Decision"
 			player:setStorageValue(Storage.Quest.U8_4.InServiceOfYalahar.Mission10, 1) -- StorageValue for Questlog "Mission 10: The Final Battle"
 			player:setStorageValue(Storage.Quest.U8_4.InServiceOfYalahar.SideDecision, 1)
+			AchievementRules.onYalaharDecision(player)
 			npcHandler:say("You have no idea how much I hoped to hear that, my friend! But I have an urgent mission for you!", npc, creature)
 			npcHandler:setTopic(playerId, 0)
 		elseif npcHandler:getTopic(playerId) == 6 then
@@ -308,6 +309,7 @@ local function creatureSayCallback(npc, creature, type, message)
 				npcHandler:say("Great! Here, take this yalaharian addon in a return.", npc, creature)
 				player:addOutfitAddon(325, player:getStorageValue(Storage.Quest.U8_4.InServiceOfYalahar.SideDecision) == 1 and 1 or 2)
 				player:addOutfitAddon(324, player:getStorageValue(Storage.Quest.U8_4.InServiceOfYalahar.SideDecision) == 1 and 1 or 2)
+				player:addAchievement(player:getStorageValue(Storage.Quest.U8_4.InServiceOfYalahar.SideDecision) == 1 and "Yalahari of Wisdom" or "Yalahari of Power")
 				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
 				npcHandler:setTopic(playerId, 0)
 			else

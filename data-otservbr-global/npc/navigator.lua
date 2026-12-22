@@ -117,6 +117,7 @@ local function creatureSayCallback(npc, creature, type, message)
 				"The stones on the beach? The trader up there? That was ME ALL THE TIME! I lured YOU into creating all this chaos up there and down here! ...",
 				"You thought you could choose sides? Think again! I nearly led you into the destruction of two species! ME, THE NAVIGATOR! I CONTROL YOU, I OWN YOU! QJELL AFAR GOU JEY!",
 			}, npc, creature)
+			player:addAchievement("Navigational Error")
 			npcHandler:setTopic(playerId, 7)
 		elseif npcHandler:getTopic(playerId) == 8 then
 			npcHandler:say("Then take this one. And remember: DO NOT TELL ANYONE ABOUT ME OR ANYTHING YOU HAVE HEARD HERE TODAY.", npc, creature)

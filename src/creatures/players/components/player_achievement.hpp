@@ -30,6 +30,8 @@ class PlayerAchievement {
 public:
 	explicit PlayerAchievement(Player &player);
 	bool add(uint16_t id, bool message = true, uint32_t timestamp = 0);
+	// One more step towards an achievement that needs `total` of them
+	void addProgress(uint16_t id, uint32_t total);
 	bool remove(uint16_t id);
 	[[nodiscard]] bool isUnlocked(uint16_t id) const;
 	[[nodiscard]] uint16_t getPoints() const;

@@ -102,9 +102,25 @@ local dollsTable = {
 	},
 }
 
+-- "I Need a Hug": each of these used once
+local hugDolls = {
+	[5080] = "panda teddy",
+	[6566] = "stuffed dragon",
+	[7183] = "baby seal doll",
+	[6511] = "santa doll",
+}
+
 local dolls = Action()
 
 function dolls.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+	-- baby seal doll: only moves for some seconds, it says nothing
+	if item.itemid == 7183 then
+		AchievementRules.collect(player, 114, hugDolls[item.itemid], 4)
+		item:transform(7184)
+		item:decay()
+		return true
+	end
+
 	local sounds = dollsTable[item.itemid]
 	if not sounds then
 		return false
@@ -116,7 +132,12 @@ function dolls.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 
 	local chance = math.random(#sounds)
 	local sound = sounds[chance]
+	if hugDolls[item.itemid] then
+		AchievementRules.collect(player, 114, hugDolls[item.itemid], 4)
+	end
+
 	if item.itemid == 5668 then
+		player:addAchievementProgress("Superstitious", 100)
 		fromPosition:sendMagicEffect(CONST_ME_MAGIC_RED)
 		item:transform(item.itemid + 1)
 		item:decay()
@@ -156,5 +177,6 @@ end
 for index, value in pairs(dollsTable) do
 	dolls:id(index)
 end
+dolls:id(7183)
 
 dolls:register()

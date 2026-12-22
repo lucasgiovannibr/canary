@@ -69,6 +69,7 @@ local potions = {
 		effect = CONST_ME_MAGIC_GREEN,
 		description = "Only monks may drink this potion.",
 		text = "You feel more balanced.",
+		achievement = "Inner Peace",
 	},
 }
 
@@ -137,16 +138,16 @@ function flaskPotion.onUse(player, item, fromPosition, target, toPosition, isHot
 		potion.func(player)
 		player:say("Aaaah...", MESSAGE_POTION)
 		player:getPosition():sendMagicEffect(potion.effect)
-
-		if potion.achievement then
-			player:addAchievementProgress(potion.achievement, 100)
-		end
 	end
 
 	if potion.condition then
 		player:addCondition(potion.condition)
 		player:say(potion.text, MESSAGE_POTION)
 		player:getPosition():sendMagicEffect(potion.effect)
+
+		if potion.achievement then
+			player:addAchievementProgress(potion.achievement, 100)
+		end
 	end
 
 	if potion.transform then

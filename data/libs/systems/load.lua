@@ -1,4 +1,5 @@
 -- Load systems functions
+dofile(CORE_DIRECTORY .. "/libs/systems/achievement_rules.lua")
 dofile(CORE_DIRECTORY .. "/libs/systems/blessing.lua")
 dofile(CORE_DIRECTORY .. "/libs/systems/boss_difficulty.lua")
 dofile(CORE_DIRECTORY .. "/libs/systems/boss_difficulty_window.lua")

@@ -125,6 +125,8 @@ function Gobbler_onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	player:addExperience(20, true, true)
 	slimes_removed[#slimes_removed + 1] = { cid = player.uid, id = target.itemid, pos = toPosition }
 	target:transform(12065)
+	-- ASSUMED(15.40): about 500 uses
+	player:addAchievementProgress("Slimer", 500)
 
 	if not table.contains(valid_participants, player.uid) then
 		local slime_count = 0

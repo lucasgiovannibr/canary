@@ -648,10 +648,20 @@ return function(api)
 
 	-- every finished task of the week, kill or delivery: highscore and achievement
 	-- ASSUMED(15.40): 100 tasks for "Errand Runner" (community sources); tasks finished before this rule do not count
-	local function countWeeklyTask(player)
+	-- killDifficulty: only for the kill tasks, which also count by difficulty
+	local function countWeeklyTask(player, killDifficulty)
 		addHighscore(player, "weekly_tasks_completed", 1)
 		if type(player.addAchievementProgress) == "function" then
 			player:addAchievementProgress("Errand Runner", 100)
+			player:addAchievementProgress("Workhorse", 500)
+			player:addAchievementProgress("Taskaholic", 1000)
+			if killDifficulty == api.difficulty.beginner then
+				player:addAchievementProgress("Verminbane", 100)
+			elseif killDifficulty == api.difficulty.adept then
+				player:addAchievementProgress("Monsterhunter", 200)
+			elseif killDifficulty then
+				player:addAchievementProgress("Taskmaster", 500)
+			end
 		end
 	end
 
@@ -675,7 +685,7 @@ return function(api)
 		state.weekly.points = (state.weekly.points or 0) + difficultySettings(state.weekly.difficulty).weeklyKillPoints
 		state.weekly.soulseals = (state.weekly.soulseals or 0) + api.config.weekly.completionSeals
 		addExperience(player, state, experience, "Weekly Task")
-		countWeeklyTask(player)
+		countWeeklyTask(player, api.normalizeDifficulty(state.weekly.difficulty, api.difficulty.beginner))
 		return true
 	end
 
@@ -697,7 +707,7 @@ return function(api)
 				state.weekly.points = (state.weekly.points or 0) + difficultySettings(state.weekly.difficulty).weeklyKillPoints
 				state.weekly.soulseals = (state.weekly.soulseals or 0) + api.config.weekly.completionSeals
 				addExperience(player, state, state.weekly.killExperience, "Weekly Task")
-				countWeeklyTask(player)
+				countWeeklyTask(player, api.normalizeDifficulty(state.weekly.difficulty, api.difficulty.beginner))
 			end
 		end
 
@@ -887,6 +897,9 @@ return function(api)
 		end
 		addExperience(player, state, bountyExperience)
 		addHighscore(player, "bounty_points_earned", task.bountyPoints)
+		if type(player.addAchievementProgress) == "function" then
+			player:addAchievementProgress("Pest Control", 10000)
+		end
 		state.general.bountyPoints = math.max(0, (state.general.bountyPoints or 0) + task.bountyPoints)
 		state.bounty.dailyRerolls = math.min(api.getRerollLimit(state), (state.bounty.dailyRerolls or 0) + 1)
 		if task.elite then

@@ -1296,6 +1296,15 @@ function CyclopediaMap.donate(player, areaId, amount)
 		return false
 	end
 	globalKV():set("donated-" .. areaId, CyclopediaMap.getDonated(areaId) + amount)
+
+	-- "Areas of Effect": 1 million gold in total, in any areas
+	local achievements = player:kv():scoped("achievements")
+	local donated = (achievements:get("map-donations") or 0) + amount
+	achievements:set("map-donations", math.min(donated, 1000000))
+	if donated >= 1000000 and not player:hasAchievement("Areas of Effect") then
+		player:addAchievement("Areas of Effect")
+	end
+
 	logger.info("[CyclopediaMap] {} donated {} gold to {}", player:getName(), amount, areas[areaId].name)
 	for _, online in ipairs(Game.getPlayers()) do
 		CyclopediaMap.sendDonationList(online)

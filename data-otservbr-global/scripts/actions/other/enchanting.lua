@@ -65,6 +65,7 @@ function enchanting.onUse(player, item, fromPosition, target, toPosition, isHotk
 
 	if item.itemid == 3030 and target.itemid == 3229 then
 		target:transform(3230)
+		AchievementRules.grant(player, 191) -- Hidden Powers
 		target:decay()
 		item:remove(1)
 		toPosition:sendMagicEffect(CONST_ME_MAGIC_RED)
@@ -111,6 +112,7 @@ function enchanting.onUse(player, item, fromPosition, target, toPosition, isHotk
 
 	if item.itemid == 677 and table.contains({ 9035, 9040 }, target.itemid) then
 		target:transform(target.itemid - 1)
+		AchievementRules.grant(player, 192) -- I Like it Fancy
 		target:decay()
 		item:remove(1)
 		toPosition:sendMagicEffect(CONST_ME_MAGIC_GREEN)

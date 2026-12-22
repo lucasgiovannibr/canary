@@ -38,6 +38,23 @@ bool PlayerAchievement::add(uint16_t id, bool message /* = true*/, uint32_t time
 	return true;
 }
 
+void PlayerAchievement::addProgress(uint16_t id, uint32_t total) {
+	const auto &achievement = g_game().getAchievementById(id);
+	if (achievement.id == 0 || isUnlocked(id)) {
+		return;
+	}
+
+	// Same key as Player.addAchievementProgress (Lua)
+	const auto progressKV = m_player.kv()->scoped("achievements");
+	const auto key = fmt::format("{}-progress", achievement.name);
+	const auto stored = progressKV->get(key);
+	const auto progress = (stored ? static_cast<uint32_t>(stored->getNumber()) : 0) + 1;
+	progressKV->set(key, static_cast<int>(std::min(progress, total)));
+	if (progress >= total) {
+		add(id);
+	}
+}
+
 bool PlayerAchievement::remove(uint16_t id) {
 	if (!isUnlocked(id)) {
 		return false;

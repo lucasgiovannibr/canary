@@ -502,6 +502,7 @@ function onUseShovel(player, item, fromPosition, target, toPosition, isHotkey)
 		if not player:removeItem(5090, 1) then
 			return false
 		end
+		player:addAchievementProgress("Slim Chance", 100)
 
 		target:transform(5731)
 		target:decay()
@@ -839,12 +840,14 @@ function onUseMachete(player, item, fromPosition, target, toPosition, isHotkey)
 	if table.contains(jungleGrass, target.itemid) then
 		target:transform(target.itemid == 17153 and 17151 or target.itemid - 1)
 		target:decay()
+		player:addAchievementProgress("Nothing Can Stop Me", 100)
 		return true
 	end
 
 	if table.contains(wildGrowth, target.itemid) then
 		toPosition:sendMagicEffect(CONST_ME_POFF)
 		target:remove()
+		player:addAchievementProgress("Nothing Can Stop Me", 100)
 		return true
 	elseif target.itemid == 30623 then -- reed
 		target:transform(30624)
@@ -1013,11 +1016,13 @@ function onUseScythe(player, item, fromPosition, target, toPosition, isHotkey)
 		target:transform(5463)
 		target:decay()
 		Game.createItem(5466, 1, toPosition)
+		player:addAchievementProgress("Natural Sweetener", 50)
 		return true
 	elseif target.itemid == 3653 then -- wheat
 		target:transform(3651)
 		target:decay()
 		Game.createItem(3605, 1, toPosition)
+		player:addAchievementProgress("Happy Farmer", 200)
 		return true
 	elseif target.itemid == 30623 then -- reed
 		target:transform(30624)
@@ -1145,6 +1150,8 @@ function onUseKitchenKnife(player, item, fromPosition, target, toPosition, isHot
 	elseif table.contains(fruits, target.itemid) and player:removeItem(6277, 1) then
 		target:remove(1)
 		player:addItem(6278, 1)
+		player:addAchievementProgress("With a Cherry on Top", 20)
+		AchievementRules.collect(player, 168, "decorated cake", 2) -- Piece of Cake
 		player:getPosition():sendMagicEffect(CONST_ME_MAGIC_GREEN)
 	else
 		return false

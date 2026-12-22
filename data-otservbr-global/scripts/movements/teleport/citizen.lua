@@ -18,6 +18,23 @@ local config = {
 	[9515] = TOWNS_LIST.ISSAVI,
 }
 
+-- "Nomad Soul": citizen of all these towns
+local nomadTowns = {
+	[TOWNS_LIST.AB_DENDRIEL] = true,
+	[TOWNS_LIST.ANKRAHMUN] = true,
+	[TOWNS_LIST.CARLIN] = true,
+	[TOWNS_LIST.DARASHIA] = true,
+	[TOWNS_LIST.EDRON] = true,
+	[TOWNS_LIST.FARMINE] = true,
+	[TOWNS_LIST.KAZORDOON] = true,
+	[TOWNS_LIST.LIBERTY_BAY] = true,
+	[TOWNS_LIST.PORT_HOPE] = true,
+	[TOWNS_LIST.SVARGROND] = true,
+	[TOWNS_LIST.THAIS] = true,
+	[TOWNS_LIST.VENORE] = true,
+	[TOWNS_LIST.YALAHAR] = true,
+}
+
 local citizen = MoveEvent()
 
 function citizen.onStepIn(creature, item, position, fromPosition)
@@ -44,6 +61,9 @@ function citizen.onStepIn(creature, item, position, fromPosition)
 	end
 
 	player:setTown(town)
+	if nomadTowns[townId] then
+		AchievementRules.collect(player, 201, "town-" .. townId, 13)
+	end
 	player:teleportTo(town:getTemplePosition())
 	player:getPosition():sendMagicEffect(CONST_ME_TELEPORT)
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You are now a citizen of " .. town:getName() .. ".")

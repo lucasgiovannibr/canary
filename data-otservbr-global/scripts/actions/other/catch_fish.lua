@@ -11,6 +11,7 @@ function catchFish.onUse(player, item, fromPosition, target, toPosition, isHotke
 	end
 	player:say("You catch a golden fish in the bowl.", TALKTYPE_MONSTER_SAY)
 	item:transform(5929)
+	AchievementRules.grant(player, 198) -- Silent Pet
 	toPosition:sendMagicEffect(CONST_ME_MAGIC_BLUE)
 	return true
 end

@@ -34,6 +34,7 @@ function christmasBundle.onUse(player, item, fromPosition, target, toPosition, i
 
 	player:getPosition():sendMagicEffect(CONST_ME_GIFT_WRAPS)
 	item:remove(1)
+	player:addAchievementProgress("Santa's Li'l Helper", 25)
 	return true
 end
 

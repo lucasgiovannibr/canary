@@ -35,6 +35,12 @@ function baking.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	elseif table.contains(oven, target.itemid) then
 		if table.contains({ 6276, 8018 }, item.itemid) then
 			player:addItem(item.itemid + 1, 1) -- cake / chocolate cake
+			if item.itemid == 8018 then
+				player:addAchievementProgress("Sweet Tooth", 10)
+				AchievementRules.collect(player, 168, "chocolate cake", 2) -- Piece of Cake
+			else
+				player:addAchievementProgress("The Cake's the Truth", 30)
+			end
 			item:transform(item.itemid, item.type - 1)
 		elseif item.itemid == 8196 then -- lump of garlic dough
 			player:addItem(8194) -- garlic bread

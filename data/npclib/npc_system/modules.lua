@@ -246,6 +246,7 @@ if Modules == nil then
 				player:teleportTo(destination)
 				playerPosition:sendMagicEffect(CONST_ME_TELEPORT)
 				player:addAchievementProgress("Ship's Kobold", 1250)
+				AchievementRules.onTravel(player, npc)
 
 				-- What a foolish Quest - Mission 3
 				if Storage.Quest.U8_1.WhatAFoolishQuest.PieBoxTimer ~= nil then

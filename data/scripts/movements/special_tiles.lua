@@ -24,6 +24,7 @@ local function getDepotUsage(player)
 end
 
 local function checkAndSendDepotMessage(player)
+	local nearDepot = false
 	for _, direction in ipairs(DIRECTIONS_TABLE) do
 		local playerPosition = player:getPosition()
 		playerPosition:getNextPosition(direction)
@@ -39,8 +40,12 @@ local function checkAndSendDepotMessage(player)
 
 				player:sendTextMessage(MESSAGE_STATUS, string.format("%s %s", depotMessage, stashMessage))
 				player:setSpecialContainersAvailable(true, true, true)
+				nearDepot = true
 			end
 		end
+	end
+	if nearDepot then
+		player:addAchievementProgress("Safely Stored Away", 1000)
 	end
 	return true
 end

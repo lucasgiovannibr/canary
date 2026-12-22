@@ -282,6 +282,7 @@ local function confirmDivorce(npc, creature, message, keywords, parameters, node
 			setPlayerSpouse(player:getGuid(), -1)
 			setPlayerMarriageStatus(spouse, 0)
 			setPlayerSpouse(spouse, -1)
+			player:addAchievementProgress("Commitment Phobic", 3)
 			npcHandler:say(parameters.text, npc, creature)
 			keywordHandler:moveUp(player, parameters.moveup)
 		end

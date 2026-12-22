@@ -5,6 +5,7 @@ function sickle.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 		target:transform(5462)
 		target:decay()
 		Game.createItem(5466, 1, toPosition)
+		player:addAchievementProgress("Natural Sweetener", 50)
 		return true
 	end
 end

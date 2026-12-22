@@ -38,6 +38,7 @@ function swimming.onStepIn(creature, item, position, fromPosition)
 
 	-- the swimming outfit replaces Creature Illusion and Chameleon (same outfit condition)
 	player:addCondition(condition)
+	player:addAchievementProgress("Waverider", 100000)
 	return true
 end
 

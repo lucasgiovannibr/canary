@@ -1021,6 +1021,17 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 
 	uint32_t maxExperience = getMaxExperience(weaponId);
 
+	// The First of Many, A Well-Honed Arsenal and Arsenal of War: weapons with Mastery
+	const auto grantMasteryAchievements = [this] {
+		const auto mastered = std::ranges::count_if(proficiency, [](const auto &entry) { return entry.second.mastered; });
+		constexpr std::array<std::pair<int, uint16_t>, 3> goals { { { 1, 564 }, { 10, 565 }, { 50, 566 } } };
+		for (const auto &[weapons, achievementId] : goals) {
+			if (mastered >= weapons) {
+				m_player.achiev().add(achievementId);
+			}
+		}
+	};
+
 	// "Weapon Proficiency" info banner (0x75, 15.40), once per gain that unlocks a level
 	const auto previousLevels = getUnlockedLevelCount(weaponId);
 	const auto notifyLevel = [this, weaponId, previousLevels] {
@@ -1035,6 +1046,10 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 			g_logger().warn("{} - Failed to create proficiency state for weapon ID '{}'", __FUNCTION__, weaponId);
 			return;
 		}
+		if (maxExperience > 0 && experience >= maxExperience) {
+			proficiency[weaponId].mastered = true;
+			grantMasteryAchievements();
+		}
 		m_player.sendWeaponProficiency(weaponId);
 		notifyLevel();
 
@@ -1046,6 +1061,7 @@ void WeaponProficiency::addExperience(uint32_t experience, uint16_t weaponId /* 
 	if (newExperience >= maxExperience) {
 		proficiency[weaponId].mastered = true;
 		proficiency[weaponId].experience = maxExperience;
+		grantMasteryAchievements();
 		m_player.sendWeaponProficiency(weaponId);
 		notifyLevel();
 

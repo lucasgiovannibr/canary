@@ -157,6 +157,7 @@ local function creatureSayCallback(npc, creature, type, message)
 			if player:removeItem(396, 1) then
 				player:setStorageValue(Storage.Quest.U8_1.SecretService.Mission07, 2)
 				player:setStorageValue(Storage.Quest.U8_1.SecretService.Quest, 15)
+				player:addAchievement("Top TBI Agent")
 				player:addItem(897, 1)
 				npcHandler:say("You have done superb work agent, I grant you the title of Top Agent! Here's a little gift you might find useful.", npc, creature)
 			else

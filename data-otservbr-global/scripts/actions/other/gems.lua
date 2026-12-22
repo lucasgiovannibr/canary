@@ -96,6 +96,7 @@ function gems.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 		-- Enchanted helmet of the ancients
 	elseif player:getItemCount(3030) >= 1 and target.itemid == 3229 then
 		target:transform(3230)
+		AchievementRules.grant(player, 191) -- Hidden Powers
 		target:decay()
 		item:remove(1)
 		player:getPosition():sendMagicEffect(CONST_ME_MAGIC_RED)

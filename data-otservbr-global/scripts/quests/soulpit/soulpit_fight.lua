@@ -51,6 +51,7 @@ function SoulPit.startEncounter(monsterName, enter)
 
 		for _, player in pairs(SoulPit.zone:getPlayers()) do
 			player:addAnimusMastery(monsterName)
+			AchievementRules.checkAnimusMastery(player)
 			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You have defeated the core of the %s soul and unlocked its animus mastery!", monsterName))
 		end
 

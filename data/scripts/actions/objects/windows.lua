@@ -36,6 +36,9 @@ function windows.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	for index, value in ipairs(windowTable) do
 		if value.closedWindow == item.itemid then
 			item:transform(value.openWindow)
+			if house then
+				player:addAchievementProgress("Let the Sunshine In", 100)
+			end
 			return true
 		end
 	end
@@ -43,6 +46,9 @@ function windows.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	for index, value in ipairs(windowTable) do
 		if value.openWindow == item.itemid then
 			item:transform(value.closedWindow)
+			if house then
+				player:addAchievementProgress("Do Not Disturb", 100)
+			end
 		end
 	end
 	return true

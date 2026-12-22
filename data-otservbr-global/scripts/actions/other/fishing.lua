@@ -61,14 +61,18 @@ function fishing.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	if targetId == 12560 then
 		toPosition:sendMagicEffect(CONST_ME_WATERSPLASH)
 		local rareChance = math.random(100)
+		local loot = lootTrash
 		if rareChance == 1 then
-			player:addItem(lootVeryRare1[math.random(#lootVeryRare1)], 1)
+			loot = lootVeryRare1
 		elseif rareChance <= 3 then
-			player:addItem(lootRare1[math.random(#lootRare1)], 1)
+			loot = lootRare1
 		elseif rareChance <= 10 then
-			player:addItem(lootCommon1[math.random(#lootCommon1)], 1)
-		else
-			player:addItem(lootTrash[math.random(#lootTrash)], 1)
+			loot = lootCommon1
+		end
+		local caught = loot[math.random(#loot)]
+		player:addItem(caught, 1)
+		if caught == 12557 then -- shimmer swimmer
+			player:addAchievementProgress("Biodegradable", 50)
 		end
 		return true
 	end

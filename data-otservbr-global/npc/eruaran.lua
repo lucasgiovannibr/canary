@@ -127,6 +127,35 @@ local IDS = {
 	UMBRAL_MASTER_KATAR = 50165,
 }
 
+-- "Umbral Master": all the master weapons that existed when it was created, without the katar
+local masterAchievements = {
+	[IDS.UMBRAL_MASTER_BLADE] = 328,
+	[IDS.UMBRAL_MASTER_SLAYER] = 332,
+	[IDS.UMBRAL_MASTER_AXE] = 333,
+	[IDS.UMBRAL_MASTER_CHOPPER] = 334,
+	[IDS.UMBRAL_MASTER_MACE] = 335,
+	[IDS.UMBRAL_MASTER_HAMMER] = 336,
+	[IDS.UMBRAL_MASTER_BOW] = 337,
+	[IDS.UMBRAL_MASTER_CROSSBOW] = 338,
+	[IDS.UMBRAL_MASTER_SPELLBOOK] = 339,
+	[IDS.UMBRAL_MASTER_KATAR] = 560,
+}
+
+local function grantMasterAchievements(player, itemId)
+	local id = masterAchievements[itemId]
+	if not id then
+		return
+	end
+	AchievementRules.grant(player, id)
+	for _, other in pairs(masterAchievements) do
+		-- ASSUMED(15.40): the katar came later (Monk) and is not needed
+		if other ~= 560 and not player:hasAchievement(other) then
+			return
+		end
+	end
+	AchievementRules.grant(player, 340)
+end
+
 local TYPES = {
 	SWORD = 1,
 	AXE = 2,
@@ -447,6 +476,7 @@ local function creatureSayCallback(npc, creature, type, message)
 							player:removeItem(oldItemId, 1)
 							player:addItem(newItemId)
 							player:removeItem(IDS.CLUSTER_OF_SOLACE, Config.Transform.Clusters)
+							grantMasterAchievements(player, newItemId)
 							npcHandler:say("Your dreams are strong, the transforming was successful. Take your " .. ItemType(newItemId):getName() .. ".", npc, creature)
 						else
 							npcHandler:say("Oh no! The process failed.", npc, creature)

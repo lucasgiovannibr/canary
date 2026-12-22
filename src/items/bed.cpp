@@ -201,6 +201,16 @@ bool BedItem::sleep(const std::shared_ptr<Player> &player) {
 	// update the bedSleepersMap
 	g_game().setBedSleeper(static_self_cast<BedItem>(), player->getGUID());
 
+	// Mister Sandman (beds and cots), Rock Me to Sleep (hammocks) and Modest Guest (straw mats)
+	const auto &bedName = getName();
+	if (bedName.find("hammock") != std::string::npos) {
+		player->achiev().addProgress(106, 100);
+	} else if (bedName.find("straw mat") != std::string::npos) {
+		player->achiev().addProgress(107, 100);
+	} else {
+		player->achiev().addProgress(105, 500);
+	}
+
 	// display 'Zzzz'/sleep effect
 	g_game().addMagicEffect(player->getPosition(), CONST_ME_SLEEP);
 

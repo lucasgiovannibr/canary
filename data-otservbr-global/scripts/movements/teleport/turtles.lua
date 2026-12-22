@@ -31,6 +31,7 @@ function turtles.onStepIn(creature, item, position, fromPosition)
 	end
 
 	player:teleportTo(toPosition)
+	player:addAchievementProgress("Quick as a Turtle", 2000)
 	position:sendMagicEffect(CONST_ME_TELEPORT)
 	toPosition:sendMagicEffect(CONST_ME_TELEPORT)
 	return true

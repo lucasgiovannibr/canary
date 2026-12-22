@@ -40,6 +40,9 @@ function updatePlayerOnAdvancedLevel.onAdvance(player, skill, oldLevel, newLevel
 	player:addHealth(player:getMaxHealth())
 	player:addMana(player:getMaxMana())
 	player:getFinalLowLevelBonus()
+	if newLevel >= 50 and not player:hasAchievement("Seasoned Adventurer") then
+		player:addAchievement("Seasoned Adventurer")
+	end
 	scheduleAdvancedPlayerSave(player)
 	return true
 end
