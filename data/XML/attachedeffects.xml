@@ -1,15 +1,30 @@
 <attachedeffects>
 	<!-- aura -->
 	<aura id="8" name="8 aura" />  
+	<aura id="13" name="Astral Circle" />
+	<aura id="17" name="Ring of Fire" />
+	<aura id="18" name="Crown of Thorns" />
+	<aura id="19" name="Chains of War" />
+	<aura id="20" name="Holy Sun" />
 	<!-- shader -->
 	<shader id="1" name="Outfit - Rainbow" />
 	<shader id="2" name="Outfit - Ghost" />
 	<shader id="3" name="Outfit - Jelly" />
 	<shader id="4" name="Outfit - Fragmented" />
 	<shader id="5" name="Outfit - Outline" />
+	<shader id="6" name="Outfit - Starlight" />
+	<shader id="7" name="Outfit - Embers" />
 	<!-- effect -->
 	<effect id="7" name="7 effect" />
+	<effect id="14" name="Astral Orbit" />
+	<effect id="21" name="Fireballs" />
+	<effect id="22" name="Ice Shards" />
+	<effect id="23" name="Dancing Weapons" />
+	<effect id="24" name="Holy Arrows" />
 	<!-- wing -->
 	<wing id="2" name="2 wings" />
 	<wing id="11" name="11 wings" /> 
+	<wing id="12" name="Astral Wings" />
+	<wing id="15" name="Dragon Wings" />
+	<wing id="16" name="Frost Dragon Wings" />
 </attachedeffects>
