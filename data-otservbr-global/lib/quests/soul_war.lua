@@ -421,6 +421,9 @@ SoulWarQuest = {
 			},
 			exit = Position(33621, 31427, 10),
 			timeToFightAgain = 72 * 60 * 60, -- 72 hours
+			onStart = function(boss, players)
+				SoulWarQuest.startMegalomaniaFight(players)
+			end,
 			onUseExtra = function(player)
 				player:resetGoshnarSymbolTormentCounter()
 				SoulWarQuest.kvSoulWar:remove("cleansed-sanity-action")
@@ -1127,20 +1130,17 @@ function MonsterType:calculateBagYouDesireChance(player, itemChance)
 
 	logger.debug("Player {} killed {} with {} taints, loot chance {}", player:getName(), monsterName, playerTaintLevel, itemChance)
 
-	if math.random(1, 100000) <= itemChance then
-		logger.debug("Player {} killed {} and got a bag you desire with drop chance {}", player:getName(), monsterName, itemChance)
-		if monsterName == "Goshnar's Megalomania" then
-			-- Reset kill count on successful drop
-			soulWarQuest:scoped("megalomania-kills"):set("count", 0)
-		end
-	else
-		if monsterName == "Goshnar's Megalomania" then
-			-- Increment kill count for unsuccessful attempts
-			soulWarQuest:scoped("megalomania-kills"):set("count", megalomaniaKills + 1)
-		end
+	return itemChance
+end
+
+-- Goshnar's Megalomania: each kill without the bag raises the chance of the next one, and the drop starts it again
+function MonsterType:updateBagYouDesireKills(player, dropped)
+	if not player or self:getName() ~= "Goshnar's Megalomania" or (player:getTaintLevel() or 0) == 0 then
+		return
 	end
 
-	return itemChance
+	local kills = player:soulWarQuestKV():scoped("megalomania-kills")
+	kills:set("count", dropped and 0 or (kills:get("count") or 0) + 1)
 end
 
 local intervalBetweenExecutions = 10000
@@ -1182,6 +1182,7 @@ function Player:addNextTaint()
 	for _, taintName in ipairs(soulWarTaints) do
 		if not soulWarQuest:get(taintName) then
 			soulWarQuest:set(taintName, true)
+			soulWarQuest:set("lastTaintTime", os.time())
 			self:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have gained the " .. taintName .. ".")
 			self:setTaintIcon()
 			break
@@ -1192,7 +1193,7 @@ end
 function Player:setTaintIcon(taintId)
 	self:resetTaintConditions()
 	local condition = Condition(CONDITION_GOSHNARTAINT, CONDITIONID_DEFAULT, taintId or self:getTaintLevel())
-	condition:setTicks(14 * 24 * 60 * 60 * 1000)
+	condition:setTicks(-1)
 	self:addCondition(condition)
 end
 
@@ -1214,28 +1215,128 @@ function Player:getTaintLevel()
 	return taintLevel
 end
 
-function Player:resetTaints(skipCheckTime)
+-- The taints do not end by themselves: two weeks after the last one was gained or lost, Flickering Soul can take them away
+function Player:canResetTaints()
 	local soulWarQuest = self:soulWarQuestKV()
-	local firstTaintTime = soulWarQuest:get("firstTaintTime")
-	if skipCheckTime or firstTaintTime and os.time() >= (firstTaintTime + TaintDurationSeconds) then
-		-- Reset all taints and remove condition
-		for _, taintName in ipairs(soulWarTaints) do
-			if soulWarQuest:get(taintName) then
-				soulWarQuest:remove(taintName)
-			end
-		end
-		self:resetTaintConditions()
-		soulWarQuest:remove("firstTaintTime")
-		local resetMessage = "Your Goshnar's taints have been reset."
-		if not skipCheckTime then
-			resetMessage = resetMessage .. " You didn't finish the quest in 14 days."
-		end
-		self:sendTextMessage(MESSAGE_EVENT_ADVANCE, resetMessage)
+	local lastChange = soulWarQuest:get("lastTaintTime") or soulWarQuest:get("firstTaintTime")
+	return not lastChange or os.time() >= lastChange + TaintDurationSeconds
+end
 
-		for bossName, _ in pairs(SoulWarQuest.miniBosses) do
-			soulWarQuest:remove(bossName)
+function Player:resetTaints()
+	local soulWarQuest = self:soulWarQuestKV()
+	for _, taintName in ipairs(soulWarTaints) do
+		soulWarQuest:remove(taintName)
+	end
+	for bossName, _ in pairs(SoulWarQuest.miniBosses) do
+		soulWarQuest:remove(bossName)
+	end
+	soulWarQuest:remove("firstTaintTime")
+	soulWarQuest:remove("lastTaintTime")
+	self:resetTaintConditions()
+	self:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your Goshnar's taints have been reset.")
+end
+
+-- Failing against Goshnar's Megalomania: the last two taints and the progress of the given bosses are lost
+function Player:loseLastTaints(bossNames)
+	local soulWarQuest = self:soulWarQuestKV()
+	local lost = 0
+	for i = #soulWarTaints, 1, -1 do
+		if lost < 2 and soulWarQuest:get(soulWarTaints[i]) then
+			soulWarQuest:remove(soulWarTaints[i])
+			lost = lost + 1
 		end
 	end
+	if lost == 0 then
+		return
+	end
+
+	for _, bossName in ipairs(bossNames) do
+		soulWarQuest:remove(bossName)
+	end
+	soulWarQuest:set("lastTaintTime", os.time())
+	if self:getTaintLevel() then
+		self:setTaintIcon()
+	else
+		self:resetTaintConditions()
+	end
+	self:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have lost your last two taints. You have to defeat " .. table.concat(bossNames, " and ") .. " again.")
+end
+
+-- Fight against Goshnar's Megalomania. The players who are dead or offline when it ends get the result on their next login.
+local megalomaniaFight = nil
+
+local function finishMegalomaniaFight(resultOf)
+	local fight = megalomaniaFight
+	megalomaniaFight = nil
+	for playerId, guid in pairs(fight.players) do
+		local result = resultOf(playerId)
+		local player = Player(playerId)
+		if player then
+			player:applyMegalomaniaResult(result)
+		else
+			SoulWarQuest.kvSoulWar:scoped("megalomania-result"):set(tostring(guid), result)
+		end
+	end
+end
+
+-- result: "won" or the names of the bosses to repeat, separated by "|"
+function Player:applyMegalomaniaResult(result)
+	if result == "won" then
+		if self:getTaintLevel() then
+			self:resetTaints()
+		end
+	else
+		self:loseLastTaints(result:split("|"))
+	end
+end
+
+function Player:applyPendingMegalomaniaResult()
+	local kv = SoulWarQuest.kvSoulWar:scoped("megalomania-result")
+	local key = tostring(self:getGuid())
+	local result = kv:get(key)
+	if result then
+		kv:remove(key)
+		self:applyMegalomaniaResult(result)
+	end
+end
+
+-- The two bosses are drawn once: they are the same for the whole team
+local function drawBossesToRepeat()
+	local names = {}
+	for bossName, _ in pairs(SoulWarQuest.miniBosses) do
+		table.insert(names, bossName)
+	end
+	local first = table.remove(names, math.random(#names))
+	local second = table.remove(names, math.random(#names))
+	return first .. "|" .. second
+end
+
+function SoulWarQuest.startMegalomaniaFight(players)
+	megalomaniaFight = { players = {} }
+	for _, player in ipairs(players) do
+		megalomaniaFight.players[player:getId()] = player:getGuid()
+	end
+end
+
+-- Whoever hurt the boss loses all the taints, even if killed during the fight; the others are treated as if they had failed
+function SoulWarQuest.winMegalomaniaFight(damageMap)
+	if not megalomaniaFight then
+		return
+	end
+	local bossesToRepeat = drawBossesToRepeat()
+	finishMegalomaniaFight(function(playerId)
+		return damageMap[playerId] and "won" or bossesToRepeat
+	end)
+end
+
+function SoulWarQuest.failMegalomaniaFight()
+	if not megalomaniaFight then
+		return
+	end
+	local bossesToRepeat = drawBossesToRepeat()
+	finishMegalomaniaFight(function()
+		return bossesToRepeat
+	end)
 end
 
 function Monster:tryTeleportToPlayer(sayMessage)
@@ -1246,7 +1347,7 @@ function Monster:tryTeleportToPlayer(sayMessage)
 	for i, spectator in ipairs(spectators) do
 		if spectator:isPlayer() then
 			local player = spectator:getPlayer()
-			if player:getTaintNameByNumber(1, true) and player:getSoulWarZoneMonster() ~= nil then
+			if player:getTaintNameByNumber(1) and player:getSoulWarZoneMonster() ~= nil then
 				local distance = self:getPosition():getDistance(player:getPosition())
 				if distance > maxDistance then
 					maxDistance = distance

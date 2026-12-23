@@ -49,6 +49,7 @@ void TileFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Tile", "hasProperty", TileFunctions::luaTileHasProperty);
 	Lua::registerMethod(L, "Tile", "hasFlag", TileFunctions::luaTileHasFlag);
+	Lua::registerMethod(L, "Tile", "isRestingArea", TileFunctions::luaTileIsRestingArea);
 
 	Lua::registerMethod(L, "Tile", "queryAdd", TileFunctions::luaTileQueryAdd);
 	Lua::registerMethod(L, "Tile", "addItem", TileFunctions::luaTileAddItem);
@@ -592,6 +593,17 @@ int TileFunctions::luaTileHasFlag(lua_State* L) {
 	if (tile) {
 		TileFlags_t flag = Lua::getNumber<TileFlags_t>(L, 2);
 		Lua::pushBoolean(L, tile->hasFlag(flag));
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int TileFunctions::luaTileIsRestingArea(lua_State* L) {
+	// tile:isRestingArea()
+	const auto &tile = Lua::getUserdataShared<Tile>(L, 1, "Tile");
+	if (tile) {
+		Lua::pushBoolean(L, g_game().map.isRestingArea(tile));
 	} else {
 		lua_pushnil(L);
 	}

@@ -8948,6 +8948,12 @@
         "source": "src/lua/functions/map/tile_functions.cpp"
       },
       {
+        "name": "isRestingArea",
+        "params": [],
+        "return": "boolean|nil",
+        "source": "src/lua/functions/map/tile_functions.cpp"
+      },
+      {
         "name": "queryAdd",
         "params": [
           "thing: any",

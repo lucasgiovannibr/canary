@@ -65,10 +65,9 @@ function bakragoreEntrance.onUse(player, item, fromPosition, target, toPosition,
 		return false
 	end
 
-	local now, text = os.time(), ""
-	for _, bossName in pairs({ "murcion", "chagorz", "ichgahal", "vemiath" }) do
-		local cooldown = player:kv():scoped("rotten-blood-quest"):scoped(bossName):get("cooldown") or 0
-		if cooldown <= now then
+	local text = ""
+	for _, bossName in ipairs(RottenBlood.children) do
+		if not RottenBlood.hasTaintFrom(player:getGuid(), bossName) then
 			text = text .. "\n" .. bossName:titleCase()
 		end
 	end

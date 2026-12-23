@@ -55,6 +55,10 @@ local function creatureSayCallback(npc, creature, type, message)
 		return false
 	end
 
+	if RottenBlood.onSayToBloodshade(npcHandler, npc, player, message:lower()) then
+		return true
+	end
+
 	local access = player:kv():scoped("rotten-blood-quest"):get("access") or 0
 	if access > 2 then
 		npcHandler:say("You already have access.", npc, creature)

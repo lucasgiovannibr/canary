@@ -27,6 +27,8 @@
 	#include <algorithm>
 	#include <functional>
 	#include <limits>
+	#include <mutex>
+	#include <unordered_set>
 #endif
 
 namespace {
@@ -38,6 +40,29 @@ namespace {
 		if (enabled) {
 			cell.flags = cell.flags | flag;
 		}
+	}
+
+	struct ZoneBox {
+		uint16_t fromX, toX, fromY, toY;
+		uint8_t fromZ, toZ;
+
+		[[nodiscard]] bool contains(const Position &pos) const {
+			return pos.x >= fromX && pos.x <= toX && pos.y >= fromY && pos.y <= toY && pos.z >= fromZ && pos.z <= toZ;
+		}
+	};
+
+	// Protection zones with depots that give no resting bonus: Feyrist, Krailos and Gnomebase Alpha
+	constexpr ZoneBox NOT_RESTING_AREAS[] = {
+		{ 33470, 33530, 32200, 32260, 4, 8 },
+		{ 33610, 33670, 31640, 31700, 6, 9 },
+		{ 32750, 32845, 31725, 31815, 8, 12 },
+	};
+
+	// It has neither a depot nor the temple of a town
+	constexpr ZoneBox ADVENTURERS_GUILD = { 32170, 32225, 32278, 32322, 5, 8 };
+
+	[[nodiscard]] uint64_t restingAreaKey(const Position &pos) {
+		return (static_cast<uint64_t>(pos.z) << 32) | (static_cast<uint64_t>(pos.y) << 16) | pos.x;
 	}
 
 	[[nodiscard]] bool hasTileFlag(uint32_t flags, TileFlags_t flag) {
@@ -327,6 +352,74 @@ std::shared_ptr<Tile> Map::getTile(uint16_t x, uint16_t y, uint8_t z) {
 	}
 
 	return getOrCreateTileFromCache(floor, x, y);
+}
+
+bool Map::isRestingArea(const std::shared_ptr<Tile> &tile) {
+	if (!tile || !tile->hasFlag(TILESTATE_PROTECTIONZONE)) {
+		return false;
+	}
+
+	if (tile->getHouse()) {
+		return true;
+	}
+
+	const Position start = tile->getPosition();
+	for (const auto &box : NOT_RESTING_AREAS) {
+		if (box.contains(start)) {
+			return false;
+		}
+	}
+
+	if (ADVENTURERS_GUILD.contains(start)) {
+		return true;
+	}
+
+	std::scoped_lock lock(restingAreaMutex);
+	if (const auto it = restingAreaTiles.find(restingAreaKey(start)); it != restingAreaTiles.end()) {
+		return it->second;
+	}
+
+	// Walks the whole zone once, looking for a depot or a temple, and keeps the answer for all its tiles
+	bool resting = false;
+	std::vector<Position> pending { start };
+	std::unordered_set<uint64_t> visited { restingAreaKey(start) };
+	while (!pending.empty()) {
+		const Position current = pending.back();
+		pending.pop_back();
+
+		for (int32_t offsetY = -1; offsetY <= 1; ++offsetY) {
+			for (int32_t offsetX = -1; offsetX <= 1; ++offsetX) {
+				const Position next(static_cast<uint16_t>(current.x + offsetX), static_cast<uint16_t>(current.y + offsetY), current.z);
+				const auto &nextTile = getTile(next);
+				if (!nextTile || nextTile->getHouse()) {
+					continue;
+				}
+
+				// The lockers can stand on the edge, out of the zone
+				if (nextTile->hasFlag(TILESTATE_DEPOT)) {
+					resting = true;
+				}
+
+				if (nextTile->hasFlag(TILESTATE_PROTECTIONZONE) && visited.insert(restingAreaKey(next)).second) {
+					pending.push_back(next);
+				}
+			}
+		}
+	}
+
+	if (!resting) {
+		for (const auto &[townId, town] : towns.getTowns()) {
+			if (town && visited.contains(restingAreaKey(town->getTemplePosition()))) {
+				resting = true;
+				break;
+			}
+		}
+	}
+
+	for (const auto key : visited) {
+		restingAreaTiles[key] = resting;
+	}
+	return resting;
 }
 
 std::shared_ptr<Tile> Map::getTileWithFloorCursor(uint16_t x, uint16_t y, uint8_t z, MapCacheFloorCursor &floorCursor) {

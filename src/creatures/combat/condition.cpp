@@ -333,6 +333,7 @@ std::shared_ptr<ConditionDamage> Condition::createDamageCondition(ConditionId_t 
 		case CONDITION_DAZZLED:
 		case CONDITION_CURSED:
 		case CONDITION_BLEEDING:
+		case CONDITION_AGONY:
 			return ObjectPool<ConditionDamage, 1024>::allocateShared(id, type, buff, subId);
 
 		default:
@@ -618,7 +619,7 @@ std::unordered_set<PlayerIcon> ConditionGeneric::getIcons() const {
 			break;
 
 		case CONDITION_MENTOROTHER:
-			icons.insert(PlayerIcon::MentorOther);
+			icons.insert(PlayerIcon::MonkVirtue);
 			break;
 
 		case CONDITION_GOSHNARTAINT:
@@ -1493,9 +1494,12 @@ bool ConditionRegeneration::executeCondition(const std::shared_ptr<Creature> &cr
 	const auto &player = creature->getPlayer();
 	int32_t dailyStreak = 0;
 	if (player) {
-		dailyStreak = player->getRestingAreaBonusLevel();
+		dailyStreak = g_game().map.isRestingArea(player->getTile()) ? player->getRestingAreaBonusLevel() : 0;
 	}
-	if (creature->getZoneType() != ZONE_PROTECTION || dailyStreak >= DAILY_REWARD_HP_REGENERATION) {
+	// ASSUMED(15.40): only the regeneration of food and equipment stops in a protection zone that is not a resting area;
+	// the one of spells goes on
+	const bool regenerates = creature->getZoneType() != ZONE_PROTECTION || isBuff;
+	if (regenerates || dailyStreak >= DAILY_REWARD_HP_REGENERATION) {
 		if (internalHealthTicks >= getHealthTicks(creature)) {
 			internalHealthTicks = 0;
 
@@ -1531,7 +1535,7 @@ bool ConditionRegeneration::executeCondition(const std::shared_ptr<Creature> &cr
 		}
 	}
 
-	if (creature->getZoneType() != ZONE_PROTECTION || dailyStreak >= DAILY_REWARD_MP_REGENERATION) {
+	if (regenerates || dailyStreak >= DAILY_REWARD_MP_REGENERATION) {
 		if (internalManaTicks >= getManaTicks(creature)) {
 			internalManaTicks = 0;
 			if (creature->getZoneType() == ZONE_PROTECTION && dailyStreak >= DAILY_REWARD_DOUBLE_MP_REGENERATION) {
@@ -2122,6 +2126,10 @@ std::unordered_set<PlayerIcon> ConditionDamage::getIcons() const {
 
 		case CONDITION_BLEEDING:
 			icons.insert(PlayerIcon::Bleeding);
+			break;
+
+		case CONDITION_AGONY:
+			icons.insert(PlayerIcon::Agony);
 			break;
 
 		default:

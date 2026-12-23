@@ -598,6 +598,9 @@ void Creature::onCreatureMove(const std::shared_ptr<Creature> &creature, const s
 
 		if (newTile->getZoneType() != oldTile->getZoneType()) {
 			onChangeZone(getZoneType());
+		} else if (const auto &player = creature->getPlayer(); player && newTile->getZoneType() == ZONE_PROTECTION && g_game().map.isRestingArea(newTile) != g_game().map.isRestingArea(oldTile)) {
+			// From one protection zone straight to another: only the resting area icon changes
+			player->sendIcons();
 		}
 	}
 
@@ -1746,6 +1749,9 @@ std::vector<std::shared_ptr<Condition>> Creature::getCleansableConditions() cons
 			case CONDITION_PARALYZE:
 			case CONDITION_ROOTED:
 			case CONDITION_FEARED:
+			case CONDITION_LESSERHEX:
+			case CONDITION_INTENSEHEX:
+			case CONDITION_GREATERHEX:
 				cleansableConditions.emplace_back(condition);
 				break;
 

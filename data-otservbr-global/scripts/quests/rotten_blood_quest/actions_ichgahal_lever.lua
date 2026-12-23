@@ -4,6 +4,9 @@ local config = {
 		position = Position(33008, 32333, 15),
 	},
 	requiredLevel = 250,
+	onStart = function(boss, players)
+		RottenBlood.startFight("ichgahal", Position(33008, 32333, 15), players)
+	end,
 	playerPositions = {
 		{ pos = Position(32978, 32333, 15), teleport = Position(33004, 32341, 15), effect = CONST_ME_TELEPORT },
 		{ pos = Position(32977, 32333, 15), teleport = Position(33004, 32341, 15), effect = CONST_ME_TELEPORT },

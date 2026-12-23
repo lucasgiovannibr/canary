@@ -86,6 +86,7 @@ monster.loot = {
 	{ name = "supreme health potion", chance = 5156, maxCount = 102 },
 	{ name = "ultimate mana potion", chance = 7292, maxCount = 29 },
 	{ name = "ultimate spirit potion", chance = 7290, maxCount = 161 },
+	{ id = 43895, chance = 299 }, -- Bag you covet
 }
 
 monster.attacks = {

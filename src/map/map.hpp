@@ -16,6 +16,10 @@
 #include "creatures/monsters/spawns/spawn_monster.hpp"
 #include "creatures/npcs/spawns/spawn_npc.hpp"
 
+#ifndef USE_PRECOMPILED_HEADERS
+	#include <mutex>
+#endif
+
 class Creature;
 class Player;
 class Game;
@@ -78,6 +82,12 @@ public:
 	std::shared_ptr<Tile> getTile(const Position &pos) {
 		return getTile(pos.x, pos.y, pos.z);
 	}
+	/**
+	 * Resting areas are only some of the protection zones: houses, the Adventurers' Guild and the zones that hold a
+	 * temple or a public depot. The answer is kept, since the protection zones do not change with the server open.
+	 */
+	bool isRestingArea(const std::shared_ptr<Tile> &tile);
+
 	/**
 	 * Resolves a tile while reusing a caller-owned floor cursor.
 	 *
@@ -195,6 +205,9 @@ private:
 
 	std::unordered_map<uint64_t, std::shared_ptr<const NavSectorSnapshot>> navigationSnapshots;
 	uint64_t navigationEpoch = 1;
+
+	std::mutex restingAreaMutex;
+	std::unordered_map<uint64_t, bool> restingAreaTiles;
 
 	friend class Game;
 	friend class IOMap;

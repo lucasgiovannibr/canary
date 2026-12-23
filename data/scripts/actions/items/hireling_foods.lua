@@ -5,22 +5,27 @@ hasteCondition:setParameter(CONDITION_PARAM_SPEED, 80)
 local fishingCondition = Condition(CONDITION_ATTRIBUTES)
 fishingCondition:setParameter(CONDITION_PARAM_TICKS, 60 * 60 * 1000)
 fishingCondition:setParameter(CONDITION_PARAM_SKILL_FISHING, 30)
+fishingCondition:setParameter(CONDITION_PARAM_BUFF_SPELL, 1)
 
 local magicPointsCondition = Condition(CONDITION_ATTRIBUTES)
 magicPointsCondition:setParameter(CONDITION_PARAM_TICKS, 60 * 60 * 1000)
 magicPointsCondition:setParameter(CONDITION_PARAM_STAT_MAGICPOINTS, 3)
+magicPointsCondition:setParameter(CONDITION_PARAM_BUFF_SPELL, 1)
 
 local meleeCondition = Condition(CONDITION_ATTRIBUTES)
 meleeCondition:setParameter(CONDITION_PARAM_TICKS, 60 * 60 * 1000)
 meleeCondition:setParameter(CONDITION_PARAM_SKILL_MELEE, 3)
+meleeCondition:setParameter(CONDITION_PARAM_BUFF_SPELL, 1)
 
 local shieldCondition = Condition(CONDITION_ATTRIBUTES)
 shieldCondition:setParameter(CONDITION_PARAM_TICKS, 60 * 60 * 1000)
 shieldCondition:setParameter(CONDITION_PARAM_SKILL_SHIELD, 7)
+shieldCondition:setParameter(CONDITION_PARAM_BUFF_SPELL, 1)
 
 local distanceCondition = Condition(CONDITION_ATTRIBUTES)
 distanceCondition:setParameter(CONDITION_PARAM_TICKS, 60 * 60 * 1000)
 distanceCondition:setParameter(CONDITION_PARAM_SKILL_DISTANCE, 7)
+distanceCondition:setParameter(CONDITION_PARAM_BUFF_SPELL, 1)
 
 local gourmetDishes = {
 	[29408] = { condition = shieldCondition, message = "Chomp." },

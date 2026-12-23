@@ -687,6 +687,11 @@ function Player:onGainExperience(target, exp, rawExp)
 		end
 	end
 
+	-- Rotten Blood experience by Bakragore's Taints
+	if RottenBlood then
+		exp = exp * RottenBlood.getExperienceFactor(self, target:getName())
+	end
+
 	-- Final Adjustments: Low Level Bonus and Base Rate
 	local lowLevelBonusExp = self:getFinalLowLevelBonus()
 	local baseRateExp = self:getFinalBaseRateExperience()

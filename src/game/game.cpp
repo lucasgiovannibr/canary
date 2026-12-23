@@ -8212,6 +8212,8 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 			if (attacker->getPlayer() && attacker->getIncreasePercent(damage.secondary.type) != 0) {
 				damageIncreaseMessage = true;
 			}
+		}
+		if (attacker) {
 			damage.secondary.value *= attacker->getBuff(BUFF_DAMAGEDEALT) / 100.;
 		}
 		damage.secondary.value *= target->getBuff(BUFF_DAMAGERECEIVED) / 100.;
@@ -8513,6 +8515,12 @@ namespace {
 		}
 		return bonus;
 	}
+}
+
+bool Game::hasMonkVirtueBonus(const std::shared_ptr<Player> &player) const {
+	return std::ranges::any_of(std::array { VOCATION_KNIGHT_CIP, VOCATION_PALADIN_CIP, VOCATION_SORCERER_CIP, VOCATION_DRUID_CIP }, [&player](Vocation_t vocation) {
+		return getMonkPartyBonus(player, vocation, 1, 1) > 0;
+	});
 }
 
 void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_ptr<Player> &attackerPlayer, std::shared_ptr<Creature> target) {
@@ -8826,6 +8834,8 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 					if (distanceX != distanceY) {
 						totalDamage += damageY;
 					}
+					// added after combatBlockHit, so the buffs are applied here
+					totalDamage = static_cast<int32_t>(totalDamage * (attacker->getBuff(BUFF_DAMAGEDEALT) / 100.) * (target->getBuff(BUFF_DAMAGERECEIVED) / 100.));
 					damage.primary.value += totalDamage;
 					damage.addNote("perfect shot");
 				}
@@ -8858,14 +8868,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 				damage.secondary.value *= partyFactor;
 			}
 		}
-		if (damage.origin != ORIGIN_NONE && attacker && damage.primary.type != COMBAT_HEALING) {
-			damage.primary.value *= attacker->getBuff(BUFF_DAMAGEDEALT) / 100.;
-			damage.secondary.value *= attacker->getBuff(BUFF_DAMAGEDEALT) / 100.;
-		}
-		if (damage.origin != ORIGIN_NONE && target && damage.primary.type != COMBAT_HEALING) {
-			damage.primary.value *= target->getBuff(BUFF_DAMAGERECEIVED) / 100.;
-			damage.secondary.value *= target->getBuff(BUFF_DAMAGERECEIVED) / 100.;
-		}
+		// The damage dealt and damage received buffs are already in the value: combatBlockHit applies them once
 		auto healthChange = damage.primary.value + damage.secondary.value;
 		if (healthChange == 0) {
 			return true;

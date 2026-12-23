@@ -4756,6 +4756,9 @@ function Tile:hasFlag(flag) end
 ---@return boolean|nil
 function Tile:hasProperty(property, item) end
 
+---@return boolean|nil
+function Tile:isRestingArea() end
+
 ---@param thing any
 ---@param flags? number
 ---@return number|nil

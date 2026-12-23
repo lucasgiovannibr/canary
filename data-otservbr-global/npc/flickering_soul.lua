@@ -144,7 +144,16 @@ local function playerSayCallback(npc, player, type, message)
 			"Even worse, you'll likely encounter minions of those who want to claim my soul as their prize for their own depraved reasons. You will have to destroy my shards to set me free.",
 		}, npc, player, 5000)
 	elseif MsgContains(message, "shards") then
-		npcHandler:say("You haven't killed Malice yet. You haven't killed Hatred yet. You haven't killed Spite yet. You haven't killed Cruelty yet. You haven't killed Greed yet.", npc, player)
+		local yetToKill = {}
+		for _, name in ipairs({ "Malice", "Hatred", "Spite", "Cruelty", "Greed" }) do
+			if not soulWarQuest:get("Goshnar's " .. name) then
+				table.insert(yetToKill, "You haven't killed " .. name .. " yet.")
+			end
+		end
+		if #yetToKill == 0 then
+			table.insert(yetToKill, "You have defeated all the Goshnar's Bosses. Your soul shines brighter with each victory.")
+		end
+		npcHandler:say(table.concat(yetToKill, " "), npc, player)
 	elseif MsgContains(message, "hate") then
 		npcHandler:say({
 			"I hated the world for its flaws and the reluctance of people to comply with my will. I was convinced I was destined for greatness and to change everything. Ordinary beings were far beneath me and my consideration. ...",
@@ -168,24 +177,15 @@ local function playerSayCallback(npc, player, type, message)
 		}, npc, player, 4000)
 	elseif MsgContains(message, "minions") or MsgContains(message, "followers") then
 		npcHandler:say("I despised my followers for their petty agendas and for their limited vision of my own goals and personality.", npc, player)
-	elseif MsgContains(message, "shards") then
-		local bossesYetToDefeat = {}
-		for bossName, _ in pairs(SoulWarQuest.miniBosses) do
-			if not soulWarQuest:get(bossName) then
-				table.insert(bossesYetToDefeat, bossName)
-			end
-		end
-
-		local message
-		if #bossesYetToDefeat > 0 then
-			message = "You haven't killed " .. table.concat(bossesYetToDefeat, ", ") .. " yet."
-		else
-			message = "You have defeated all the Goshnar's Bosses. Your soul shines brighter with each victory."
-		end
-		npcHandler:say(message, npc, player)
 	elseif MsgContains(message, "taints") or MsgContains(message, "penalties") then
 		if player:getTaintLevel() ~= nil then
-			player:resetTaints(true)
+			if not player:canResetTaints() then
+				-- ASSUMED(15.40): the rule (two weeks after the last change) is known, the sentence of the NPC is not
+				npcHandler:say("The taints are still too fresh. Come back when two weeks have passed since you gained or lost the last one.", npc, player)
+				return true
+			end
+
+			player:resetTaints()
 			npcHandler:say("I have cleansed you from the taints that you carried with you. You are now free from the burden that you should not have to bear.", npc, player)
 			return
 		end

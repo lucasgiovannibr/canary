@@ -914,26 +914,29 @@ std::unordered_set<PlayerIcon> Player::getClientIcons() {
 		if (!isSuppress(condition->getType(), false)) {
 			auto conditionIcons = condition->getIcons();
 			icons.insert(conditionIcons.begin(), conditionIcons.end());
-			if (icons.size() == 9) {
-				return icons;
-			}
 		}
+	}
+
+	// These two bonuses are not conditions: Player::onThink asks for the icons again when one of them changes
+	m_rewardMonthIcon = isRewardMonthActive();
+	if (m_rewardMonthIcon) {
+		icons.insert(PlayerIcon::AnniversaryCalendar);
+	}
+	m_monkVirtueIcon = g_game().hasMonkVirtueBonus(getPlayer());
+	if (m_monkVirtueIcon) {
+		icons.insert(PlayerIcon::MonkVirtue);
 	}
 
 	if (pzLocked) {
 		// TibiaWiki "Protection Zone Block": while its icon is shown, the logout block icon is not.
 		icons.erase(PlayerIcon::Swords);
-		if (icons.size() < 9) {
-			icons.insert(PlayerIcon::RedSwords);
-		}
+		icons.insert(PlayerIcon::RedSwords);
 	}
 
 	const auto &tile = getTile();
 	if (tile && tile->hasFlag(TILESTATE_PROTECTIONZONE)) {
-		if (icons.size() < 9) {
-			icons.insert(PlayerIcon::Pigeon);
-		}
-		client->sendRestingStatus(1);
+		icons.insert(PlayerIcon::Pigeon);
+		client->sendRestingStatus(g_game().map.isRestingArea(tile) ? 1 : 0);
 
 		icons.erase(PlayerIcon::Swords);
 	} else {
@@ -2284,20 +2287,12 @@ void Player::sendIcons() {
 		}
 	}
 
-	// Remove the last icon so that Bakragore's is added
-	auto iconSet = getClientIcons();
-	if (iconSet.size() >= 9 && iconBakragore != IconBakragore::None) {
-		std::vector<PlayerIcon> tempVector(iconSet.begin(), iconSet.end());
-		tempVector.pop_back();
-		iconSet = std::unordered_set<PlayerIcon>(tempVector.begin(), tempVector.end());
-	}
-
-	client->sendIcons(iconSet, iconBakragore);
+	client->sendIcons(getClientIcons(), iconBakragore);
 }
 
-void Player::sendIconBakragore(IconBakragore icon) const {
+void Player::sendIconBakragore(IconBakragore icon) {
 	if (client) {
-		client->sendIconBakragore(icon);
+		client->sendIcons(getClientIcons(), icon);
 	}
 }
 
@@ -9204,6 +9199,10 @@ void Player::onThink(uint32_t interval) {
 
 	updateSerenityState();
 
+	if (client && (m_rewardMonthIcon != isRewardMonthActive() || m_monkVirtueIcon != g_game().hasMonkVirtueBonus(getPlayer()))) {
+		sendIcons();
+	}
+
 	// Transcendence (avatar trigger)
 	triggerTranscendence();
 	// Momentum (cooldown resets)
@@ -13627,15 +13626,17 @@ bool Player::hasPermittedConditionInPZ() const {
 	return hasPermittedCondition;
 }
 
-double Player::getRewardMonthBonus(const std::string &key) const {
+void Player::updateRewardMonthCache() const {
 	// the KV is read at most every 2 seconds: this is asked on every attack and every hit taken
 	const int64_t now = OTSYS_TIME();
 	if (m_rewardMonthCacheTime == 0 || now - m_rewardMonthCacheTime > 2000) {
 		m_rewardMonthCacheTime = now;
 		m_rewardMonthCache.clear();
+		m_rewardMonthActive = false;
 		const auto scope = kv()->scoped("anniversary-calendar");
 		const auto seconds = scope->get("buff-seconds");
 		if (seconds.has_value() && seconds.value().getNumber() > 0) {
+			m_rewardMonthActive = true;
 			for (const char* name : { "onslaught", "ruse", "momentum", "transcendence", "amplification", "bestiary", "proficiency-xp" }) {
 				const auto value = scope->get(fmt::format("buff-{}", name));
 				if (value.has_value() && value.value().getNumber() > 0) {
@@ -13644,6 +13645,15 @@ double Player::getRewardMonthBonus(const std::string &key) const {
 			}
 		}
 	}
+}
+
+bool Player::isRewardMonthActive() const {
+	updateRewardMonthCache();
+	return m_rewardMonthActive;
+}
+
+double Player::getRewardMonthBonus(const std::string &key) const {
+	updateRewardMonthCache();
 	const auto it = m_rewardMonthCache.find(key);
 	return it != m_rewardMonthCache.end() ? it->second : 0.0;
 }

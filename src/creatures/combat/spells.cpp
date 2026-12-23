@@ -1245,6 +1245,7 @@ bool InstantSpell::playerCastInstant(const std::shared_ptr<Player> &player, std:
 	}
 
 	if (player->hasCondition(CONDITION_POWERLESS) && getGroup() == SPELLGROUP_ATTACK) {
+		player->sendTextMessage(MESSAGE_FAILURE, "You are powerless.");
 		return false;
 	}
 
@@ -1592,6 +1593,7 @@ bool RuneSpell::executeUse(const std::shared_ptr<Player> &player, const std::sha
 	}
 
 	if (player->hasCondition(CONDITION_POWERLESS) && getGroup() == SPELLGROUP_ATTACK) {
+		player->sendTextMessage(MESSAGE_FAILURE, "You are powerless.");
 		return false;
 	}
 

@@ -65,6 +65,7 @@ monster.attacks = {
 	{ name = "melee", interval = 2000, chance = 100, minDamage = 0, maxDamage = -500 },
 	{ name = "combat", interval = 3500, chance = 25, type = COMBAT_PHYSICALDAMAGE, minDamage = -350, maxDamage = -600, range = 3, radius = 4, effect = CONST_ME_POFF, target = false },
 	{ name = "death blob curse", interval = 2000, chance = 5, range = 5, target = false },
+	{ name = "boss lesser hex", interval = 4000, chance = 20, range = 7, target = true },
 }
 
 monster.defenses = {

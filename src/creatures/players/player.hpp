@@ -326,6 +326,8 @@ public:
 	// ("onslaught", "ruse", "momentum", "transcendence", "amplification", "bestiary", "proficiency-xp"), 0 without one.
 	// The Lua of the calendar keeps it in the player KV (data/modules/scripts/anniversary_calendar).
 	double getRewardMonthBonus(const std::string &key) const;
+	// True while any temporary bonus of the calendar is running
+	bool isRewardMonthActive() const;
 	// Amplification in percent: tiered boots plus the calendar bonus
 	double getAmplificationPercent() const;
 
@@ -1175,7 +1177,7 @@ public:
 	void sendCreatePrivateChannel(uint16_t channelId, const std::string &channelName) const;
 	void sendClosePrivate(uint16_t channelId);
 	void sendIcons();
-	void sendIconBakragore(IconBakragore icon) const;
+	void sendIconBakragore(IconBakragore icon);
 	void removeBakragoreIcons();
 	void removeBakragoreIcon(const IconBakragore icon);
 	void sendClientCheck() const;
@@ -1888,6 +1890,11 @@ private:
 	mutable int64_t m_lastKillTimeCache = 0;
 	mutable int64_t m_rewardMonthCacheTime = 0;
 	mutable std::unordered_map<std::string, double> m_rewardMonthCache;
+	mutable bool m_rewardMonthActive = false;
+	void updateRewardMonthCache() const;
+	// Last state sent to the client of the icons that do not come from a condition
+	bool m_rewardMonthIcon = false;
+	bool m_monkVirtueIcon = false;
 	mutable bool m_lastKillTimeCached = false;
 	int64_t lastWalkthroughAttempt = 0;
 	int64_t lastToggleMount = 0;

@@ -2,7 +2,12 @@ local login = CreatureEvent("SoulWarLogin")
 
 function login.onLogin(player)
 	player:registerEvent("GoshnarsHatredBuff")
-	player:resetTaints()
+	player:applyPendingMegalomaniaResult()
+	if player:getTaintLevel() then
+		player:setTaintIcon()
+	else
+		player:resetTaintConditions()
+	end
 	player:resetGoshnarSymbolTormentCounter()
 	return true
 end
@@ -97,12 +102,6 @@ function bossesDeath.onDeath(creature, corpse, killer, mostDamageKiller, lastHit
 			local soulWarQuest = killerPlayer:soulWarQuestKV()
 			-- Checks if the boss has already been defeated
 			if not soulWarQuest:get(bossName) then
-				local firstTaintTime = soulWarQuest:get("firstTaintTime")
-				if not firstTaintTime then
-					local currentTime = os.time()
-					soulWarQuest:set("firstTaintTime", currentTime)
-				end
-
 				soulWarQuest:set(bossName, true) -- Mark the boss as defeated
 				-- Adds the next taint in the sequence that the player does not already have
 				killerPlayer:addNextTaint()
@@ -236,7 +235,7 @@ function setTaint.onSay(player, words, param)
 	local taintLevel = split[2]:trim():lower()
 	local taintName = player:getTaintNameByNumber(tonumber(taintLevel), true)
 	if taintName ~= nil then
-		target:resetTaints(true)
+		target:resetTaints()
 		target:soulWarQuestKV():set(taintName, true)
 		target:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You new taint level is: " .. taintLevel .. ", name: " .. taintName)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Added taint level: " .. taintLevel .. ", name: " .. taintName .. " to player: " .. target:getName())
@@ -288,6 +287,11 @@ function setTaint.onSay(player, words, param)
 	local taintName = player:getTaintNameByNumber(tonumber(taintLevel))
 	if taintName ~= nil then
 		target:soulWarQuestKV():remove(taintName)
+		if target:getTaintLevel() then
+			target:setTaintIcon()
+		else
+			target:resetTaintConditions()
+		end
 		target:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You lose taint level: " .. taintLevel .. ", name: " .. taintName)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Removed taint level: " .. taintLevel .. ", name: " .. taintName .. " from player: " .. target:getName())
 	end
@@ -621,6 +625,12 @@ local goshnarsHatredBuff = CreatureEvent("GoshnarsHatredBuff")
 function goshnarsHatredBuff.onHealthChange(creature, attacker, primaryDamage, primaryType, secondaryDamage, secondaryType, origin)
 	-- Ensure both attacker and creature are valid and the creature is "Goshnar's Hatred"
 	if creature then
+		-- Third taint: 15% more damage, also from the conditions (the direct attacks are in CreatureOnCombatTaint)
+		if origin == ORIGIN_CONDITION and creature:isPlayer() and primaryType ~= COMBAT_HEALING and creature:getTaintNameByNumber(3) and creature:getSoulWarZoneMonster() then
+			primaryDamage = math.ceil(primaryDamage * 1.15)
+			secondaryDamage = math.ceil(secondaryDamage * 1.15)
+		end
+
 		-- Check if the attacker is a player and the creature is being hit
 		if attacker and creature:isMonster() and attacker:isPlayer() and (creature:getName() == "Goshnar's Hatred" or creature:getName() == "Goshnar's Megalomania") then
 			local defenseMultiplier = creature:getHatredDamageMultiplier()
@@ -1036,10 +1046,30 @@ function megalomaniaDeath.onDeath(creature, corpse, killer, mostDamageKiller, la
 			killerPlayer:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have defeated Goshnar's Megalomania. Report the 'task' to Flickering Soul and earn your outfit.")
 		end
 	end
+
+	-- after the loot, which depends on the number of taints
+	addEvent(SoulWarQuest.winMegalomaniaFight, 1000, creature:getDamageMap())
 	return true
 end
 
 megalomaniaDeath:register()
+
+local megalomaniaZone = ZoneEvent(Zone("boss." .. toKey(SoulWarQuest.levers.goshnarsMegalomania.boss.name:lower())))
+
+function megalomaniaZone.afterLeave(zone, creature)
+	if not creature:getPlayer() then
+		return
+	end
+
+	-- the room is empty and the boss is alive: the team failed. The victory (1 second after the death) comes first.
+	addEvent(function()
+		if zone:countPlayers() == 0 then
+			SoulWarQuest.failMegalomaniaFight()
+		end
+	end, 3000)
+end
+
+megalomaniaZone:register()
 
 local teleportStepRemoveIcon = MoveEvent()
 

@@ -97,6 +97,7 @@ monster.loot = {
 	{ name = "raw watermelon tourmaline", chance = 7721, maxCount = 1 },
 	{ name = "vemiath's infused basalt", chance = 6569, maxCount = 1 },
 	{ name = "violet gem", chance = 5984, maxCount = 1 },
+	{ id = 43895, chance = 299 }, -- Bag you covet
 }
 
 monster.attacks = {

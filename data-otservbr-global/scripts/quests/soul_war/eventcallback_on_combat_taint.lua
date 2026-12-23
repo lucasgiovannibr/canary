@@ -4,6 +4,23 @@ local function createTeleportEffect(position)
 	position:sendMagicEffect(CONST_ME_TELEPORT)
 end
 
+-- The creature of the second taint leaves after 10 minutes and warns 20 seconds before
+local function scheduleMonsterRemoval(spawnedId)
+	addEvent(function()
+		local spawned = Monster(spawnedId)
+		if spawned then
+			spawned:say("My time is ticking away.", TALKTYPE_MONSTER_SAY)
+		end
+	end, (10 * 60 - 20) * 1000)
+	addEvent(function()
+		local spawned = Monster(spawnedId)
+		if spawned then
+			spawned:getPosition():sendMagicEffect(CONST_ME_POFF)
+			spawned:remove()
+		end
+	end, 10 * 60 * 1000)
+end
+
 local function scheduleMonsterCreation(player, monster, monsterName, spawnPosition)
 	addEvent(createTeleportEffect, 1000, spawnPosition)
 	addEvent(createTeleportEffect, 2000, spawnPosition)
@@ -26,6 +43,7 @@ local function scheduleMonsterCreation(player, monster, monsterName, spawnPositi
 			local monster = Game.createMonster(monsterName, spawnPosition, true, true)
 			if monster then
 				spawnPosition:sendMagicEffect(CONST_ME_TELEPORT)
+				scheduleMonsterRemoval(monster:getId())
 				logger.debug("Spamming monster with name {} to player {}", monsterName, eventPlayer:getName())
 			end
 		end

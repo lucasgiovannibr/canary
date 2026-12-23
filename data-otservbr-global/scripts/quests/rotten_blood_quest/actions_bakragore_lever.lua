@@ -4,6 +4,9 @@ local config = {
 		position = Position(33044, 32394, 15),
 	},
 	requiredLevel = 250,
+	onStart = function(boss, players)
+		RottenBlood.startFight("bakragore", Position(33044, 32394, 15), players)
+	end,
 	timeToFightAgain = ParseDuration("68h") / ParseDuration("1s"),
 	playerPositions = {
 		{ pos = Position(33078, 32398, 15), teleport = Position(33044, 32407, 15), effect = CONST_ME_TELEPORT },

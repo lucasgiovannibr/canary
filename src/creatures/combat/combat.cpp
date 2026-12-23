@@ -330,6 +330,9 @@ CombatType_t Combat::ConditionToDamageType(ConditionType_t type) {
 		case CONDITION_CURSED:
 			return COMBAT_DEATHDAMAGE;
 
+		case CONDITION_AGONY:
+			return COMBAT_AGONYDAMAGE;
+
 		default:
 			break;
 	}
@@ -362,6 +365,9 @@ ConditionType_t Combat::DamageToConditionType(CombatType_t type) {
 
 		case COMBAT_PHYSICALDAMAGE:
 			return CONDITION_BLEEDING;
+
+		case COMBAT_AGONYDAMAGE:
+			return CONDITION_AGONY;
 
 		default:
 			return CONDITION_NONE;
@@ -1087,7 +1093,7 @@ bool Combat::checkFearConditionAffected(const std::shared_ptr<Player> &player) {
 		auto affectedCount = (party->getMemberCount() + 5) / 5;
 		g_logger().debug("[{}] Player is member of a party, {} members can be feared", __FUNCTION__, affectedCount);
 
-		for (const auto &member : party->getMembers()) {
+		for (const auto &member : party->getPlayers()) {
 			if (member->hasCondition(CONDITION_FEARED)) {
 				affectedCount -= 1;
 			}

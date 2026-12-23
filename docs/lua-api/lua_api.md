@@ -5989,6 +5989,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/map/tile_functions.cpp`
 
+#### `Tile:isRestingArea()`
+
+- Returns: `boolean|nil`
+- Source: `src/lua/functions/map/tile_functions.cpp`
+
 #### `Tile:queryAdd(thing: any, flags?: number)`
 
 - Returns: `number|nil`

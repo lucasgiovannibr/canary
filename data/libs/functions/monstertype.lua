@@ -31,9 +31,14 @@ function MonsterType:generateLootRoll(config, resultTable, player)
 		end
 
 		local chance = item.chance
-		if SoulWarQuest and iType:getId() == SoulWarQuest.bagYouDesireItemId then
-			result[item.itemId].chance = self:calculateBagYouDesireChance(player, chance)
-			logger.debug("Final chance for bag you desire: {}, original chance: {}", result[item.itemId].chance, chance)
+		local isBagYouDesire = SoulWarQuest and item.itemId == SoulWarQuest.bagYouDesireItemId
+		if isBagYouDesire then
+			chance = self:calculateBagYouDesireChance(player, chance)
+			logger.debug("Final chance for bag you desire: {}, original chance: {}", chance, item.chance)
+		end
+
+		if RottenBlood and item.itemId == RottenBlood.BAG_YOU_COVET then
+			chance = RottenBlood.getBagChance(self:getName(), chance)
 		end
 
 		local dynamicFactor = factor * (math.random(95, 105) / 100)
@@ -50,6 +55,9 @@ function MonsterType:generateLootRoll(config, resultTable, player)
 		end
 
 		local randValue = getLootRandom()
+		if isBagYouDesire then
+			self:updateBagYouDesireKills(player, randValue < adjustedChance)
+		end
 		if randValue >= adjustedChance then
 			goto continue
 		end
@@ -79,6 +87,11 @@ function MonsterType:generateLootRoll(config, resultTable, player)
 		end
 
 		::continue::
+	end
+
+	local essenceId = RottenBlood and player and RottenBlood.rollEssence(self:getName())
+	if essenceId and (not config.filter or config.filter(ItemType(essenceId), false)) then
+		result[essenceId] = { count = 1, gut = false }
 	end
 
 	for itemId, item in pairs(result) do

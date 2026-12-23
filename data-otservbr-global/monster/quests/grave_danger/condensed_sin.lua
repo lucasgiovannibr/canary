@@ -69,6 +69,7 @@ monster.attacks = {
 	{ name = "combat", interval = 2000, chance = 30, type = COMBAT_DEATHDAMAGE, minDamage = -250, maxDamage = -450, range = 1, shootEffect = CONST_ANI_DEATH, target = true },
 	{ name = "combat", interval = 2000, chance = 30, type = COMBAT_EARTHDAMAGE, minDamage = -250, maxDamage = -450, range = 1, shootEffect = CONST_ANI_POISON, target = true },
 	{ name = "combat", interval = 4000, chance = 50, type = COMBAT_EARTHDAMAGE, minDamage = -600, maxDamage = -800, range = 3, radius = 2, effect = CONST_ME_HITBYPOISON, target = false },
+	{ name = "boss lesser hex", interval = 4000, chance = 20, range = 7, target = true },
 }
 
 monster.defenses = {

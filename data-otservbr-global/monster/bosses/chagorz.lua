@@ -93,6 +93,7 @@ monster.loot = {
 	{ name = "green gem", chance = 6929, maxCount = 1 },
 	{ name = "ultimate spirit potion", chance = 9075, maxCount = 18 },
 	{ name = "white gem", chance = 7968, maxCount = 3 },
+	{ id = 43895, chance = 299 }, -- Bag you covet
 }
 
 monster.attacks = {
