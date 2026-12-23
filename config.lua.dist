@@ -210,7 +210,11 @@ forgeMaxItemTier = 10
 forgeCostOneSliver = 20
 forgeSliverAmount = 3
 forgeCoreCost = 50
-forgeMaxDust = 325
+-- NOTE: the client 15.40 holds these values itself (it only receives the level of the dust limit): 20 dust per slice,
+-- 3 slivers, 50 slivers per core, limit +20 per level up to 4600, dust 100/130/100/160, chances 50/15/50.
+-- Other values here work on the server, but the window of the Forge keeps showing the official ones.
+forgeDustLimitStep = 20
+forgeMaxDust = 4600
 forgeFusionDustCost = 100
 forgeConvergenceFusionDustCost = 130
 forgeTransferDustCost = 100
