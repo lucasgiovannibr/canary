@@ -3,11 +3,14 @@
 -- for 30 claims.
 --
 -- Packet 0x5A (server -> client), the layout of the official 15.40 client (client.exe, functions 140676940 and 140567270):
---   bool open (1 shows the window), u8 claims, u8 required claims, u8 days,
+--   bool hint (help icon "Claim your reward before server save on January 15..."), u8 XP bonus percent,
+--   u8 limit of Prey Wildcards, u8 days,
 --   per day: u8 n, n x { s32 amount, u8 unit character ('%' shows a percentage, 'x' a multiplier), string tooltip text,
---            u8 reward type }, u8 state (0 locked, 1 available, 2 claimed, 3 expired: ASSUMED(15.40)), bool (the client
---            asks a confirmation before claiming when it is 1), bool isToday (ASSUMED(15.40)), bool hasTimer,
+--            u8 reward type }, u8 state (0 claimed, 1 missed, 2 available, 3 locked), bool (the client asks a
+--            confirmation before claiming when it is 1), bool isToday (yellow border), bool hasTimer,
 --            [u32 seconds: for a locked day the time until it unlocks, for an available one the time left to claim it]
+-- The client counts the claims by the days with state 0, has the 30 claims of the mount fixed and opens the window at
+-- every 0x5A: send it only when the window should be on the screen.
 -- The date of each day is not sent: the client has the titles "December 01" to "January 09" and uses the index.
 -- A percentage goes in tenths (the client divides the amount by 10.0): 35 = 3.5%, 1000 = 100%.
 -- The reward type numbers are the official ones (enum table of client.exe, 15.40).
@@ -186,6 +189,9 @@ function AnniversaryCalendar.isRunning()
 	return now >= startTime() and now < endTime()
 end
 
+-- official numbers of the state of a day
+local STATE_CLAIMED, STATE_MISSED, STATE_AVAILABLE, STATE_LOCKED = 0, 1, 2, 3
+
 local UNIT_PERCENT = string.byte("%")
 local UNIT_COUNT = string.byte("x")
 
@@ -219,20 +225,20 @@ local function isTemporary(list)
 	return false
 end
 
--- 0 locked, 1 available, 2 claimed, 3 expired; the second value is the seconds for the timer
+-- the state of the day and the seconds for the timer
 local function dayState(index, now, claimed)
 	if claimed[tostring(index)] then
-		return 2
+		return STATE_CLAIMED
 	end
 	local unlock = startTime() + index * 86400
 	if now < unlock then
-		return 0, unlock - now
+		return STATE_LOCKED, unlock - now
 	end
 	local expire = unlock + AnniversaryCalendar.config.claimWindow
 	if now >= expire then
-		return 3
+		return STATE_MISSED
 	end
-	return 1, expire - now
+	return STATE_AVAILABLE, expire - now
 end
 
 -- true while the player has a reward that can be claimed now (today's or yesterday's)
@@ -243,7 +249,7 @@ function AnniversaryCalendar.hasClaimable(player)
 	local now = os.time()
 	local claimed = claimedDays(player)
 	for index = 0, AnniversaryCalendar.config.days - 1 do
-		if dayState(index, now, claimed) == 1 then
+		if dayState(index, now, claimed) == STATE_AVAILABLE then
 			return true
 		end
 	end
@@ -282,7 +288,12 @@ local function clearBuff(player)
 	kv:remove("buff-seconds")
 end
 
-function AnniversaryCalendar.send(player, open)
+local function wildcardLimit()
+	return GameStore and GameStore.ItemLimit and GameStore.ItemLimit.PREY_WILDCARD or 50
+end
+
+-- Opens the window of the client, or refreshes it
+function AnniversaryCalendar.send(player)
 	if not isOtClient(player) then
 		return
 	end
@@ -292,9 +303,10 @@ function AnniversaryCalendar.send(player, open)
 	local buffActive = AnniversaryCalendar.getBuffSeconds(player) > 0
 	local msg = NetworkMessage()
 	msg:addByte(SERVER_PACKET)
-	msg:addByte(open and 1 or 0)
-	msg:addByte(countClaims(claimed))
-	msg:addByte(config.requiredClaims)
+	-- ASSUMED(15.40): the help is for who can get the mount at Desmond Cheers and has not chosen it
+	msg:addByte(AnniversaryCalendar.mountState(player) == "ready" and 1 or 0)
+	msg:addByte(AnniversaryCalendar.getXpPercent(player))
+	msg:addByte(wildcardLimit())
 	msg:addByte(config.days)
 	local lockedShown = false
 	for index = 0, config.days - 1 do
@@ -308,7 +320,7 @@ function AnniversaryCalendar.send(player, open)
 			msg:addByte(entry.kind)
 		end
 		local state, seconds = dayState(index, now, claimed)
-		if state == 0 then
+		if state == STATE_LOCKED then
 			-- as in the official client: only the next locked day shows the countdown
 			if lockedShown then
 				seconds = nil
@@ -317,8 +329,9 @@ function AnniversaryCalendar.send(player, open)
 		end
 		msg:addByte(state)
 		-- confirmation before claiming: a new temporary bonus replaces the one that is running
-		msg:addByte((state == 1 and buffActive and isTemporary(list)) and 1 or 0)
-		msg:addByte(state == 1 and 1 or 0) -- today's reward: the one that can be claimed now
+		msg:addByte((state == STATE_AVAILABLE and buffActive and isTemporary(list)) and 1 or 0)
+		local unlock = startTime() + index * 86400
+		msg:addByte((now >= unlock and now < unlock + 86400) and 1 or 0) -- the day of today
 		msg:addByte(seconds and 1 or 0)
 		if seconds then
 			msg:addU32(seconds)
@@ -330,7 +343,7 @@ end
 -- A character holds at most 50 Prey Wildcards: what does not fit is discarded, as the client says before claiming.
 -- Who already has more keeps them
 local function addPreyWildcards(player, amount)
-	local limit = GameStore and GameStore.ItemLimit and GameStore.ItemLimit.PREY_WILDCARD or 50
+	local limit = wildcardLimit()
 	local added = math.min(amount, math.max(0, limit - player:getPreyCards()))
 	if added > 0 then
 		player:addPreyCards(added)
@@ -385,7 +398,7 @@ function AnniversaryCalendar.claim(player, index)
 	end
 	local claimed = claimedDays(player)
 	local state = dayState(index, os.time(), claimed)
-	if state ~= 1 then
+	if state ~= STATE_AVAILABLE then
 		player:sendCancelMessage("This reward cannot be claimed now.")
 		return false
 	end
@@ -445,8 +458,8 @@ function AnniversaryCalendar.tick(seconds)
 			left = left - seconds
 			if left <= 0 then
 				clearBuff(player)
+				-- no 0x5A here: it would open the window in the middle of a fight
 				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your Anniversary Calendar bonus has ended.")
-				AnniversaryCalendar.send(player, false)
 			else
 				scoped(player):set("buff-seconds", left)
 			end
@@ -462,5 +475,5 @@ function onRecvbyte(player, msg, byte)
 		return
 	end
 	AnniversaryCalendar.claim(player, msg:getByte())
-	AnniversaryCalendar.send(player, false)
+	AnniversaryCalendar.send(player)
 end

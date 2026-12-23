@@ -7,7 +7,10 @@ function callback.playerOnLoginComplete(player)
 	if not calendar then
 		return
 	end
-	calendar.send(player, calendar.hasClaimable(player))
+	-- the client opens the window at every calendar packet
+	if calendar.hasClaimable(player) then
+		calendar.send(player)
+	end
 end
 
 callback:register()
