@@ -20,6 +20,7 @@ TEST(ConditionFactoryTest, CreatesSupportedDamageConditions) {
 		CONDITION_DAZZLED,
 		CONDITION_CURSED,
 		CONDITION_BLEEDING,
+		CONDITION_AGONY,
 	};
 
 	for (const auto conditionType : damageConditionTypes) {
@@ -34,10 +35,6 @@ TEST(ConditionFactoryTest, CreatesSupportedDamageConditions) {
 
 TEST(ConditionFactoryTest, RejectsNonDamageCondition) {
 	EXPECT_FALSE(Condition::createDamageCondition(CONDITIONID_COMBAT, CONDITION_HASTE));
-}
-
-TEST(ConditionFactoryTest, RejectsUnsupportedCondition) {
-	EXPECT_FALSE(Condition::createDamageCondition(CONDITIONID_COMBAT, CONDITION_AGONY));
 }
 
 TEST(ConditionFactoryTest, PreservesGenericDamageConditionCreation) {

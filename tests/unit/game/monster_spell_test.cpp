@@ -9,14 +9,14 @@
 
 #include "creatures/monsters/monsters.hpp"
 
-TEST(MonsterSpellTest, RejectsUnsupportedDamageCondition) {
+TEST(MonsterSpellTest, AcceptsAgonyDamageCondition) {
 	auto spell = std::make_shared<MonsterSpell>();
 	spell->name = "combat";
 	spell->conditionType = CONDITION_AGONY;
 	spellBlock_t spellBlock;
 
-	EXPECT_FALSE(g_monsters().deserializeSpell(spell, spellBlock, "agony monster"));
-	EXPECT_FALSE(spellBlock.spell);
+	EXPECT_TRUE(g_monsters().deserializeSpell(spell, spellBlock, "agony monster"));
+	EXPECT_TRUE(spellBlock.spell);
 }
 
 TEST(MonsterSpellTest, RejectsNonDamageCondition) {
