@@ -159,12 +159,24 @@ function NpcDialog.buildActions(player, npc)
 	return actions
 end
 
+-- Drops the NPCs that no longer talk to the player, so an ended conversation never comes back in the window
+-- of the next NPC.
+local function removeEndedConversations(player, npcIds)
+	for i = #npcIds, 1, -1 do
+		local npc = Npc(npcIds[i])
+		if not npc or not npc:isInteractingWithPlayer(player) then
+			table.remove(npcIds, i)
+		end
+	end
+end
+
 function NpcDialog.sendWindow(player)
 	if not player then
 		return
 	end
 
 	local npcIds = NpcDialog._getList(player) or {}
+	removeEndedConversations(player, npcIds)
 
 	local msg = NetworkMessage()
 	msg:addByte(0x1C)

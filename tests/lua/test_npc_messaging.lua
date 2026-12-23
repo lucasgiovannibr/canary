@@ -188,6 +188,50 @@ for _, case in ipairs({
 	end)
 end
 
+test("NpcDialog: an ended conversation does not come back with the next NPC", function()
+	local player = {
+		packets = {},
+		getId = function()
+			return 1
+		end,
+	}
+	local npcs = {}
+	for _, id in ipairs({ 100, 200 }) do
+		npcs[id] = {
+			interacting = true,
+			getName = function()
+				return "Guide"
+			end,
+			getSpeechBubble = function()
+				return 0
+			end,
+			isMerchant = function()
+				return false
+			end,
+			isInteractingWithPlayer = function(self)
+				return self.interacting
+			end,
+		}
+	end
+	Npc = function(id)
+		return npcs[id]
+	end
+
+	NpcDialog.clear(player)
+	NpcDialog.add(player, 100)
+	NpcDialog.add(player, 200)
+	NpcDialog.sendWindow(player)
+	assert_true(player.packets[1][3] == 2, "two active conversations must stay together")
+
+	npcs[100].interacting = false
+	NpcDialog.sendWindow(player)
+	assert_true(player.packets[2][2] == 0 and player.packets[2][3] == 1 and player.packets[2][4] == 200)
+
+	NpcDialog.remove(player, 200)
+	NpcDialog.sendWindow(player)
+	assert_true(player.packets[3][2] == 1, "leaving the last NPC must close the window")
+end)
+
 ---------------------------------------------------------------------------
 -- Results
 ---------------------------------------------------------------------------

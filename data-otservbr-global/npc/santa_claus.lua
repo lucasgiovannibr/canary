@@ -35,6 +35,10 @@ npcType.onDisappear = function(npc, creature)
 	npcHandler:onDisappear(npc, creature)
 end
 
+npcType.onCloseChannel = function(npc, creature)
+	npcHandler:onCloseChannel(npc, creature)
+end
+
 npcType.onSay = function(npc, creature, type, message)
 	npcHandler:onSay(npc, creature, type, message)
 end

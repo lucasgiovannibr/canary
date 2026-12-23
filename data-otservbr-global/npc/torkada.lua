@@ -40,6 +40,10 @@ npcType.onDisappear = function(npc, creature)
 	npcHandler:onDisappear(npc, creature)
 end
 
+npcType.onCloseChannel = function(npc, creature)
+	npcHandler:onCloseChannel(npc, creature)
+end
+
 npcType.onMove = function(npc, creature, fromPosition, toPosition)
 	npcHandler:onMove(npc, creature, fromPosition, toPosition)
 end
