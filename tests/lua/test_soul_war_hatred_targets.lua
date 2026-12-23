@@ -27,8 +27,12 @@ MoveEvent = registration
 TalkAction = registration
 GlobalEvent = registration
 EventCallback = registration
+ZoneEvent = registration
 Condition = registration
 logger = { trace = noop, debug = noop }
+function toKey(str)
+	return str:lower():gsub(" ", "-"):gsub("%s+", "")
+end
 Player = {}
 Monster = {}
 MonsterType = {}
@@ -62,6 +66,8 @@ COMBAT_ENERGYDAMAGE = 4
 COMBAT_ICEDAMAGE = 5
 COMBAT_HOLYDAMAGE = 6
 COMBAT_DEATHDAMAGE = 7
+COMBAT_HEALING = 8
+ORIGIN_CONDITION = 1
 
 local creatures = {}
 Creature = setmetatable({}, {
@@ -173,6 +179,23 @@ test("unrelated attackers and zero multipliers retain damage", function()
 		assert(primary == -100 and primaryType == 1 and secondary == -20 and secondaryType == 2)
 	end
 	assert(buff(actor("Player", true), nil, -100, 1, -20, 2) == -100)
+end)
+
+test("the third taint raises the damage of conditions inside the Soul War", function()
+	local target = actor("Player", true)
+	local tainted, inside = true, true
+	function target:getTaintNameByNumber(number)
+		return tainted and number == 3 and "taint" or nil
+	end
+	function target:getSoulWarZoneMonster()
+		return inside and "monster" or nil
+	end
+	assert(buff(target, nil, -100, COMBAT_FIREDAMAGE, 0, 0, ORIGIN_CONDITION) <= -114)
+	assert(buff(target, nil, -100, COMBAT_FIREDAMAGE, 0, 0, 2) == -100, "direct attacks are handled elsewhere")
+	inside = false
+	assert(buff(target, nil, -100, COMBAT_FIREDAMAGE, 0, 0, ORIGIN_CONDITION) == -100)
+	inside, tainted = true, false
+	assert(buff(target, nil, -100, COMBAT_FIREDAMAGE, 0, 0, ORIGIN_CONDITION) == -100)
 end)
 
 test("players attacking either boss retain the defense branch", function()
