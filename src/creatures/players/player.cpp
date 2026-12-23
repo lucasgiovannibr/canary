@@ -6597,6 +6597,10 @@ void Player::onAddCondition(ConditionType_t type) {
 
 	if (type == CONDITION_INFIGHT) {
 		updatePartyMantra();
+		if (wheel().getGiftOfCooldown() > 0) {
+			// the cooldown of Gift of Life only runs with the battle sign: the client has to know that it started
+			wheel().sendGiftOfLifeCooldown();
+		}
 	}
 
 	if (type == CONDITION_PARALYZE) {
@@ -6713,6 +6717,10 @@ void Player::onEndCondition(ConditionType_t type) {
 		}
 		clearAttacked();
 		sendOpenPvpSituations();
+		if (wheel().getGiftOfCooldown() > 0) {
+			// the cooldown of Gift of Life only runs with the battle sign: the client has to know that it stopped
+			wheel().sendGiftOfLifeCooldown();
+		}
 
 		if (!hasPzLockOnly && getSkull() != SKULL_RED && getSkull() != SKULL_BLACK) {
 			setSkull(SKULL_NONE);

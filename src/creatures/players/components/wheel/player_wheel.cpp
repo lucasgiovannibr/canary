@@ -3401,14 +3401,29 @@ int32_t PlayerWheel::checkDivineGrenade(const std::shared_ptr<Creature> &target)
 	return stage >= 2 ? (stage - 1) * 16 : 0;
 }
 
+bool PlayerWheel::isOverkillSurvivable(int64_t damage, int32_t health, int32_t maxHealth, uint8_t percent) {
+	return damage >= health && (damage - health) * 100 < static_cast<int64_t>(maxHealth) * percent;
+}
+
+int32_t PlayerWheel::getDamageAfterGiftOfLife(int64_t damage, int32_t healedHealth) {
+	// ASSUMED(15.40): the healing stops at the maximum hit points, so a single hit can still be bigger than the
+	// healed hit points; the perk says that the character survives, so one hit point is left
+	return static_cast<int32_t>(std::clamp<int64_t>(damage, 0, std::max<int32_t>(0, healedHealth - 1)));
+}
+
 void PlayerWheel::checkGiftOfLife() {
 	// Healing
 	CombatDamage giftDamage;
 	giftDamage.primary.value = (m_player.getMaxHealth() * getGiftOfLifeValue()) / 100;
 	giftDamage.primary.type = COMBAT_HEALING;
-	m_player.sendTextMessage(MESSAGE_EVENT_ADVANCE, "That was close! Fortunately, your were saved by the Gift of Life.");
+	m_player.sendTextMessage(MESSAGE_EVENT_ADVANCE, "That was close! Fortunately, you were saved by the Gift of Life.");
 	g_game().addMagicEffect(m_player.getPosition(), CONST_ME_WATER_DROP);
 	g_game().combatChangeHealth(m_player.getPlayer(), m_player.getPlayer(), giftDamage);
+	// Official text (15.40): the same percentage of the maximum mana is restored
+	CombatDamage giftMana;
+	giftMana.primary.value = static_cast<int32_t>((static_cast<int64_t>(m_player.getMaxMana()) * getGiftOfLifeValue()) / 100);
+	giftMana.primary.type = COMBAT_MANADRAIN;
+	g_game().combatChangeMana(m_player.getPlayer(), m_player.getPlayer(), giftMana);
 	// Condition cooldown reduction
 	constexpr uint16_t reductionTimer = 60000;
 	reduceAllSpellsCooldownTimer(reductionTimer);
@@ -3416,6 +3431,7 @@ void PlayerWheel::checkGiftOfLife() {
 	// Set cooldown
 	setGiftOfCooldown(getGiftOfLifeTotalCooldown(), false);
 	sendGiftOfLifeCooldown();
+	m_player.sendTakeScreenshot(SCREENSHOT_TYPE_GIFTOFLIFE);
 }
 
 double PlayerWheel::checkBlessingGroveHealingByTarget(const std::shared_ptr<Creature> &target) const {
@@ -3589,7 +3605,9 @@ void PlayerWheel::onThink(bool force /* = false*/) {
 	bool updateClient = false;
 	m_creaturesNearby = 0;
 	// Gift of life (Cooldown)
-	if (getGiftOfCooldown() > 0 /*getInstant("Gift of Life")*/ && getOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE) <= OTSYS_TIME()) {
+	// Official text (15.40): the cooldown is only reduced while the character has a battle sign
+	const bool giftCooldownRunning = m_player.hasCondition(CONDITION_INFIGHT) && m_player.getZoneType() != ZONE_PROTECTION;
+	if (giftCooldownRunning && getGiftOfCooldown() > 0 && getOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE) <= OTSYS_TIME()) {
 		decreaseGiftOfCooldown(1);
 	}
 	if (!m_player.hasCondition(CONDITION_INFIGHT) || m_player.getZoneType() == ZONE_PROTECTION || (!getInstant("Battle Instinct") && !getInstant("Positional Tactics") && !getInstant("Ballistic Mastery") && !getInstant("Gift of Life") && !getInstant("Combat Mastery") && !getInstant("Divine Empowerment") && getGiftOfCooldown() == 0)) {
@@ -4215,7 +4233,9 @@ void PlayerWheel::setGiftOfCooldown(int32_t value, bool isOnThink) {
 void PlayerWheel::decreaseGiftOfCooldown(int32_t value) {
 	const int32_t cooldown = getGiftOfCooldown() - value;
 	if (cooldown <= 0) {
-		setOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE, OTSYS_TIME() + 3600000);
+		// the stored value has to reach 0, or the perk never becomes available again
+		setGiftOfCooldown(0, true);
+		sendGiftOfLifeCooldown();
 		return;
 	}
 	setOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE, OTSYS_TIME() + (value * 1000));

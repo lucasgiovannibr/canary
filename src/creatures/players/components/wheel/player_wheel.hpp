@@ -306,6 +306,10 @@ public:
 	void onThink(bool force = false);
 	void checkAbilities();
 	void checkGiftOfLife();
+	// Whether the overkill damage is below the given percentage of the maximum hit points
+	[[nodiscard]] static bool isOverkillSurvivable(int64_t damage, int32_t health, int32_t maxHealth, uint8_t percent);
+	// Damage applied after the healing of Gift of Life
+	[[nodiscard]] static int32_t getDamageAfterGiftOfLife(int64_t damage, int32_t healedHealth);
 	bool checkBattleInstinct();
 	bool checkPositionalTactics();
 	bool checkBallisticMastery();

@@ -8634,21 +8634,23 @@ void Game::applyWheelOfDestinyEffectsToDamage(CombatDamage &damage, const std::s
 	}
 }
 
-int32_t Game::applyHealthChange(const CombatDamage &damage, const std::shared_ptr<Creature> &target) const {
-	int32_t targetHealth = target->getHealth();
-
-	// Wheel of destiny (Gift of Life)
-	if (std::shared_ptr<Player> targetPlayer = target->getPlayer()) {
-		if (targetPlayer->wheel().getInstant("Gift of Life") && targetPlayer->wheel().getGiftOfCooldown() == 0 && (damage.primary.value + damage.secondary.value) >= targetHealth) {
-			int32_t overkillMultiplier = (damage.primary.value + damage.secondary.value) - targetHealth;
-			overkillMultiplier = (overkillMultiplier * 100) / targetPlayer->getMaxHealth();
-			if (overkillMultiplier <= targetPlayer->wheel().getGiftOfLifeValue()) {
-				targetPlayer->wheel().checkGiftOfLife();
-				targetHealth = target->getHealth();
-			}
-		}
+bool Game::applyGiftOfLife(const CombatDamage &damage, const std::shared_ptr<Creature> &target) const {
+	const auto &targetPlayer = target->getPlayer();
+	if (!targetPlayer || !targetPlayer->wheel().getInstant("Gift of Life") || targetPlayer->wheel().getGiftOfCooldown() != 0) {
+		return false;
 	}
-	return targetHealth;
+	// Official text (15.40): "an attack (except with agony damage)"
+	if (damage.primary.type == COMBAT_AGONYDAMAGE || damage.secondary.type == COMBAT_AGONYDAMAGE) {
+		return false;
+	}
+
+	const int64_t totalDamage = static_cast<int64_t>(damage.primary.value) + damage.secondary.value;
+	if (!PlayerWheel::isOverkillSurvivable(totalDamage, target->getHealth(), targetPlayer->getMaxHealth(), targetPlayer->wheel().getGiftOfLifeValue())) {
+		return false;
+	}
+
+	targetPlayer->wheel().checkGiftOfLife();
+	return true;
 }
 
 bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const std::shared_ptr<Creature> &target, CombatDamage &damage, bool isEvent /*= false*/) {
@@ -9054,7 +9056,11 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			}
 		}
 
-		targetHealth = applyHealthChange(damage, target);
+		if (applyGiftOfLife(damage, target)) {
+			// the damage is applied only after the healing, overkill included
+			targetHealth = target->getHealth();
+			realDamage = PlayerWheel::getDamageAfterGiftOfLife(static_cast<int64_t>(damage.primary.value) + damage.secondary.value, targetHealth);
+		}
 		if (damage.primary.value >= targetHealth) {
 			damage.primary.value = targetHealth;
 			damage.secondary.value = 0;
