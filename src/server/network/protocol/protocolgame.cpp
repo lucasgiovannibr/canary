@@ -5654,30 +5654,48 @@ void ProtocolGame::sendCyclopediaCharacterStoreSummary() {
 	msg.addByte(player->hasCharmExpansion() ? 0x01 : 0x00);
 	msg.addByte(cyclopediaSummary.m_hirelings); // getHirelingsObtained
 
-	std::vector<uint16_t> m_hSkills;
-	for (const auto &[skillId, skillName] : g_game().getHirelingSkills()) {
-		if (player->kv()->scoped("hireling-skills")->get(skillName)) {
-			[[maybe_unused]] auto &skill_ref = m_hSkills.emplace_back(skillId);
-			g_logger().debug("skill id: {}, name: {}", skillId, skillName);
+	// Jobs in the numbers of the official client: banker, trader, cook and steward
+	static constexpr std::array<std::pair<const char*, uint8_t>, 4> hirelingJobs { { { "banker", 0 }, { "trader", 1 }, { "cooker", 2 }, { "steward", 3 } } };
+	const auto isUnlocked = [](const std::shared_ptr<KV> &scope, const std::string &name) {
+		const auto value = scope->get(name);
+		return value && value->get<bool>();
+	};
+	const auto hirelingSkills = player->kv()->scoped("hireling-skills");
+	std::vector<uint8_t> jobs;
+	for (const auto &[name, job] : hirelingJobs) {
+		if (isUnlocked(hirelingSkills, name)) {
+			jobs.emplace_back(job);
 		}
 	}
-	msg.addByte(m_hSkills.size());
-	for (const auto &id : m_hSkills) {
-		msg.addByte(id - 1000);
+	msg.addByte(static_cast<uint8_t>(jobs.size()));
+	for (const auto job : jobs) {
+		msg.addByte(job);
 	}
 
-	/*std::vector<uint16_t> m_hOutfits;
-	for (const auto &it : g_game().getHirelingOutfits()) {
-	    if (player->kv()->scoped("hireling-outfits")->get(it.second)) {
-	        m_hOutfits.emplace_back(it.first);
-	        g_logger().debug("outfit id: {}, name: {}", it.first, it.second);
-	    }
+	// Dresses with the names of the Store; each one is bought once
+	static constexpr std::array<std::pair<const char*, const char*>, 9> hirelingDresses { {
+		{ "banker", "Banker Dress" },
+		{ "trader", "Trader Dress" },
+		{ "cooker", "Cook Dress" },
+		{ "steward", "Steward Dress" },
+		{ "servant", "Servant Dress" },
+		{ "hydra", "Hydra Dress" },
+		{ "ferumbras", "Ferumbras Dress" },
+		{ "bonelord", "Bonelord Dress" },
+		{ "dragon", "Dragon Dress" },
+	} };
+	const auto hirelingOutfits = player->kv()->scoped("hireling-outfits");
+	std::vector<std::string> dresses;
+	for (const auto &[key, name] : hirelingDresses) {
+		if (isUnlocked(hirelingOutfits, key)) {
+			dresses.emplace_back(name);
+		}
 	}
-	msg.addByte(m_hOutfits.size());
-	for (const auto &id : m_hOutfits) {
-	    msg.addByte(0x01); // TODO need to get the correct id from hireling outfit
-	}*/
-	msg.addByte(0x00); // hireling outfit size
+	msg.addByte(static_cast<uint8_t>(dresses.size()));
+	for (const auto &name : dresses) {
+		msg.addString(name);
+		msg.addByte(0x01);
+	}
 
 	auto houseItems = player->cyclopedia().getResult(static_cast<uint8_t>(Summary_t::HOUSE_ITEMS));
 	msg.add<uint16_t>(houseItems.size());
@@ -13068,25 +13086,20 @@ void ProtocolGame::sendHousesInfo() {
 
 	NetworkMessage msg;
 
-	uint32_t houseClientId = 0;
-	const auto accountHouseCount = g_game().map.houses.getHouseCountByAccount(player->getAccountId());
-	const auto house = g_game().map.houses.getHouseByPlayerId(player->getGUID());
-	if (house) {
-		houseClientId = house->getClientId();
-	}
+	const auto &houses = g_game().map.houses;
+	const auto accountId = player->getAccountId();
+	const auto houseCount = static_cast<uint8_t>(std::min<uint16_t>(houses.getHouseCountByAccount(accountId, false), std::numeric_limits<uint8_t>::max()));
+	const auto guildhallCount = static_cast<uint8_t>(std::min<uint16_t>(houses.getHouseCountByAccount(accountId, true), std::numeric_limits<uint8_t>::max()));
 
 	msg.addByte(0xC6);
-	msg.add<uint32_t>(houseClientId);
-	msg.addByte(0x00);
-
-	msg.addByte(accountHouseCount); // Houses Account
-
-	msg.addByte(0x00);
-
-	msg.addByte(3);
-	msg.addByte(3);
-
-	msg.addByte(0x01);
+	msg.add<uint32_t>(Houses::getRentDebtEnd(accountId)); // Excluded from the auctions until
+	// ASSUMED(15.40): order of the six numbers. This server has one world, so the count of the world is the one of the account
+	msg.addByte(houseCount); // Houses of the account on this world
+	msg.addByte(houseCount); // Houses of the account
+	msg.addByte(guildhallCount); // Guildhalls of the account
+	msg.addByte(static_cast<uint8_t>(Houses::MAX_HOUSES_PER_ACCOUNT)); // Limit on this world
+	msg.addByte(static_cast<uint8_t>(Houses::MAX_HOUSES_PER_ACCOUNT)); // Limit of houses
+	msg.addByte(0x01); // Limit of guildhalls
 
 	// The two lists are what the Cyclopedia map needs for its three house icons: yours, auctioned and the others.
 	// ASSUMED(15.40): the first has the houses of the character and the second the auctioned ones

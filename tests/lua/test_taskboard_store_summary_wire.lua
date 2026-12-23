@@ -5,7 +5,7 @@ local protocolFile = assert(io.open("src/server/network/protocol/protocolgame.cp
 local protocol = protocolFile:read("*a")
 protocolFile:close()
 
-local summary = assert(protocol:match("void ProtocolGame::sendCyclopediaCharacterStoreSummary%(%)%s*{(.-)std::vector<uint16_t> m_hSkills"))
+local summary = assert(protocol:match("void ProtocolGame::sendCyclopediaCharacterStoreSummary%(%)%s*{(.-)hirelingJobs"))
 local preySlots = assert(summary:find("msg.addByte(preySlotsUnlocked);", 1, true))
 local preyWildcards = assert(summary:find("msg.addByte(cyclopediaSummary.m_preyWildcards);", 1, true))
 local weeklyExpansion = assert(summary:find('get("weekly-expansion-unlocked")', 1, true))

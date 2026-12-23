@@ -943,19 +943,17 @@ void Houses::setRentDebt(uint32_t accountId) {
 	g_kv().scoped("houses")->scoped("rent-debt")->set(fmt::format("{}", accountId), today + RENT_DEBT_DAYS);
 }
 
-bool Houses::hasRentDebt(uint32_t accountId) {
+uint32_t Houses::getRentDebtEnd(uint32_t accountId) {
+	constexpr int32_t secondsPerDay = 24 * 60 * 60;
 	const auto lastDay = g_kv().scoped("houses")->scoped("rent-debt")->get(fmt::format("{}", accountId));
-	return lastDay && lastDay->get<int>() > static_cast<int>(time(nullptr) / (24 * 60 * 60));
+	if (!lastDay || lastDay->get<int>() <= static_cast<int>(time(nullptr) / secondsPerDay)) {
+		return 0;
+	}
+	return static_cast<uint32_t>(lastDay->get<int>()) * secondsPerDay;
 }
 
-uint16_t Houses::getHouseCountByAccount(uint32_t accountId) {
-	uint16_t count = 0;
-	for (const auto &[id, house] : houseMap) {
-		if (house->getOwnerAccountId() == accountId) {
-			++count;
-		}
-	}
-	return count;
+bool Houses::hasRentDebt(uint32_t accountId) {
+	return getRentDebtEnd(accountId) != 0;
 }
 
 bool Houses::loadHousesXML(const std::string &filename) {

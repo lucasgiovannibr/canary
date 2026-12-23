@@ -450,7 +450,6 @@ public:
 	std::shared_ptr<House> getHouseByPlayerId(uint32_t playerId) const;
 	std::vector<std::shared_ptr<House>> getAllHousesByPlayerId(uint32_t playerId);
 	std::shared_ptr<House> getHouseByBidderName(const std::string &bidderName);
-	uint16_t getHouseCountByAccount(uint32_t accountId);
 
 	// Limits of the official manual: three houses and one guildhall for each account, one auction at a time
 	static constexpr uint16_t MAX_HOUSES_PER_ACCOUNT = 3;
@@ -466,6 +465,8 @@ public:
 	// An account that lost a house for not paying the rent cannot rent another one for 30 days
 	static void setRentDebt(uint32_t accountId);
 	static bool hasRentDebt(uint32_t accountId);
+	// Unix time of the end of the exclusion from the auctions; 0 without a debt
+	static uint32_t getRentDebtEnd(uint32_t accountId);
 
 	bool loadHousesXML(const std::string &filename);
 
