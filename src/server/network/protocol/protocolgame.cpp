@@ -8209,6 +8209,11 @@ void ProtocolGame::sendForgeHistory(uint16_t page) {
 	if (historyPageToSend > 0) {
 		for (const auto &history : historyPerPage) {
 			auto action = magic_enum::enum_integer(history.actionType);
+			// 15.40: 0 fusion, 1 transfer, 2 conversion, 3 convergence fusion, 4 convergence transfer. Only the details of
+			// the entry keep the convergence, so the entries that were already saved are told apart as well
+			if (action <= magic_enum::enum_integer(ForgeAction_t::TRANSFER) && history.description.find("(convergence)") != std::string::npos) {
+				action += 3;
+			}
 			// createdAt is kept in milliseconds; the client expects a unix time in seconds
 			msg.add<uint32_t>(static_cast<uint32_t>(history.createdAt / 1000));
 			msg.addByte(action);
