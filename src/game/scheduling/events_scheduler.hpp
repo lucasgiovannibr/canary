@@ -88,6 +88,7 @@ public:
 	void reset();
 
 	[[nodiscard]] std::vector<std::string> getActiveEvents() const;
+	[[nodiscard]] std::vector<EventScheduler> getActiveEventSchedules() const;
 
 private:
 	// Event schedule

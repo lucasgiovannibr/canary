@@ -685,6 +685,9 @@ function EventCallback.type(...) end
 ---@class EventsScheduler
 EventsScheduler = {}
 
+---@return table
+function EventsScheduler.getActiveEvents() end
+
 ---@param ... any
 ---@return number
 function EventsScheduler.getEventSBossLoot(...) end
@@ -3120,6 +3123,13 @@ function Player:addMapMark(position, type, description) end
 ---@param charms number
 ---@return boolean
 function Player:addMinorCharmEchoes(charms) end
+
+---@param group string
+---@param name string
+---@param count? number
+---@param value? number
+---@return boolean|nil
+function Player:addMiscAnalyser(group, name, count, value) end
 
 ---@param money number
 ---@param flags? number

@@ -8097,7 +8097,11 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 	// Skill dodge (ruse)
 	if (targetPlayer) {
 		auto chance = targetPlayer->getDodgeChance();
-		if ((chance > 0 && uniform_random(0, 10000) < chance) || damage.hazardDodge) {
+		const bool ruse = chance > 0 && uniform_random(0, 10000) < chance;
+		if (ruse || damage.hazardDodge) {
+			if (ruse) {
+				targetPlayer->addMiscAnalyser('U', "Ruse", 1);
+			}
 			InternalGame::sendBlockEffect(BLOCK_DODGE, damage.primary.type, target->getPosition(), attacker);
 			targetPlayer->sendTextMessage(MESSAGE_ATTENTION, "You dodged an attack.");
 			return true;
@@ -9094,6 +9098,15 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 		);
 
 		if (attackerPlayer) {
+			if (damage.charm != CHARM_NONE) {
+				if (const auto &charm = g_iobestiary().getBestiaryCharm(damage.charm)) {
+					attackerPlayer->addMiscAnalyser('C', charm->name, 0, realDamage);
+				}
+			} else if (damage.elementImbuement != 0 && damage.secondary.value > 0) {
+				if (const auto* imbuement = g_imbuements().getImbuement(damage.elementImbuement)) {
+					attackerPlayer->addMiscAnalyser('I', imbuement->getName(), 1, damage.secondary.value);
+				}
+			}
 			if (!damage.extension && damage.origin != ORIGIN_CONDITION) {
 				applyCharmRune(targetMonster, attackerPlayer, target, realDamage);
 				applyLifeLeech(attackerPlayer, targetMonster, target, damage, leechDamage);
@@ -9339,9 +9352,11 @@ void Game::applyManaLeech(
 	int64_t manaSkill = static_cast<int64_t>(attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_AMOUNT)) + damage.manaLeech;
 
 	// Void charm rune
+	int64_t charmSkill = 0;
 	if (targetMonster && attackerPlayer->parseRacebyCharm(CHARM_VOID) == targetMonster->getRaceId()) {
 		if (const auto &charm = g_iobestiary().getBestiaryCharm(CHARM_VOID)) {
-			manaSkill += charm->chance[attackerPlayer->getCharmTier(CHARM_VOID)] * 100;
+			charmSkill = charm->chance[attackerPlayer->getCharmTier(CHARM_VOID)] * 100;
+			manaSkill += charmSkill;
 		}
 	}
 
@@ -9358,7 +9373,29 @@ void Game::applyManaLeech(
 	tmpDamage.primary.type = COMBAT_MANADRAIN;
 	tmpDamage.primary.value = calculateLeechAmount(realDamage, boundedManaSkill, affected);
 
+	const int64_t manaBefore = attackerPlayer->getMana();
 	Combat::doCombatMana(nullptr, attackerPlayer, tmpDamage, tmpParams);
+	addLeechToMiscAnalyser(attackerPlayer, SKILL_MANA_LEECH_AMOUNT, CHARM_VOID, charmSkill, manaSkill, attackerPlayer->getMana() - manaBefore);
+}
+
+// Misc Analyser: the leech is a single heal, so the imbuement and the charm get their share of what was really recovered
+void Game::addLeechToMiscAnalyser(
+	const std::shared_ptr<Player> &player, skills_t skill, charmRune_t charmId, int64_t charmSkill, int64_t totalSkill, int64_t recovered
+) const {
+	if (recovered <= 0 || totalSkill <= 0) {
+		return;
+	}
+	const auto share = [&](int64_t part) {
+		return static_cast<uint64_t>(std::llround(static_cast<double>(recovered) * std::min(part, totalSkill) / totalSkill));
+	};
+	if (const auto &[bonus, name] = player->getEquippedImbuementSkill(skill); bonus > 0) {
+		player->addMiscAnalyser('I', name, 1, share(bonus));
+	}
+	if (charmSkill > 0) {
+		if (const auto &charm = g_iobestiary().getBestiaryCharm(charmId)) {
+			player->addMiscAnalyser('C', charm->name, 1, share(charmSkill));
+		}
+	}
 }
 
 // Life leech
@@ -9368,9 +9405,11 @@ void Game::applyLifeLeech(
 	// Wheel of destiny bonus - life leech chance and amount
 	int64_t lifeSkill = static_cast<int64_t>(attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_AMOUNT)) + damage.lifeLeech;
 
+	int64_t charmSkill = 0;
 	if (targetMonster && attackerPlayer->parseRacebyCharm(CHARM_VAMP) == targetMonster->getRaceId()) {
 		if (const auto &charm = g_iobestiary().getBestiaryCharm(CHARM_VAMP)) {
-			lifeSkill += charm->chance[attackerPlayer->getCharmTier(CHARM_VAMP)] * 100;
+			charmSkill = charm->chance[attackerPlayer->getCharmTier(CHARM_VAMP)] * 100;
+			lifeSkill += charmSkill;
 		}
 	}
 
@@ -9387,7 +9426,9 @@ void Game::applyLifeLeech(
 	tmpDamage.primary.type = COMBAT_HEALING;
 	tmpDamage.primary.value = calculateLeechAmount(realDamage, boundedLifeSkill, affected);
 
+	const int64_t healthBefore = attackerPlayer->getHealth();
 	Combat::doCombatHealth(nullptr, attackerPlayer, tmpDamage, tmpParams);
+	addLeechToMiscAnalyser(attackerPlayer, SKILL_LIFE_LEECH_AMOUNT, CHARM_VAMP, charmSkill, lifeSkill, attackerPlayer->getHealth() - healthBefore);
 }
 
 int32_t Game::calculateLeechAmount(const int32_t &realDamage, const uint16_t &skillAmount, int targetsAffected) const {
@@ -9424,6 +9465,7 @@ bool Game::combatChangeMana(const std::shared_ptr<Creature> &attacker, const std
 					damage.primary.value = damage.primary.type == COMBAT_MANADRAIN ? -damage.primary.value : damage.primary.value;
 					damage.secondary.value = damage.secondary.type == COMBAT_MANADRAIN ? -damage.secondary.value : damage.secondary.value;
 					manaChange = damage.primary.value + damage.secondary.value;
+					targetPlayer->addMiscAnalyser('C', charm->name, 1);
 				}
 			}
 		}

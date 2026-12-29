@@ -24,6 +24,7 @@ void IOBestiary::parseOffensiveCharmCombatDamage(const std::shared_ptr<Charm> &c
 	charmDamage.primary.type = charm->damageType;
 	charmDamage.primary.value = damage;
 	charmDamage.extension = true;
+	charmDamage.charm = charm->id;
 	if (charm->logMessage) {
 		charmDamage.addNote(fmt::format("{} charm", asLowerCaseString(charm->name)));
 	}
@@ -122,6 +123,7 @@ bool IOBestiary::parseDefensiveCharmCombat(const std::shared_ptr<Charm> &charm, 
 			charmDamage.primary.type = COMBAT_NEUTRALDAMAGE;
 			charmDamage.primary.value = -realDamage;
 			charmDamage.extension = true;
+			charmDamage.charm = charm->id;
 			if (charm->logMessage) {
 				charmDamage.addNote(fmt::format("{} charm", asLowerCaseString(charm->name)));
 			}
@@ -191,6 +193,15 @@ bool IOBestiary::parseCharmCombat(const std::shared_ptr<Charm> &charm, const std
 	CombatParams charmParams;
 
 	bool callCombat = false;
+
+	// Misc Analyser: Carnage only acts on a dead monster; the bonus charms (Gut, Low Blow...) are counted where they act
+	const auto &targetMonster = target->getMonster();
+	const bool carnageMissed = charm->id == CHARM_CARNAGE && (!targetMonster || !targetMonster->isDead());
+	const bool passiveBonus = charm->type == CHARM_PASSIVE && (charm->id != CHARM_FATAL || !targetMonster);
+	if (!carnageMissed && !passiveBonus) {
+		// Dodge: the damage that was avoided. The damage of the other charms is added when it is dealt
+		player->addMiscAnalyser('C', charm->name, 1, charm->id == CHARM_DODGE ? std::abs(realDamage) : 0);
+	}
 
 	switch (charm->type) {
 		case CHARM_OFFENSIVE:

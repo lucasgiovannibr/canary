@@ -302,6 +302,7 @@ class PlayerFunctions {
 	static int luaPlayerGetXpBoostTime(lua_State* L);
 	static int luaPlayerSetXpBoostTime(lua_State* L);
 	static int luaPlayerIsXpBoostPaused(lua_State* L);
+	static int luaPlayerAddMiscAnalyser(lua_State* L);
 	static int luaPlayerSetCalendarXpPercent(lua_State* L);
 
 	static int luaPlayerGetIdleTime(lua_State* L);

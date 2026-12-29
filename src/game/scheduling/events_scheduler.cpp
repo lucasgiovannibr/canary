@@ -384,6 +384,17 @@ std::vector<std::string> EventsScheduler::getActiveEvents() const {
 	return activeEvents;
 }
 
+std::vector<EventScheduler> EventsScheduler::getActiveEventSchedules() const {
+	std::vector<EventScheduler> activeEvents;
+	const auto now = getTimeNow();
+	for (const auto &event : eventScheduler) {
+		if (now >= event.startTime && now <= event.endTime) {
+			activeEvents.emplace_back(event);
+		}
+	}
+	return activeEvents;
+}
+
 std::string EventsScheduler::join(const std::vector<std::string> &vec, const std::string &delim) {
 	std::stringstream result;
 	for (size_t i = 0; i < vec.size(); ++i) {

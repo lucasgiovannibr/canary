@@ -9,7 +9,7 @@ function strawberryCupcake.onUse(player, item, fromPosition, target, toPosition,
 	player:addHealth(player:getMaxHealth())
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your health has been refilled.")
 	player:say("Mmmm.", TALKTYPE_MONSTER_SAY)
-	player:setExhaustion("strawberry-cupcake-cooldown", 10 * 60)
+	player:setExhaustion("strawberry-cupcake-cooldown", 10 * 60, item:getId())
 	item:remove(1)
 	return true
 end

@@ -62,7 +62,7 @@ function hirelingFoods.onUse(player, item, fromPosition, target, toPosition, isH
 	end
 
 	player:say(dish.message, TALKTYPE_MONSTER_SAY)
-	player:setExhaustion("special-foods-cooldown", 10 * 60)
+	player:setExhaustion("special-foods-cooldown", 10 * 60, item:getId())
 	local soundActor = player
 	if player:isInGhostMode() then
 		soundActor = nil

@@ -18,7 +18,7 @@ function veggieCasserole.onUse(player, item, fromPosition, target, toPosition, i
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You feel stronger.")
 	player:say("Yum.", TALKTYPE_MONSTER_SAY)
 	player:getPosition():sendMagicEffect(CONST_ME_MAGIC_RED)
-	player:setExhaustion("special-foods-cooldown", 10 * 60)
+	player:setExhaustion("special-foods-cooldown", 10 * 60, item:getId())
 	item:remove(1)
 	return true
 end

@@ -25,6 +25,7 @@ function callback.monsterOnDropLoot(monster, corpse)
 	for _, item in pairs(lootTable) do
 		if item.gut and not charmMessage then
 			charmMessage = true
+			player:addMiscAnalyser("C", "Gut")
 			msgSuffix = msgSuffix .. (string.len(msgSuffix) > 0 and ", gut charm" or "gut charm")
 		end
 	end

@@ -11247,6 +11247,20 @@ void ProtocolGame::sendUpdateSupplyTracker(const std::shared_ptr<Item> &item) {
 	writeToOutputBuffer(msg);
 }
 
+// Misc Analyser: not an official window. The data goes in the extended opcode 231, so no official packet changes and
+// the official client never receives it.
+void ProtocolGame::sendMiscAnalyser(const std::string &buffer) {
+	if (!isOTCR || !player) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x32);
+	msg.addByte(231);
+	msg.addString(buffer);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount, CombatType_t elementalType, int32_t elementalAmount) {
 	if (!player || oldProtocol) {
 		return;

@@ -554,6 +554,9 @@ public:
 		const std::shared_ptr<Player> &attackerPlayer, const std::shared_ptr<Monster> &targetMonster,
 		const std::shared_ptr<Creature> &target, const CombatDamage &damage, const int32_t &realDamage
 	) const;
+	void addLeechToMiscAnalyser(
+		const std::shared_ptr<Player> &player, skills_t skill, charmRune_t charmId, int64_t charmSkill, int64_t totalSkill, int64_t recovered
+	) const;
 	int32_t calculateLeechAmount(const int32_t &realDamage, const uint16_t &skillAmount, int targetsAffected) const;
 	bool combatChangeMana(const std::shared_ptr<Creature> &attacker, const std::shared_ptr<Creature> &target, CombatDamage &damage);
 

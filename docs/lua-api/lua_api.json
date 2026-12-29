@@ -1247,6 +1247,12 @@
     ],
     "EventsScheduler": [
       {
+        "name": "getActiveEvents",
+        "params": [],
+        "return": "table",
+        "source": "src/lua/functions/events/events_scheduler_functions.cpp"
+      },
+      {
         "name": "getEventSBossLoot",
         "params": [
           "...: any"
@@ -5857,6 +5863,17 @@
           "charms: number"
         ],
         "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "addMiscAnalyser",
+        "params": [
+          "group: string",
+          "name: string",
+          "count?: number",
+          "value?: number"
+        ],
+        "return": "boolean|nil",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {

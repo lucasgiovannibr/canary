@@ -842,6 +842,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 
 ### EventsScheduler
 
+#### `EventsScheduler.getActiveEvents()`
+
+- Returns: `table`
+- Source: `src/lua/functions/events/events_scheduler_functions.cpp`
+
 #### `EventsScheduler.getEventSBossLoot(...: any)`
 
 - Returns: `number`
@@ -3943,6 +3948,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:addMinorCharmEchoes(charms: number)`
 
 - Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:addMiscAnalyser(group: string, name: string, count?: number, value?: number)`
+
+- Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:addMoney(money: number, flags?: number)`

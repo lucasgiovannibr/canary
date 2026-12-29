@@ -497,6 +497,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getXpBoostTime", PlayerFunctions::luaPlayerGetXpBoostTime);
 	Lua::registerMethod(L, "Player", "setXpBoostTime", PlayerFunctions::luaPlayerSetXpBoostTime);
 	Lua::registerMethod(L, "Player", "isXpBoostPaused", PlayerFunctions::luaPlayerIsXpBoostPaused);
+	Lua::registerMethod(L, "Player", "addMiscAnalyser", PlayerFunctions::luaPlayerAddMiscAnalyser);
 	Lua::registerMethod(L, "Player", "setCalendarXpPercent", PlayerFunctions::luaPlayerSetCalendarXpPercent);
 
 	Lua::registerMethod(L, "Player", "getIdleTime", PlayerFunctions::luaPlayerGetIdleTime);
@@ -4262,6 +4263,19 @@ int PlayerFunctions::luaPlayerSetXpBoostTime(lua_State* L) {
 	} else {
 		lua_pushnil(L);
 	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerAddMiscAnalyser(lua_State* L) {
+	// player:addMiscAnalyser(group, name[, count = 1[, value = 0]]) -- group: "C" charm, "I" imbuement, "U" item upgrade
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	const auto group = Lua::getString(L, 2);
+	if (!player || group.empty()) {
+		lua_pushnil(L);
+		return 1;
+	}
+	player->addMiscAnalyser(group.front(), Lua::getString(L, 3), Lua::getNumber<uint32_t>(L, 4, 1), Lua::getNumber<uint64_t>(L, 5, 0));
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

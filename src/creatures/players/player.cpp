@@ -1827,6 +1827,49 @@ void Player::updateInputAnalyzer(CombatType_t type, int32_t amount, const std::s
 	}
 }
 
+void Player::addMiscAnalyser(char group, const std::string &name, uint32_t count, uint64_t value /* = 0*/) {
+	if (!client || !client->isOTCRClient() || (count == 0 && value == 0)) {
+		return;
+	}
+	auto &entry = m_miscAnalyser[{ group, name }];
+	entry.count += count;
+	entry.value += value;
+}
+
+void Player::sendMiscAnalyser() {
+	if (m_miscAnalyser.empty()) {
+		return;
+	}
+	if (client) {
+		// one line per entry: group, name, activations and value separated by tabs
+		std::string buffer;
+		for (const auto &[key, entry] : m_miscAnalyser) {
+			buffer += fmt::format("{}\t{}\t{}\t{}\n", key.first, key.second, entry.count, entry.value);
+		}
+		client->sendMiscAnalyser(buffer);
+	}
+	m_miscAnalyser.clear();
+}
+
+std::pair<int32_t, std::string> Player::getEquippedImbuementSkill(skills_t skill) const {
+	std::pair<int32_t, std::string> result { 0, {} };
+	for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
+		const auto &item = inventory[slot];
+		if (!item || !isItemAbilityEnabled(static_cast<Slots_t>(slot))) {
+			continue;
+		}
+		for (uint8_t slotid = 0; slotid < item->getImbuementSlot(); slotid++) {
+			ImbuementInfo info;
+			if (!item->getImbuementInfo(slotid, &info) || !info.imbuement || info.imbuement->skills[skill] <= 0) {
+				continue;
+			}
+			result.first += info.imbuement->skills[skill];
+			result.second = info.imbuement->getName();
+		}
+	}
+	return result;
+}
+
 void Player::createLeaderTeamFinder(NetworkMessage &msg) const {
 	if (client) {
 		client->createLeaderTeamFinder(msg);
@@ -4124,7 +4167,11 @@ BlockType_t Player::blockHit(const std::shared_ptr<Creature> &attacker, const Co
 				const int16_t &imbuementAbsorbPercent = imbuementInfo.imbuement->absorbPercent[combatTypeToIndex(combatType)];
 
 				if (imbuementAbsorbPercent != 0) {
-					damage -= std::ceil(damage * (imbuementAbsorbPercent / 100.));
+					const auto absorbed = static_cast<int32_t>(std::ceil(damage * (imbuementAbsorbPercent / 100.)));
+					damage -= absorbed;
+					if (absorbed > 0) {
+						addMiscAnalyser('I', imbuementInfo.imbuement->getName(), 1, absorbed);
+					}
 				}
 			}
 
@@ -9215,6 +9262,7 @@ void Player::onThink(uint32_t interval) {
 	triggerTranscendence();
 	// Momentum (cooldown resets)
 	triggerMomentum();
+	sendMiscAnalyser();
 	const auto &playerTile = getTile();
 	const bool vipStaysOnline = isVip() && g_configManager().getBoolean(VIP_STAY_ONLINE);
 	idleTime += interval;
@@ -11785,6 +11833,7 @@ void Player::triggerMomentum() {
 		if (triggered) {
 			g_game().addMagicEffect(getPosition(), CONST_ME_HOURGLASS);
 			sendTextMessage(MESSAGE_ATTENTION, "Momentum was triggered.");
+			addMiscAnalyser('U', "Momentum", 1);
 		}
 	}
 }
@@ -11862,6 +11911,7 @@ void Player::triggerTranscendence() {
 		sendBasicData();
 
 		sendTextMessage(MESSAGE_ATTENTION, "Transcendence was triggered.");
+		addMiscAnalyser('U', "Transcendence", 1);
 
 		// Send player data after transcendence timer expire
 		const auto &task = createPlayerTask(

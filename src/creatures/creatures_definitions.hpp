@@ -1800,6 +1800,9 @@ struct CombatDamage {
 
 	std::string instantSpellName;
 	std::string runeSpellName;
+	// Origin of the damage for the Misc Analyser: the charm that caused it and the imbuement of its elemental part
+	charmRune_t charm = CHARM_NONE;
+	uint16_t elementImbuement = 0;
 	// The element of the spell was changed by a Master stance: the bonus of the stance is only for the natural spells.
 	bool stanceConverted = false;
 

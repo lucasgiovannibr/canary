@@ -126,6 +126,7 @@ namespace {
 
 			TextMessage message(MESSAGE_EVENT_ADVANCE, "You are unparalyzed by vibrancy.");
 			targetPlayer->sendTextMessage(message);
+			targetPlayer->addMiscAnalyser('I', "Vibrancy", 1);
 			return true;
 		}
 

@@ -531,6 +531,8 @@ private:
 	// analyzers
 	void sendKillTrackerUpdate(const std::shared_ptr<Container> &corpse, const std::string &name, Outfit_t creatureOutfit);
 	void sendUpdateSupplyTracker(const std::shared_ptr<Item> &item);
+	// 0x32 extended opcode 231 (project extension, OTClient only)
+	void sendMiscAnalyser(const std::string &buffer);
 	void sendUpdateImpactTracker(CombatType_t type, int32_t amount, CombatType_t elementalType, int32_t elementalAmount);
 	void sendUpdateInputAnalyzer(CombatType_t type, int32_t amount, const std::string &target);
 

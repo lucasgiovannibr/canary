@@ -1045,6 +1045,7 @@ CombatDamage Combat::applyImbuementElementalDamage(const std::shared_ptr<Player>
 
 		float damagePercent = imbuementInfo.imbuement->elementDamage / 100.0;
 
+		damage.elementImbuement = imbuementInfo.imbuement->getID();
 		damage.secondary.type = imbuementInfo.imbuement->combatType;
 		damage.secondary.value = damage.primary.value * (damagePercent);
 		damage.primary.value = damage.primary.value * (1 - damagePercent);
@@ -1133,6 +1134,7 @@ void Combat::CombatConditionFunc(const std::shared_ptr<Creature> &caster, const 
 							targetPlayer->removeCondition(conditionType);
 						}
 						targetPlayer->setImmuneCleanse(conditionType);
+						targetPlayer->addMiscAnalyser('C', charm->name, 1);
 						if (!charm->cancelMessage.empty()) {
 							targetPlayer->onCleanseCondition(conditionType);
 						}
@@ -2883,6 +2885,11 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 		}
 
 		bool isSingleCombat = targets.size() == 1;
+		// Misc Analyser: each one counts once per attack, however many targets it hits
+		bool anyCritical = false;
+		bool lowBlowUsed = false;
+		bool savageBlowUsed = false;
+		bool anyFatal = false;
 		for (const auto &targetCreature : targets) {
 			CombatDamage targetDamage = damage;
 			int32_t finalBonus = baseBonus;
@@ -2899,22 +2906,26 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 
 				if (!canApplyCritical && lowBlowCrits.contains(raceId) && lowBlowCrits[raceId]) {
 					isTargetCritical = true;
+					lowBlowUsed = true;
 				}
 
 				if (raceId == savageBlowRaceid) {
 					finalBonus = savageBlowBonus;
+					savageBlowUsed = savageBlowUsed || isTargetCritical;
 				}
 			}
 
 			double targetMultiplier = 1.0 + static_cast<double>(finalBonus) / 10000.0;
 
 			if (isTargetCritical) {
+				anyCritical = true;
 				targetDamage.critical = true;
 				targetDamage.primary.value *= targetMultiplier;
 				targetDamage.secondary.value *= targetMultiplier;
 			}
 
 			if (canApplyFatal) {
+				anyFatal = true;
 				targetDamage.fatal = true;
 				targetDamage.primary.value += static_cast<int32_t>(std::round(targetDamage.primary.value * 0.6));
 				targetDamage.secondary.value += static_cast<int32_t>(std::round(targetDamage.secondary.value * 0.6));
@@ -2926,6 +2937,23 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 			} else {
 				targetCreature->setCombatDamage(targetDamage);
 			}
+		}
+
+		if (anyCritical) {
+			if (const auto &[bonus, name] = player->getEquippedImbuementSkill(SKILL_CRITICAL_HIT_DAMAGE); bonus > 0) {
+				player->addMiscAnalyser('I', name, 1);
+			}
+		}
+		if (lowBlowUsed) {
+			player->addMiscAnalyser('C', g_iobestiary().getBestiaryCharm(CHARM_LOW)->name, 1);
+		}
+		if (savageBlowUsed) {
+			if (const auto &charm = g_iobestiary().getBestiaryCharm(CHARM_SAVAGE)) {
+				player->addMiscAnalyser('C', charm->name, 1);
+			}
+		}
+		if (anyFatal) {
+			player->addMiscAnalyser('U', "Onslaught", 1);
 		}
 	} else if (monster) {
 		uint16_t baseChance = monster->getCriticalChance() * 100;

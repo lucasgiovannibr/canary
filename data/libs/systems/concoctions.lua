@@ -50,6 +50,7 @@ function Concoction.new(data)
 	self.timeLeftStorage = data.timeLeftStorage
 	self.lastActivatedAtStorage = data.lastActivatedAtStorage
 	self.config = data.config or {}
+	self.tickedAt = {} -- [player id] = when the time left was last written
 	if self.config.condition then
 		self.condition = Condition(CONDITION_ATTRIBUTES, CONDITIONID_DEFAULT)
 		self.condition:setParameter(CONDITION_PARAM_SUBID, self.id)
@@ -103,6 +104,27 @@ function Concoction:timeLeft(player, value)
 	player:setStorageValue(self.timeLeftStorage, value)
 end
 
+-- seconds left now: the storage is only written once per update interval
+function Concoction:currentTimeLeft(player)
+	local timeLeft = math.max(0, self:timeLeft(player))
+	local tickedAt = self.tickedAt[player:getId()]
+	if timeLeft == 0 or not tickedAt or self:tickType() ~= ConcoctionTickType.Online then
+		return timeLeft
+	end
+	return math.max(0, timeLeft - math.min(updateInterval, os.time() - tickedAt))
+end
+
+-- active and waiting concoctions for the Bonus Analyser. An instant one (config.callback) has no duration to show
+function Concoction.eachStatus(player, callback)
+	for _, concoction in ipairs(concoctions) do
+		local active = not concoction.config.callback and concoction:currentTimeLeft(player) or 0
+		local cooldown = math.max(0, concoction:lastActivatedAt(player) + concoction:cooldown() - os.time())
+		if active > 0 or cooldown > 0 then
+			callback(concoction, active, cooldown)
+		end
+	end
+end
+
 function Concoction:active(player)
 	return self:timeLeft(player) > 0
 end
@@ -130,6 +152,7 @@ function Concoction:tick(player, timeDeduction)
 	end
 	timeLeft = timeLeft - timeDeduction
 	self:timeLeft(player, timeLeft > 0 and timeLeft or 0)
+	self.tickedAt[player:getId()] = os.time()
 	self:update(player)
 	if timeLeft > 0 then
 		if self:tickType() == ConcoctionTickType.Online then
@@ -139,6 +162,7 @@ function Concoction:tick(player, timeDeduction)
 		self:removeCondition(player)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your concoction " .. self.name .. " has worn off.")
 	end
+	BonusAnalyser.send(player)
 end
 
 function Concoction:init(player, sendMessage)
@@ -146,6 +170,7 @@ function Concoction:init(player, sendMessage)
 		return true
 	end
 
+	self.tickedAt[player:getId()] = os.time()
 	self:update(player)
 	self:addCondition(player)
 	if self:tickType() == ConcoctionTickType.Online then
@@ -185,6 +210,7 @@ function Concoction:activate(player, item)
 	end
 	self:timeLeft(player, self:totalDuration())
 	self:lastActivatedAt(player, os.time())
+	self.tickedAt[player:getId()] = os.time()
 	self:update(player)
 	local consumptionString = self:tickType() == ConcoctionTickType.Online and " while you are online" or " as you gain experience"
 	if self.config.callback then
@@ -197,6 +223,7 @@ function Concoction:activate(player, item)
 		end
 	end
 	item:remove(1)
+	BonusAnalyser.send(player)
 end
 
 function Concoction:register()

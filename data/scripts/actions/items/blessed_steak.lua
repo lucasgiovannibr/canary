@@ -15,7 +15,7 @@ function blessedSteak.onUse(player, item, fromPosition, target, toPosition, isHo
 		soundActor = nil
 	end
 	player:getPosition():sendSingleSoundEffect(SOUND_EFFECT_TYPE_ACTION_EAT, soundActor)
-	player:setExhaustion("special-foods-cooldown", 10 * 60)
+	player:setExhaustion("special-foods-cooldown", 10 * 60, item:getId())
 	item:remove(1)
 	return true
 end

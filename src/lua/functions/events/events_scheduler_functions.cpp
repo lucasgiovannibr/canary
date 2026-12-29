@@ -20,11 +20,27 @@ void EventsSchedulerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "EventsScheduler", "getEventSSkill", EventsSchedulerFunctions::luaEventsSchedulergetEventSSkill);
 	Lua::registerMethod(L, "EventsScheduler", "getEventSExp", EventsSchedulerFunctions::luaEventsSchedulergetEventSExp);
 	Lua::registerMethod(L, "EventsScheduler", "getSpawnMonsterSchedule", EventsSchedulerFunctions::luaEventsSchedulergetSpawnMonsterSchedule);
+	Lua::registerMethod(L, "EventsScheduler", "getActiveEvents", EventsSchedulerFunctions::luaEventsSchedulerGetActiveEvents);
 }
 
 int EventsSchedulerFunctions::luaEventsSchedulergetEventSLoot(lua_State* L) {
 	// EventsScheduler.getEventSLoot
 	lua_pushnumber(L, g_eventsScheduler().getLootSchedule());
+	return 1;
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerGetActiveEvents(lua_State* L) {
+	// EventsScheduler.getActiveEvents() -> { { name = string, startTime = number, endTime = number }, ... }
+	const auto events = g_eventsScheduler().getActiveEventSchedules();
+	lua_createtable(L, static_cast<int>(events.size()), 0);
+	int index = 0;
+	for (const auto &event : events) {
+		lua_createtable(L, 0, 3);
+		Lua::setField(L, "name", event.name);
+		Lua::setField(L, "startTime", static_cast<lua_Number>(event.startTime));
+		Lua::setField(L, "endTime", static_cast<lua_Number>(event.endTime));
+		lua_rawseti(L, -2, ++index);
+	}
 	return 1;
 }
 

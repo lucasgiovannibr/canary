@@ -9,7 +9,7 @@ function blueberryCupcake.onUse(player, item, fromPosition, target, toPosition, 
 	player:addMana(player:getMaxMana())
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Your mana has been refilled.")
 	player:say("Mmmm.", TALKTYPE_MONSTER_SAY)
-	player:setExhaustion("blueberry-cupcake-cooldown", 10 * 60)
+	player:setExhaustion("blueberry-cupcake-cooldown", 10 * 60, item:getId())
 	item:remove(1)
 	return true
 end

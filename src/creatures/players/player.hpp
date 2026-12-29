@@ -1419,6 +1419,14 @@ public:
 
 	void updateInputAnalyzer(CombatType_t type, int32_t amount, const std::string &target) const;
 
+	// Misc Analyser (project extension, OTClient only): activations of charms, imbuements and item upgrades. They are
+	// added up here and sent once per second, so a fast fight does not turn into one packet per hit.
+	// group: 'C' charm, 'I' imbuement, 'U' item upgrade; value: damage, healing, mana... of those activations
+	void addMiscAnalyser(char group, const std::string &name, uint32_t count, uint64_t value = 0);
+	void sendMiscAnalyser();
+	// Sum of a skill given by the imbuements of the equipped items, and the name of the imbuement that gives it
+	std::pair<int32_t, std::string> getEquippedImbuementSkill(skills_t skill) const;
+
 	void createLeaderTeamFinder(NetworkMessage &msg) const;
 	void sendLeaderTeamFinder(bool reset) const;
 	void sendTeamFinderList() const;
@@ -1825,6 +1833,12 @@ private:
 	std::map<uint16_t, uint64_t> itemPriceMap;
 
 	std::map<uint16_t, uint32_t> m_activeFoods;
+
+	struct MiscAnalyserEntry {
+		uint32_t count = 0;
+		uint64_t value = 0;
+	};
+	std::map<std::pair<char, std::string>, MiscAnalyserEntry> m_miscAnalyser;
 	std::map<uint16_t, std::set<CreatureIconModifications_t>> m_raceIconOverlays;
 
 	std::map<uint64_t, std::shared_ptr<Reward>> rewardMap;

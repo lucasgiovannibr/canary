@@ -545,8 +545,13 @@ function Player:calculateLootFactor(monster)
 	}
 end
 
-function Player:setExhaustion(scope, seconds)
-	return self:kv():scoped("exhaustion"):set(scope, os.time() + seconds)
+-- itemId: optional, the food that started the cooldown (shown in the Bonus Analyser)
+function Player:setExhaustion(scope, seconds, itemId)
+	local result = self:kv():scoped("exhaustion"):set(scope, os.time() + seconds)
+	if itemId then
+		BonusAnalyser.setFood(self, scope, seconds, itemId)
+	end
+	return result
 end
 
 function Player:getExhaustion(scope)
